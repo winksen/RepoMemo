@@ -1290,7 +1290,10 @@ impl StorageEngine {
         .execute()
         .await?;
         tx.commit().await?;
-        self.get_artifact_summary(artifact_id).await
+        let mut replaced = self.get_artifact_summary(artifact_id).await?;
+        // The new content has no index, even if one of the old content was finished just now.
+        replaced.indexed_at = None;
+        Ok(replaced)
     }
 
     /// Every version of an uploaded file, the current one first. A file that

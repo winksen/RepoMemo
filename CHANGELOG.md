@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.261 (2026-12-30)
+
+A new version is read even while the old one is
+
+### Fixed
+- **A new version of a file could stay out of search.** When it was uploaded while the old version was still being read, which takes minutes for a long PDF or a recording, the request was dropped and search kept the old text until somebody indexed the file again. It is now read as soon as the first reading ends.
+
+### Checks
+- A test of the queue, and the server test that found it: it failed on PostgreSQL, whose answers take longer. **To try**: upload a large PDF, upload a new version of it at once, and search for words of the new one.
+
 ## V0.14.260 (2026-12-30)
 
 Caddy 2.11.9 in the web and edge images

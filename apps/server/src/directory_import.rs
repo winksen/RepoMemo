@@ -699,7 +699,9 @@ pub(crate) async fn run_import(
         }
     }
     for id in &touched {
-        if let Ok(artifact) = state.storage.get_artifact_summary(id).await {
+        if let Ok(mut artifact) = state.storage.get_artifact_summary(id).await {
+            // Its content is new, even if an index of the old one was finished just now.
+            artifact.indexed_at = None;
             state.index_queue.enqueue_bulk(&artifact, &subject.user_id);
         }
     }

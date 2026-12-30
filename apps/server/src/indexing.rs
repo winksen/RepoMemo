@@ -8,7 +8,7 @@
 //! every time is given up after as many tries as any other failure gets (V0.12.139).
 
 use std::{
-    collections::{HashMap, HashSet, VecDeque},
+    collections::{hash_map::Entry, HashMap, VecDeque},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -202,10 +202,14 @@ struct ManualIndex {
 
 type ManualIndexes = Arc<tokio::sync::Mutex<HashMap<String, ManualIndex>>>;
 
+/// The files waiting or being read, each with what a person asked of it since: the reading may have begun before the file
+/// changed, so that request goes into the queue when the reading ends (V0.14.261).
+type QueuedFiles = Mutex<HashMap<String, Option<IndexRequest>>>;
+
 #[derive(Clone)]
 pub struct IndexQueue {
     sender: IndexSender,
-    queued: Arc<Mutex<HashSet<String>>>,
+    queued: Arc<QueuedFiles>,
     manual: ManualIndexes,
     core: RepoMemoCore,
 }
@@ -219,7 +223,7 @@ impl IndexQueue {
     /// artifacts are processed at once instead of one task per upload.
     pub(crate) fn start(core: RepoMemoCore, embeddings: EmbeddingQueue, concurrency: usize, gate: WorkGate) -> Self {
         let sender = IndexSender::new();
-        let queued = Arc::new(Mutex::new(HashSet::new()));
+        let queued = Arc::new(QueuedFiles::default());
         let manual = ManualIndexes::default();
         tokio::spawn(run_worker(
             core.clone(),
@@ -349,25 +353,15 @@ impl IndexQueue {
     }
 }
 
-/// Puts a file in the queue unless it is already waiting or running there.
+/// Puts a file in the queue. One that is there already keeps its place, and is read once more if a person asks while it is read.
 fn queue_request(
-    queued: &Mutex<HashSet<String>>,
+    queued: &QueuedFiles,
     sender: &IndexSender,
     artifact: &ArtifactSummary,
     actor_user_id: Option<&str>,
     attempt: usize,
     waited_for: bool,
 ) {
-    let newly_queued = queued
-        .lock()
-        .map(|mut queued| queued.insert(artifact.id.clone()))
-        .unwrap_or(false);
-    if !newly_queued {
-        if waited_for {
-            sender.move_up(&artifact.workspace_id, &artifact.id);
-        }
-        return;
-    }
     let request = IndexRequest {
         attempt,
         artifact_id: artifact.id.clone(),
@@ -379,16 +373,56 @@ fn queue_request(
         queued_at: Instant::now(),
         asked_by: crate::request_id::current(),
     };
-    if sender.send(request).is_err() {
-        tracing::error!(artifact_id = %artifact.id, "Indexing queue is closed");
-        forget(queued, &artifact.id);
+    let Ok(mut queued) = queued.lock() else {
+        return;
+    };
+    match queued.entry(artifact.id.clone()) {
+        Entry::Occupied(mut file) => {
+            // What the server finds by itself is the file being read, which would never end.
+            if actor_user_id.is_some() {
+                file.insert(Some(request));
+            }
+            if waited_for {
+                sender.move_up(&artifact.workspace_id, &artifact.id);
+            }
+        }
+        Entry::Vacant(file) => {
+            if sender.send(request).is_err() {
+                tracing::error!(artifact_id = %artifact.id, "Indexing queue is closed");
+                return;
+            }
+            file.insert(None);
+        }
+    }
+}
+
+/// A reading begins: it sees the file as it is now, so what was asked before is answered by it.
+fn start_reading(queued: &QueuedFiles, artifact_id: &str) {
+    if let Some(asked_since) = queued
+        .lock()
+        .ok()
+        .as_mut()
+        .and_then(|queued| queued.get_mut(artifact_id))
+    {
+        *asked_since = None;
+    }
+}
+
+/// A reading ends: the file leaves the queue, or is read again for who asked meanwhile.
+fn end_reading(queued: &QueuedFiles, sender: &IndexSender, artifact_id: &str) {
+    let Ok(mut queued) = queued.lock() else {
+        return;
+    };
+    let asked_since = queued.get_mut(artifact_id).and_then(Option::take);
+    if !asked_since.is_some_and(|request| sender.send(request).is_ok()) {
+        queued.remove(artifact_id);
     }
 }
 
 async fn run_worker(
     core: RepoMemoCore,
     embeddings: EmbeddingQueue,
-    queued: Arc<Mutex<HashSet<String>>>,
+    queued: Arc<QueuedFiles>,
     manual: ManualIndexes,
     sender: IndexSender,
     concurrency: usize,
@@ -407,6 +441,7 @@ async fn run_worker(
         let manual = manual.clone();
         let sender = sender.clone();
         tokio::spawn(async move {
+            start_reading(&queued, &request.artifact_id);
             let indexed = index_one(&core, &embeddings, &request, &sender, &manual);
             let mut about = format!(
                 "workspace_id={} artifact_id={}",
@@ -421,7 +456,7 @@ async fn run_worker(
             // A request waiting for its retry stays "queued" so duplicates are
             // not added; the permit is released so other files keep moving.
             if !retry_pending {
-                forget(&queued, &request.artifact_id);
+                end_reading(&queued, &sender, &request.artifact_id);
                 // A person's request that arrived after this file was picked up
                 // has not been taken by anyone: queue the file again for it.
                 let waiting = {
@@ -610,12 +645,6 @@ fn is_passing(error: &anyhow::Error) -> bool {
     })
 }
 
-fn forget(queued: &Mutex<HashSet<String>>, artifact_id: &str) {
-    if let Ok(mut queued) = queued.lock() {
-        queued.remove(artifact_id);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -732,6 +761,40 @@ mod tests {
                 "concurrency {concurrency}: {first:?}"
             );
         }
+    }
+
+    /// V0.14.261: a new version that arrives while the old one is read is read too.
+    #[test]
+    fn a_file_that_changes_while_it_is_read_is_read_again() {
+        let file: ArtifactSummary = serde_json::from_value(serde_json::json!({
+            "id": "file", "workspace_id": "a", "source_id": "s", "source_name": "Uploads", "artifact_type": "file",
+            "title": "File", "path": "file.md", "content_hash": "h", "size_bytes": 1, "created_at": "", "updated_at": "",
+        }))
+        .unwrap();
+        let (queued, sender) = (QueuedFiles::default(), IndexSender::new());
+        let ask = |actor| queue_request(&queued, &sender, &file, actor, 0, true);
+        let next = || sender.state.lock().unwrap().pop();
+
+        ask(Some("person"));
+        ask(Some("person"));
+        assert!(next().is_some());
+        assert!(next().is_none(), "asked twice while it waits: read once");
+        start_reading(&queued, "file");
+        ask(None);
+        end_reading(&queued, &sender, "file");
+        assert!(next().is_none(), "the server asked for what was being read");
+
+        ask(Some("person"));
+        assert!(next().is_some());
+        start_reading(&queued, "file");
+        ask(Some("person"));
+        assert!(next().is_none(), "never read twice at once");
+        end_reading(&queued, &sender, "file");
+        assert!(next().is_some(), "read again");
+        start_reading(&queued, "file");
+        end_reading(&queued, &sender, "file");
+        assert!(next().is_none());
+        assert!(queued.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
