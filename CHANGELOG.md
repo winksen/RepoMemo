@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.263 (2026-12-30)
+
+Repaired D-Bus libraries in the desktop app
+
+### Security
+- On Linux the desktop app sends notifications, and finds out that it is open already, through `zbus` and `zvariant`. Two new advisories (RUSTSEC-2026-0740 and RUSTSEC-2026-0741) say that a message from another program could use up its memory or cut it off. It now has `zbus` 5.19.2 and 6.11.1 and `zvariant` 5.15.2. The server does not use them.
+
+### Checks
+- `cargo deny check` passes for the whole workspace. **Not run**: a build of the desktop app on Linux.
+
 ## V0.14.262 (2026-12-30)
 
 Repository tests pass on any Windows
