@@ -42,4 +42,5 @@ A commit title says the outcome, in sentence case, about 60 characters at most. 
 (`server`, `web`, `storage`, `ci`, `deps`, `security`, `tests`, `docs`). The maintainers number releases (`v0.11.N`) when they take a
 change, so leave the version alone.
 
-One pull request does one thing. Say what you tried and what you did not.
+One pull request does one thing. Say what you tried and what you did not. Someone who did not write it reads it against the
+[code quality referential](docs/CODE_QUALITY.md) before it is merged.

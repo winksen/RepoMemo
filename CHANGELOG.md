@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.249 (2026-12-30)
+
+A second look before every push
+
+### Added
+- *Before a push: the second look* in the code quality referential: one review by a reader who did not write the change, since the last push, and a person for sign-in, permissions, migrations, backup and deletion.
+
+### Changed
+- The page of security sweeps said that CI blocks a merge. It will once `main` is protected, and says so.
+
+### Checks
+- The documentation check passes. **Not done**: protecting `main`, which its owner decides once a run of CI is green.
+
 ## V0.14.248 (2026-12-30)
 
 Linters hold the code to the referential

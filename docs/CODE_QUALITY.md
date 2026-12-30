@@ -57,6 +57,16 @@ All of these, or the work is reported as unfinished:
 An assistant that may not run the tests here (see [CLAUDE.md](../CLAUDE.md)) says so. The proof is then the CI run of that
 commit, which is why GATE-1 comes before everything else.
 
+### Before a push: the second look
+
+REV-3 asks for a reader who did not write the change. One look covers everything since the last push:
+
+1. Open a **new** session, so that it knows nothing of how the change was made, and ask: *Review `origin/main..HEAD` against
+   docs/CODE_QUALITY.md. Change nothing. Give each finding its rule, its file and line, and a concrete way it fails, and try to
+   refute it before you report it.*
+2. Where the change touches sign-in, permissions, a migration, backup, restore or deletion, a person reads that part too.
+3. A Blocker or a High is repaired before the push. The rest gets a row.
+
 ## The rules
 
 The last column says how a rule is checked: **CI** (blocks today; where the code already broke the rule, it blocks what is added, see
