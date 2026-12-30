@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.251 (2026-12-30)
+
+The server starts on PostgreSQL again
+
+### Fixed
+- **A server on PostgreSQL did not start at all since V0.12.130.** Before it updates a database it asks whether there is one, and it read the answer in a type PostgreSQL does not give. Servers on SQLite, the default, were not touched. The server tests run on PostgreSQL only in CI, which had not compiled since V0.12.157.
+
+### Checks
+- A new storage test opens a new, a current and an older PostgreSQL database.
+- The server tests ran on PostgreSQL 15. Three failed because they counted on SQLite (a backup, the order of links, and which of two uploads is received first) and are corrected here; a fourth found a fault that V0.14.261 repairs.
+
 ## V0.14.250 (2026-12-30)
 
 The code quality review after the repairs

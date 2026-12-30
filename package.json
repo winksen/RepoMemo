@@ -1,6 +1,6 @@
 {
   "name": "repomemo",
-  "version": "0.14.250",
+  "version": "0.14.251",
   "private": true,
   "description": "Local-first technical memory workspace for teams.",
   "workspaces": [

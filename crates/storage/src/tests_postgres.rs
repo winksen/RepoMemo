@@ -188,6 +188,45 @@ on_both! {
 }
 
 #[tokio::test]
+async fn an_older_postgres_database_opens_as_it_is_before_it_is_updated() {
+    let Some((url, admin, schema)) = schema_address().await else {
+        return;
+    };
+    let dir = std::env::temp_dir().join(format!("repomemo-pg-{}", uuid::Uuid::new_v4()));
+    let config = || {
+        let mut config = StorageConfig::new(&dir);
+        config.database_url = Some(url.clone());
+        config.postgres.allow_superuser = true;
+        config
+    };
+    assert!(
+        StorageEngine::open_before_upgrade(config()).await.unwrap().is_none(),
+        "it is new"
+    );
+    StorageEngine::open(config()).await.unwrap().close().await;
+    assert!(
+        StorageEngine::open_before_upgrade(config()).await.unwrap().is_none(),
+        "it is up to date"
+    );
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DELETE FROM {schema}._sqlx_migrations WHERE version = (SELECT MAX(version) FROM {schema}._sqlx_migrations)"
+    )))
+    .execute(&admin)
+    .await
+    .unwrap();
+    let before = StorageEngine::open_before_upgrade(config())
+        .await
+        .unwrap()
+        .expect("it is behind");
+    before.close().await;
+    sqlx::query(sqlx::AssertSqlSafe(format!("DROP SCHEMA {schema} CASCADE")))
+        .execute(&admin)
+        .await
+        .unwrap();
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[tokio::test]
 async fn a_server_moves_from_sqlite_to_postgres_whole_or_not_at_all() {
     let Some((url, admin, schema)) = schema_address().await else {
         return;

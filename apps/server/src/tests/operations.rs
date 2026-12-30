@@ -1066,29 +1066,33 @@ async fn uploads_are_streamed_to_disk_and_the_bytes_in_flight_are_capped() {
         .unwrap();
     let slow = tokio::spawn(app.clone().oneshot(slow));
     sender.send(Ok(b"the first part".to_vec())).await.unwrap();
-    let mut refused = None;
-    for _ in 0..40 {
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-        let second = app
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri(&uri)
-                    .header("authorization", &owner)
-                    .header("x-repomemo-filename", "second.txt")
-                    .header("content-length", (400 * 1024).to_string())
-                    .body(Body::from(vec![b's'; 400 * 1024]))
-                    .unwrap(),
-            )
-            .await
-            .unwrap();
-        if second.status() == 503 {
-            refused = Some(second);
+    // It holds its room once its file is there; before that, the second could take the room and the first be refused.
+    for _ in 0..600 {
+        if leftovers() == 1 {
             break;
         }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
     }
-    let refused = refused.expect("a second upload is refused while the first holds the room");
+    assert_eq!(leftovers(), 1, "the first upload is arriving");
+    let refused = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(&uri)
+                .header("authorization", &owner)
+                .header("x-repomemo-filename", "second.txt")
+                .header("content-length", (400 * 1024).to_string())
+                .body(Body::from(vec![b's'; 400 * 1024]))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        refused.status(),
+        503,
+        "a second upload is refused while the first holds the room"
+    );
     assert!(refused.headers().contains_key("retry-after"));
     assert_eq!(response_json(refused).await["error"]["code"], "uploads_busy");
 
@@ -1159,7 +1163,9 @@ async fn metrics_are_open_metrics_for_system_administrators() {
 #[tokio::test]
 async fn the_console_lists_backups_and_asks_before_changing_anything() {
     let data_dir = temp_data_dir("console-backup");
-    let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    let app = router(ServerConfig::for_test(data_dir.clone()).on_sqlite())
+        .await
+        .unwrap();
     let (admin, _) = register_account(&app, "console-backup@example.com").await;
     let run = |command: String| {
         let app = app.clone();

@@ -17,10 +17,10 @@ impl StorageEngine {
         }
         let engine = Self::open_with(config, false).await?;
         let (applied, newest) = if engine.on_postgres() {
-            // Nothing was made yet, so the table may be missing.
+            // Nothing was made yet, so the table may be missing. The cast is because a flag is read as a whole number.
             let exists = engine
                 .db
-                .read("SELECT to_regclass('_sqlx_migrations') IS NOT NULL")
+                .read("SELECT CAST(CASE WHEN to_regclass('_sqlx_migrations') IS NULL THEN 0 ELSE 1 END AS BIGINT)")
                 .scalar::<bool>()
                 .await?;
             if !exists {

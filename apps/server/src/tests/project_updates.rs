@@ -140,7 +140,9 @@ async fn a_person_publishes_a_health_with_its_reason_and_readers_can_see_what_ch
     assert_eq!(first["snapshot"]["task_count"], 3);
     assert_eq!(first["changes"][0], "This is the project's first update.");
     assert_eq!(first["links"].as_array().unwrap().len(), 4);
-    assert_eq!(first["links"][1]["label"], "T-1 Backfill is stuck");
+    // PostgreSQL does not keep the order they were given in.
+    let linked = first["links"].as_array().unwrap();
+    assert!(linked.iter().any(|link| link["label"] == "T-1 Backfill is stuck"));
     let shown = response_json(
         call(
             "GET",
