@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.233 (2026-12-30)
+
+A backup restores into PostgreSQL 15 and 16 again
+
+### Fixed
+- With the tools of PostgreSQL 17, which the container image carries, a backup could not be restored into PostgreSQL 15 or 16: `pg_restore` begins with a setting they do not know, and stops. RepoMemo now has the tool write its script, leaves that setting out and runs the rest itself, in one transaction as before: a restore that fails leaves the database empty.
+
+### Checks
+- In throwaway containers with PostgreSQL 15 and the tools of 17: the backup and restore tests pass.
+
 ## V0.14.232 (2026-12-29)
 
 CI uses one exact Rust, and no check hides another

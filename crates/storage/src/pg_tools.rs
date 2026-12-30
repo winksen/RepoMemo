@@ -3,6 +3,8 @@
 
 use std::{ffi::OsStr, process::Stdio};
 
+use tokio::io::{AsyncBufRead, AsyncBufReadExt, BufReader};
+
 use super::*;
 
 /// The address without its password, and the password: a program's arguments can be read by anyone on the machine.
@@ -36,7 +38,7 @@ fn percent_decoded(text: &str) -> String {
     String::from_utf8_lossy(&decoded).into_owned()
 }
 
-/// Runs `pg_dump` or `pg_restore` against the database at `url`.
+/// Runs `pg_dump` against the database at `url`.
 async fn run(tool: &str, url: &str, arguments: &[&OsStr]) -> Result<()> {
     let (address, password) = split_password(url);
     let mut command = tokio::process::Command::new(tool);
@@ -55,13 +57,20 @@ async fn run(tool: &str, url: &str, arguments: &[&OsStr]) -> Result<()> {
     if url.contains("sslmode=verify-full") && !url.contains("sslrootcert=") {
         command.env("PGSSLROOTCERT", "system");
     }
-    let output = match command.output().await {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => bail!(
+    let output = command.output().await.map_err(|error| not_started(tool, error))?;
+    succeeded(tool, &output)
+}
+
+fn not_started(tool: &str, error: std::io::Error) -> anyhow::Error {
+    if error.kind() == std::io::ErrorKind::NotFound {
+        return anyhow::anyhow!(
             "{tool} was not found. Install PostgreSQL's client tools, of the database's version or later, on the server's PATH"
-        ),
-        Err(error) => return Err(error).with_context(|| format!("{tool} could not be started")),
-    };
+        );
+    }
+    anyhow::Error::new(error).context(format!("{tool} could not be started"))
+}
+
+fn succeeded(tool: &str, output: &std::process::Output) -> Result<()> {
     if !output.status.success() {
         let said = String::from_utf8_lossy(&output.stderr);
         let said = said.trim();
@@ -117,22 +126,94 @@ pub async fn restore_postgres(url: &str, allow_superuser: bool, schema: &str, du
         .execute(&pool)
         .await?;
     }
+    let filled = fill(&pool, schema, dump).await;
     pool.close().await;
-    let schema = format!("--schema={schema}");
-    run(
-        "pg_restore",
-        url,
-        &[
-            "--no-owner".as_ref(),
-            "--no-privileges".as_ref(),
-            "--no-comments".as_ref(),
-            "--exit-on-error".as_ref(),
-            "--single-transaction".as_ref(),
-            schema.as_ref(),
-            dump.as_os_str(),
-        ],
-    )
-    .await
+    filled
+}
+
+/// Runs the dump's script in one transaction. `pg_restore` only writes the script (V0.14.233): when it runs it itself, a tool of
+/// PostgreSQL 17 sets `transaction_timeout`, which 15 and 16 refuse. `psql` is left out: it runs the shell commands a script names.
+async fn fill(pool: &sqlx::postgres::PgPool, schema: &str, dump: &Path) -> Result<()> {
+    let mut tool = tokio::process::Command::new("pg_restore")
+        .args(["--no-owner", "--no-privileges", "--no-comments", "--file=-"])
+        .arg(format!("--schema={schema}"))
+        .arg(dump)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .map_err(|error| not_started("pg_restore", error))?;
+    let script = tool.stdout.take().context("pg_restore gave no output")?;
+    let mut transaction = pool.begin().await?;
+    let rest = run_script(&mut transaction, BufReader::new(script))
+        .await
+        .context("the dump could not be restored")?;
+    // A script that was cut short must not be committed: the tool says whether it wrote all of it.
+    succeeded("pg_restore", &tool.wait_with_output().await?)?;
+    run_statements(&mut transaction, rest)
+        .await
+        .context("the dump could not be restored")?;
+    transaction.commit().await?;
+    Ok(())
+}
+
+/// Lines of a script that are not for this server: a setting only PostgreSQL 17 has, and commands to `psql`.
+const LEFT_OUT: &[&str] = &["SET transaction_timeout ", "\\restrict ", "\\unrestrict "];
+
+/// Runs the statements and the table data of `script`, except for the statements after the last table, which it returns.
+async fn run_script(
+    connection: &mut sqlx::postgres::PgConnection,
+    mut script: impl AsyncBufRead + Unpin,
+) -> Result<String> {
+    let (mut statements, mut line) = (String::new(), String::new());
+    while script.read_line(&mut line).await? > 0 {
+        let text = line.trim_end();
+        if text.starts_with("COPY ") && text.ends_with(" FROM stdin;") {
+            run_statements(connection, std::mem::take(&mut statements)).await?;
+            copy_rows(connection, text, &mut script).await?;
+        } else if !LEFT_OUT.iter().any(|left| line.starts_with(left)) {
+            statements.push_str(&line);
+        }
+        line.clear();
+    }
+    Ok(statements)
+}
+
+async fn run_statements(connection: &mut sqlx::postgres::PgConnection, statements: String) -> Result<()> {
+    sqlx::raw_sql(sqlx::AssertSqlSafe(statements))
+        .execute(connection)
+        .await?;
+    Ok(())
+}
+
+/// Sends the rows that follow a `COPY … FROM stdin;` line, up to the line that ends them.
+async fn copy_rows(
+    connection: &mut sqlx::postgres::PgConnection,
+    statement: &str,
+    script: &mut (impl AsyncBufRead + Unpin),
+) -> Result<()> {
+    let mut copy = connection.copy_in_raw(statement).await?;
+    let mut rows = Vec::new();
+    loop {
+        let start = rows.len();
+        if script.read_until(b'\n', &mut rows).await? == 0 {
+            copy.abort("the rows stop before their end").await?;
+            bail!("the rows of a table stop before their end");
+        }
+        let ended = rows[start..].trim_ascii_end() == b"\\.";
+        if ended {
+            rows.truncate(start);
+        }
+        if ended || rows.len() > 64 * 1024 {
+            copy.send(rows.as_slice()).await?;
+            rows.clear();
+        }
+        if ended {
+            copy.finish().await?;
+            return Ok(());
+        }
+    }
 }
 
 #[cfg(test)]

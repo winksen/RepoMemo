@@ -20,6 +20,6 @@ serde_json.workspace = true
 serde.workspace = true
 sha2.workspace = true
 sqlx.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["io-util"] }
 tracing.workspace = true
 uuid.workspace = true
