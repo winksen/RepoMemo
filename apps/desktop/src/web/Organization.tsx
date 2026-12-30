@@ -1,6 +1,6 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowCounterClockwise, Book, Buildings as Building, Check, Funnel, Plus, ChartLine, FolderSimple, Scales, Graph as MapIcon, ListChecks as Checklist, Eye as ReviewIcon, FileText, GitBranch as RepositoryIcon, SquaresFour as Dashboard, MagnifyingGlass as Search, Gear as Settings, Stethoscope as HealthIcon, Trash, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon as ArrowCounterClockwise, BookIcon as Book, BuildingsIcon as Building, CheckIcon as Check, FunnelIcon as Funnel, PlusIcon as Plus, ChartLineIcon as ChartLine, FolderSimpleIcon as FolderSimple, ScalesIcon as Scales, GraphIcon as MapIcon, ListChecksIcon as Checklist, EyeIcon as ReviewIcon, FileTextIcon as FileText, GitBranchIcon as RepositoryIcon, SquaresFourIcon as Dashboard, MagnifyingGlassIcon as Search, GearIcon as Settings, StethoscopeIcon as HealthIcon, TrashIcon as Trash, UsersIcon as Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -35,17 +35,20 @@ import { navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
 import { CairnIcon } from "../components/CairnIcon";
-import { CaretDown as SubmenuCaret } from "@phosphor-icons/react";
+import { CaretDownIcon as SubmenuCaret } from "@phosphor-icons/react";
 
-export function OrganizationAdministration({
-  accessToken,
-  onOrganizationUpdated,
-  organization,
-}: {
+type OrganizationAdministrationProps = {
   accessToken: string;
   onOrganizationUpdated: (organization: Organization) => void;
   organization: Organization;
-}) {
+};
+
+/** Starts afresh for each organization, so a late answer about the one shown before never lands in this one. */
+export function OrganizationAdministration(props: OrganizationAdministrationProps) {
+  return <AdministrationOfOne key={props.organization.id} {...props} />;
+}
+
+function AdministrationOfOne({ accessToken, onOrganizationUpdated, organization }: OrganizationAdministrationProps) {
   const confirm = useConfirm();
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [organizationName, setOrganizationName] = useState(organization.name);

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/sharedApi", () => ({
@@ -54,6 +54,23 @@ describe("organization administration on the shared pieces", () => {
     expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Organization name"), { target: { value: "Acme Engineering" } });
     expect((screen.getByRole("button", { name: "Save profile" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("switching organization while its members load", () => {
+  it("never shows the members of the one before", async () => {
+    let answerFirst: (members: OrganizationMember[]) => void = () => undefined;
+    const linus = { role: "owner", user: { id: "u2", display_name: "Linus", email: "linus@example.com" } } as OrganizationMember;
+    vi.mocked(listSharedOrganizationMembers).mockImplementation((_token, id) => id === "o1" ? new Promise((resolve) => { answerFirst = resolve; }) : Promise.resolve([linus]));
+    vi.mocked(listSharedInvitations).mockResolvedValue([]);
+    const page = (shown: Organization) => <ConfirmProvider><OrganizationAdministration accessToken="t" onOrganizationUpdated={vi.fn()} organization={shown} /></ConfirmProvider>;
+    const { rerender } = render(page(organization));
+    rerender(page({ ...organization, id: "o2", name: "Globex" }));
+    fireEvent.click(screen.getByRole("button", { name: "Members" }));
+    await screen.findByText("Linus");
+    await act(async () => answerFirst([owner]));
+    expect(screen.queryByText("Grace")).toBeNull();
+    expect(screen.getByText("Linus")).toBeTruthy();
   });
 });
 

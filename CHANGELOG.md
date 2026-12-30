@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.236 (2026-12-30)
+
+Organization settings never show another organization
+
+### Fixed
+- Switching from one organization to another while its members were loading could show the members of the first beside the buttons of the second.
+
+### Checks
+- A test that answers the two lists in the wrong order.
+
 ## V0.14.235 (2026-12-30)
 
 Deeply nested code no longer stops the server
