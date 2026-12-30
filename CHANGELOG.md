@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.259 (2026-12-30)
+
+A program is added however its address is typed
+
+### Fixed
+- Adding a program to a workspace (V0.14.239) asked for an invitation when its address was typed with capitals or a space.
+
+### Checks
+- The server test of program accounts passes with an address in capitals.
+
 ## V0.14.258 (2026-12-30)
 
 SQL, YAML and other files are read again too

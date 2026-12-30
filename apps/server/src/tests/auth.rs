@@ -2797,7 +2797,8 @@ async fn a_program_works_through_its_token_and_cannot_sign_in() {
             .status(),
         403
     );
-    let member = json!({ "email": address, "role": "member" });
+    // However its address is typed.
+    let member = json!({ "email": address.to_uppercase(), "role": "member" });
     let added = send(&root, "PUT", format!("/v1/workspaces/{workspace_id}/members"), member)
         .await
         .unwrap();
