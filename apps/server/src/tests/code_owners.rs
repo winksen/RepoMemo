@@ -19,7 +19,7 @@ async fn call(app: &axum::Router, method: &str, uri: &str, who: &str, body: Valu
 /// matched, can be asked to review as a task assigned to them, and nobody else can be asked this way.
 #[tokio::test]
 async fn code_owners_written_as_an_address_are_matched_to_members_who_can_be_asked_to_review() {
-    let base = std::env::temp_dir().join(format!("repomemo-server-owners-{}", uuid::Uuid::new_v4()));
+    let base = full_temp_dir().join(format!("repomemo-server-owners-{}", uuid::Uuid::new_v4()));
     let repo_dir = base.join("repos").join("payments");
     let data_dir = base.join("data");
     std::fs::create_dir_all(repo_dir.join("src")).unwrap();

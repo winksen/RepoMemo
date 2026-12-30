@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.262 (2026-12-30)
+
+Repository tests pass on any Windows
+
+### Fixed
+- Six server tests failed on the Windows runner of CI and passed here. Its temporary folder goes by a short name (`RUNNER~1`), which RepoMemo refuses for a repository on purpose. V0.14.253 had repaired the one test of this kind outside the server.
+
+### Checks
+- With such a short name all six failed here too. They pass now, with a short name and with the usual one.
+
 ## V0.14.261 (2026-12-30)
 
 A new version is read even while the old one is

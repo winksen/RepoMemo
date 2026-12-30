@@ -783,7 +783,7 @@ async fn search_across_workspaces_takes_filters_and_finds_memory_cards_of_readab
 
 #[tokio::test]
 async fn the_metrics_count_repositories_in_sync_reviews_of_ninety_days_what_needs_review_and_duplicates() {
-    let base = std::env::temp_dir().join(format!("repomemo-server-pulse-{}", uuid::Uuid::new_v4()));
+    let base = full_temp_dir().join(format!("repomemo-server-pulse-{}", uuid::Uuid::new_v4()));
     let repo_dir = base.join("repos").join("payments");
     let data_dir = base.join("data");
     std::fs::create_dir_all(&repo_dir).unwrap();

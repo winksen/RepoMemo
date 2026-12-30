@@ -185,6 +185,13 @@ pub(super) async fn start_fake_ollama() -> (String, std::sync::Arc<std::sync::Mu
     (format!("http://{address}"), prompts)
 }
 
+/// The temporary folder by its full name, for a test that links a repository: a Windows runner gives its short one
+/// (`RUNNER~1`), which is refused on purpose.
+pub(super) fn full_temp_dir() -> std::path::PathBuf {
+    let full = std::fs::canonicalize(std::env::temp_dir()).unwrap();
+    full.to_str().unwrap().trim_start_matches(r"\\?\").into()
+}
+
 pub(super) fn temp_data_dir(label: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!("repomemo-server-{label}-{}", uuid::Uuid::new_v4()))
 }

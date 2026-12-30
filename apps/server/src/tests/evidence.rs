@@ -200,7 +200,7 @@ async fn indexing_publishes_jobs_that_can_be_listed_and_cancelled() {
 /// timestamp, since indexing runs on a background queue.
 #[tokio::test]
 async fn workspace_repository_links_are_checked_then_synced_in_the_background() {
-    let base = std::env::temp_dir().join(format!("repomemo-server-repo-{}", uuid::Uuid::new_v4()));
+    let base = full_temp_dir().join(format!("repomemo-server-repo-{}", uuid::Uuid::new_v4()));
     let repo_dir = base.join("repos").join("payments");
     let data_dir = base.join("data");
     std::fs::create_dir_all(repo_dir.join("src")).unwrap();
@@ -1520,7 +1520,7 @@ async fn remote_links_are_off_until_hosts_are_named_and_a_token_is_never_echoed(
 
 #[tokio::test]
 async fn push_webhooks_queue_a_sync_only_when_they_are_signed_right() {
-    let base = std::env::temp_dir().join(format!("repomemo-server-hooks-{}", uuid::Uuid::new_v4()));
+    let base = full_temp_dir().join(format!("repomemo-server-hooks-{}", uuid::Uuid::new_v4()));
     let repo_dir = base.join("repos").join("ledger");
     let data_dir = base.join("data");
     std::fs::create_dir_all(&repo_dir).unwrap();
@@ -1848,7 +1848,7 @@ async fn push_webhooks_queue_a_sync_only_when_they_are_signed_right() {
 
 #[tokio::test]
 async fn a_citation_opens_the_file_as_it_was_at_the_commit_it_names() {
-    let base = std::env::temp_dir().join(format!("repomemo-server-atcommit-{}", uuid::Uuid::new_v4()));
+    let base = full_temp_dir().join(format!("repomemo-server-atcommit-{}", uuid::Uuid::new_v4()));
     let repo_dir = base.join("repos").join("notes");
     let data_dir = base.join("data");
     std::fs::create_dir_all(&repo_dir).unwrap();

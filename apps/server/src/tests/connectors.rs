@@ -443,7 +443,7 @@ async fn a_file_lists_the_issues_that_name_it() {
     let base = start_fake_github(fake.clone()).await;
 
     // A repository with the file and symbol the first issue names.
-    let root = std::env::temp_dir().join(format!("repomemo-server-mentions-{}", uuid::Uuid::new_v4()));
+    let root = full_temp_dir().join(format!("repomemo-server-mentions-{}", uuid::Uuid::new_v4()));
     let repo_dir = root.join("repos").join("app");
     std::fs::create_dir_all(repo_dir.join("src")).unwrap();
     let git = |args: &[&str]| {
