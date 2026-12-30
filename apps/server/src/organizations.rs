@@ -309,6 +309,8 @@ pub(crate) async fn upsert_workspace_member(
                     .user_in_workspace_organization(&user.id, &workspace_id)
                     .await
                     .map_err(map_storage_error)?
+                // A program has nobody to accept an invitation; its address is known only to who was given it.
+                || repomemo_storage::is_service_address(&request.email)
         }
         None => false,
     };

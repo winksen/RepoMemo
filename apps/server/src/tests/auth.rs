@@ -941,7 +941,8 @@ async fn invitations_reset_links_and_personal_tokens() {
         )
         .await
         .status(),
-        200
+        403,
+        "the System area needs the admin or system scope (V0.11.411)"
     );
     assert_eq!(
         send(
@@ -953,7 +954,7 @@ async fn invitations_reset_links_and_personal_tokens() {
         .await
         .status(),
         403,
-        "read-only tokens run dry runs only"
+        "nor does a read-only token change anything there"
     );
     assert_eq!(
         send(
@@ -2782,7 +2783,7 @@ async fn a_program_works_through_its_token_and_cannot_sign_in() {
     assert_eq!(made.status(), 201);
     let made = response_json(made).await;
     let (token, address) = (
-        made["secret"].as_str().unwrap(),
+        format!("Bearer {}", made["secret"].as_str().unwrap()),
         made["user"]["email"].as_str().unwrap(),
     );
 
@@ -2790,7 +2791,7 @@ async fn a_program_works_through_its_token_and_cannot_sign_in() {
     let workspace_id = create_workspace(&app, &root).await;
     let tasks = format!("/v1/workspaces/{workspace_id}/tasks");
     assert_eq!(
-        send(token, "POST", tasks.clone(), json!({ "title": "No" }))
+        send(&token, "POST", tasks.clone(), json!({ "title": "No" }))
             .await
             .unwrap()
             .status(),
@@ -2801,7 +2802,7 @@ async fn a_program_works_through_its_token_and_cannot_sign_in() {
         .await
         .unwrap();
     assert!(added.status().is_success(), "{}", added.status());
-    let task = send(token, "POST", tasks, json!({ "title": "Imported" }))
+    let task = send(&token, "POST", tasks, json!({ "title": "Imported" }))
         .await
         .unwrap();
     assert_eq!(task.status(), 201);
