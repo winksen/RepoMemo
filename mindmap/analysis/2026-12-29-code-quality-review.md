@@ -4,6 +4,7 @@
 > **Reference:** [Code quality referential](../../docs/CODE_QUALITY.md). Rule numbers below are its rules.
 > **Method:** tools first, then reading. Reviewed by an assistant, on code written by assistants; it is not an independent human review.
 > **Not run:** no test, build or server, by the repository's rule. What is said about tests comes from CI logs.
+> **Since then:** [section 10](#10-after-the-repairs-30-december-v014250) says what was repaired; the score is now 66 / 100, still a Fail.
 
 ## 1. Verdict
 
@@ -202,3 +203,66 @@ the Rust figures, so read those as close, not exact. Many indexing hits are JSON
 - The desktop shell, the shell and PowerShell scripts, the workflows' content, CSS and SQL plans.
 - Speed at run time, memory and real accessibility with a screen reader.
 - The ten largest functions were measured, but only `execute` and `run_message` were read, and only in part.
+
+## 10. After the repairs (30 December, V0.14.250)
+
+The findings above describe V0.14.228 and are left as they were written. This is what became of them.
+
+**Verdict: 66 / 100, still a Fail until CI has run once on these commits.** Everything passes on this machine; nothing has been
+pushed, so the Blocker is repaired but not shown to be. The repairs were made and judged by the same assistant.
+
+| # | State | What was done, and what is left |
+|---|---|---|
+| Q-1 | Repaired, to be confirmed by CI | The API description is committed (V0.14.229) |
+| Q-2 | **Open, High** | The causes found are repaired: Rust is pinned, the `zbus` advisory, the compression check, the PostgreSQL 15 restore, checks that hid others. Left: a green run, then protecting `main`, which the owner of the repository decides |
+| Q-3 | Repaired, to be confirmed by CI | Every Rust and web test was run. 39 of the server, 83 of the web client and a few of other crates failed; all were read, and 1,560 Rust tests and 890 web tests pass. No coverage or mutation testing yet |
+| Q-4 | Repaired | The old backup stays whole until the new one is in its place, with a test of each way the swap can end (V0.14.234) |
+| Q-5 | **Open, High** | `run_message`, `execute` and `SharedWorkspaceDetail` are split. `build_state`, now the most complex Rust function, `run_pass`, `sync_repo` and `merge_workspace_data` are next. The limit now blocks new ones: 94 Rust functions over 100 lines and 51 over the complexity limit are counted by file |
+| Q-6 | Repaired, backlog Medium | The organization race is gone and ESLint blocks new breaches. The old ones, 555 in 196 files with 144 of React's rules, are counted in `eslint-suppressions.json` |
+| Q-7 | **Open, High** | The second look is described in the referential and asked for by the pull request template. It has not been used yet, not even for these repairs |
+| Q-8 | Repaired | Workspace lints; every exception has a reason |
+| Q-9, Q-10, Q-15 | Medium | Counted and blocked from growing: 113 lost causes, 188 ignored results, 109 large futures (87 when first counted; 46 are in the console, whose commands are now functions of their own) |
+| Q-16 | Partly | Unused imports are gone and blocked; unused exports are not |
+| Q-11 to Q-14, Q-17 to Q-20 | As before | |
+
+### What running the tests showed
+
+The first review could only say that nobody knew. These faults had failing tests that nobody saw, or were found on the way:
+
+| Fault | Severity | Repaired in |
+|---|---|---|
+| A source file nested thousands of levels deep stopped the whole server while it was indexed | High | V0.14.235 |
+| Deleting a file removed every citation of it, so memory cards never said that their source was gone, and the history of such a card could not be opened | High | V0.14.237 |
+| A backup made with the tools in the image did not restore into PostgreSQL 15 or 16 | High | V0.14.233 |
+| Templates saved by an organization were never offered to it | Medium | V0.14.238 |
+| The account of a program could not be added to any workspace | Medium | V0.14.239 |
+| Evidence filters left out files that the list names by that type | Medium | V0.14.241 |
+| A task without a status was refused, though the description calls it optional; missing files answered 400; spaces lost in Confluence pages; and others | Low to Medium | V0.14.240, 242, 243 |
+
+### Corrections to the first review
+
+- **Promises (Q-6).** Of the 39 breaches reported, 37 are forms whose `onSubmit` handler catches its own errors, and the other two also handle theirs. None loses a failure. The rule now allows the first kind.
+- **Web tests.** The first review counted about 865; there are 890.
+
+### Score
+
+| Section | Before | After | Why |
+|---|---|---|---|
+| GATE | 2 | **3** | Capped by the Blocker until a run is green; `main` is still open |
+| REV | 4 | **4** | Described, not practised |
+| SLOP | 8 | **8** | Unused imports and made-up chart data gone; unused exports remain |
+| ARCH | 7 | **7** | |
+| CPLX | 4 | **5** | Three of the worst are split and none may grow, but the counts barely moved: 96 to 94 Rust functions over 100 lines, 51 over the complexity limit before and after |
+| TS | 7 | **8** | The strict rules block |
+| REACT | 5 | **7** | The defect is repaired and the rules block; the backlog is long |
+| RUST | 8 | **8** | |
+| ASYNC | 7 | **7** | |
+| DATA | 6 | **8** | Backup, restore and citations |
+| SEC | 7 | **7** | |
+| TEST | 4 | **7** | They pass here; how strong they are is still unknown |
+| UI | 8 | **8** | |
+| DEP | 7 | **8** | No open advisory |
+| DOC | 8 | **8** | |
+
+With a green run and `main` protected, GATE leaves its cap and the total is about 70. *Pass* (80) needs Q-5 and Q-7 closed
+and the backlogs well down.

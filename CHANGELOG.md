@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.250 (2026-12-30)
+
+The code quality review after the repairs
+
+### Changed
+- The review of 29 December has a section on what was repaired, what running the tests showed and what is left. The score goes from 57 to 66 of 100, and it is still a fail until CI has passed once.
+
+### Checks
+- The documentation check passes.
+
 ## V0.14.249 (2026-12-30)
 
 A second look before every push
