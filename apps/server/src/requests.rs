@@ -638,12 +638,14 @@ pub(crate) struct SaveCollaborationTaskRequest {
     #[serde(default)]
     pub(crate) description: String,
     /// One of the four categories. Optional when `state_id` names a state (its category is used); when both are sent they must
-    /// agree.
+    /// agree. A new task with neither is open.
     #[serde(default)]
     pub(crate) status: String,
     /// A workflow state: a built-in one (open, in_progress, blocked, done) or one the workspace named.
     #[serde(default)]
     pub(crate) state_id: Option<String>,
+    /// `low`, `medium` (what a new task has when it is left out), `high` or `urgent`.
+    #[serde(default)]
     pub(crate) priority: String,
     pub(crate) assignee_user_id: Option<String>,
     pub(crate) artifact_id: Option<String>,

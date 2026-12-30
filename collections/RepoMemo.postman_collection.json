@@ -12122,7 +12122,7 @@
                 "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: SaveCollaborationTaskRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CollaborationTask.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Title\",\n  \"priority\": \"\"\n}",
+                  "raw": "{\n  \"title\": \"Title\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -12174,7 +12174,7 @@
                 "description": "Authentication: auth.\n\nGuards: require_workspace_write.\n\nBody: SaveCollaborationTaskRequest. Required fields are filled with placeholders; optional ones are left out.\n\nResponse: CollaborationTask.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"title\": \"Title\",\n  \"priority\": \"\"\n}",
+                  "raw": "{\n  \"title\": \"Title\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"

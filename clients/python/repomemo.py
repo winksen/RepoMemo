@@ -329,7 +329,7 @@ class RepoMemo:
 
     def create_collaboration_task(self, workspace_id, body, *, idempotency_key=None, headers=None):
         """Create collaboration task. POST /v1/workspaces/{workspace_id}/tasks
-        body: title, description?, status?, state_id?, priority, assignee_user_id?, artifact_id?, project_id?, milestone_id?, parent_task_id?, expected_version?, references?, due_at?
+        body: title, description?, status?, state_id?, priority?, assignee_user_id?, artifact_id?, project_id?, milestone_id?, parent_task_id?, expected_version?, references?, due_at?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/tasks", {}, body, {"Idempotency-Key": idempotency_key, **(headers or {})})[0]
 
@@ -1815,7 +1815,7 @@ class RepoMemo:
 
     def update_collaboration_task(self, task_id, body, *, headers=None):
         """Update collaboration task. PUT /v1/tasks/{task_id}
-        body: title, description?, status?, state_id?, priority, assignee_user_id?, artifact_id?, project_id?, milestone_id?, parent_task_id?, expected_version?, references?, due_at?
+        body: title, description?, status?, state_id?, priority?, assignee_user_id?, artifact_id?, project_id?, milestone_id?, parent_task_id?, expected_version?, references?, due_at?
         """
         return self._call("PUT", f"/v1/tasks/{_part(task_id)}", {}, body, headers)[0]
 

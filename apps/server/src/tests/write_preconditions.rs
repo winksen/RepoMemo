@@ -17,13 +17,15 @@ async fn of_two_uploads_from_the_same_state_exactly_one_is_stored() {
     )
     .await;
     let seen = detail["summary"]["updated_at"].as_str().unwrap().to_owned();
+    // A new version keeps the kind of file it replaces.
+    let path = detail["summary"]["path"].as_str().unwrap().to_owned();
     let upload = |body: &'static str| {
         let request = Request::builder()
             .method("POST")
             .uri(format!("/v1/artifacts/{id}/versions"))
             .header("authorization", &fixture.owner)
             .header("x-repomemo-expected-updated-at", &seen)
-            .header("x-repomemo-filename", "deploy.md")
+            .header("x-repomemo-filename", &path)
             .body(Body::from(body))
             .unwrap();
         let app = app.clone();
@@ -58,7 +60,7 @@ async fn of_two_uploads_from_the_same_state_exactly_one_is_stored() {
         .method("POST")
         .uri(format!("/v1/artifacts/{id}/versions"))
         .header("authorization", &fixture.owner)
-        .header("x-repomemo-filename", "deploy.md")
+        .header("x-repomemo-filename", &path)
         .body(Body::from("# Third writer\n\nNames no state."))
         .unwrap();
     assert_eq!(app.clone().oneshot(unchecked).await.unwrap().status(), 200);
@@ -251,7 +253,7 @@ async fn a_token_is_told_where_it_stands_with_the_limit() {
         .oneshot(json_request("POST", "/v1/profile/tokens", &ada, body))
         .await
         .unwrap();
-    let token = response_json(made).await["secret"].as_str().unwrap().to_owned();
+    let token = format!("Bearer {}", response_json(made).await["secret"].as_str().unwrap());
     let send = |method: &str, path: &str, who: &str| {
         app.clone().oneshot(json_request(
             method,
@@ -292,7 +294,7 @@ async fn a_deprecated_route_announces_its_end_and_its_callers() {
         .oneshot(json_request("POST", "/v1/profile/tokens", &root, body))
         .await
         .unwrap();
-    let token = response_json(made).await["secret"].as_str().unwrap().to_owned();
+    let token = format!("Bearer {}", response_json(made).await["secret"].as_str().unwrap());
     let read = |path: &str, who: &str| app.clone().oneshot(auth_request("GET", path, who));
     let answer = read("/v1/profile/tasks", &token).await.unwrap();
     assert_eq!(answer.status(), 200);

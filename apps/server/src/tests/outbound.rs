@@ -146,7 +146,8 @@ async fn outbound_webhooks_need_an_approved_destination_and_sign_what_they_send(
                     .as_array()
                     .unwrap()
                     .iter()
-                    .find(|delivery| delivery["status"] == status)
+                    // A delivery waits as "pending" before its first attempt too.
+                    .find(|delivery| delivery["status"] == status && delivery["attempts"] != 0)
                 {
                     return found.clone();
                 }

@@ -538,15 +538,22 @@ pub(crate) async fn normalize_collaboration_task(
             "Task description cannot exceed 5,000 characters.",
         ));
     }
+    // A new task needs its title only; a save names what it saves.
+    let or_new = |sent: &str, start: &str| match (sent.trim(), current) {
+        ("", None) => start.to_owned(),
+        (sent, _) => sent.to_owned(),
+    };
+    let priority = or_new(&request.priority, "medium");
     let (status, state_id) =
         crate::workflow::resolve_task_state(state, workspace_id, request.status.trim(), request.state_id.as_deref())
             .await?;
+    let status = or_new(&status, "open");
     if !matches!(status.as_str(), "open" | "in_progress" | "blocked" | "done") {
         return Err(ApiError::bad_request(
             "Task status must be open, in_progress, blocked, or done.",
         ));
     }
-    if !matches!(request.priority.as_str(), "low" | "medium" | "high" | "urgent") {
+    if !matches!(priority.as_str(), "low" | "medium" | "high" | "urgent") {
         return Err(ApiError::bad_request(
             "Task priority must be low, medium, high, or urgent.",
         ));
@@ -611,7 +618,7 @@ pub(crate) async fn normalize_collaboration_task(
         title,
         description,
         status,
-        priority: request.priority,
+        priority,
         state_id,
         assignee_user_id: request.assignee_user_id,
         artifact_id: request.artifact_id,

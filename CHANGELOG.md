@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.240 (2026-12-30)
+
+A task needs only a title
+
+### Fixed
+- Making a task through the API without a status or a priority was refused, although the description called the status optional. A new task is `open` and `medium` unless it says otherwise. Values that do not exist are still refused, and so is saving an existing task without them.
+
+### Checks
+- The server tests that make tasks with a title alone pass.
+
 ## V0.14.239 (2026-12-30)
 
 A program can be added to a workspace

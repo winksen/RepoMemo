@@ -19775,7 +19775,7 @@
          },
          "status": {
           "type": "string",
-          "description": "One of the four categories. Optional when `state_id` names a state (its category is used); when both are sent they must agree."
+          "description": "One of the four categories. Optional when `state_id` names a state (its category is used); when both are sent they must agree. A new task with neither is open."
          },
          "state_id": {
           "type": [
@@ -19785,7 +19785,8 @@
           "description": "A workflow state: a built-in one (open, in_progress, blocked, done) or one the workspace named."
          },
          "priority": {
-          "type": "string"
+          "type": "string",
+          "description": "`low`, `medium` (what a new task has when it is left out), `high` or `urgent`."
          },
          "assignee_user_id": {
           "type": [
@@ -36768,7 +36769,7 @@
      },
      "status": {
       "type": "string",
-      "description": "One of the four categories. Optional when `state_id` names a state (its category is used); when both are sent they must agree."
+      "description": "One of the four categories. Optional when `state_id` names a state (its category is used); when both are sent they must agree. A new task with neither is open."
      },
      "state_id": {
       "type": [
@@ -36778,7 +36779,8 @@
       "description": "A workflow state: a built-in one (open, in_progress, blocked, done) or one the workspace named."
      },
      "priority": {
-      "type": "string"
+      "type": "string",
+      "description": "`low`, `medium` (what a new task has when it is left out), `high` or `urgent`."
      },
      "assignee_user_id": {
       "type": [
@@ -36835,8 +36837,7 @@
      }
     },
     "required": [
-     "title",
-     "priority"
+     "title"
     ]
    },
    "SaveMilestoneRequest": {

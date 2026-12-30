@@ -109,7 +109,7 @@ curl -s -H "$auth" -H 'X-RepoMemo-Filename: failover.md' \
   --data-binary @failover.md \
   "$REPOMEMO_URL/v1/workspaces/$WORKSPACE_ID/artifacts/upload"
 
-# 3. A task linked to the evidence (status: open, in_progress, blocked, done; priority: low, medium, high, urgent)
+# 3. A task linked to the evidence (status: open, in_progress, blocked, done; priority: low, medium, high, urgent; only the title is needed: a new task is open and medium)
 curl -s -H "$auth" -H 'Content-Type: application/json' \
   -d '{"title":"Check step 4","description":"","status":"open","priority":"medium","artifact_id":"'"$ARTIFACT_ID"'"}' \
   "$REPOMEMO_URL/v1/workspaces/$WORKSPACE_ID/tasks"
