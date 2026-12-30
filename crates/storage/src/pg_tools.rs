@@ -146,11 +146,14 @@ async fn fill(pool: &sqlx::postgres::PgPool, schema: &str, dump: &Path) -> Resul
         .map_err(|error| not_started("pg_restore", error))?;
     let script = tool.stdout.take().context("pg_restore gave no output")?;
     let mut transaction = pool.begin().await?;
-    let rest = run_script(&mut transaction, BufReader::new(script))
-        .await
-        .context("the dump could not be restored")?;
-    // A script that was cut short must not be committed: the tool says whether it wrote all of it.
-    succeeded("pg_restore", &tool.wait_with_output().await?)?;
+    let ran = run_script(&mut transaction, BufReader::new(script)).await;
+    let ended = tool.wait_with_output().await?;
+    // A script that was cut short must not be committed: the tool says whether it wrote all of it, and why not. When the
+    // database refused a statement, the tool only complains that nobody reads it any more.
+    if !ran.as_ref().is_err_and(|error| error.is::<sqlx::Error>()) {
+        succeeded("pg_restore", &ended)?;
+    }
+    let rest = ran.context("the dump could not be restored")?;
     run_statements(&mut transaction, rest)
         .await
         .context("the dump could not be restored")?;

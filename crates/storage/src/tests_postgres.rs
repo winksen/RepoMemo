@@ -439,6 +439,33 @@ async fn a_dump_of_postgres_is_restored_into_an_empty_schema() {
             .unwrap();
     }
 
+    // A dump that is cut short, and a statement the database refuses, leave it as it was.
+    let tables = || async {
+        sqlx::query_scalar::<_, i64>("SELECT COUNT(*) FROM pg_tables WHERE schemaname = $1")
+            .bind(&schema)
+            .fetch_one(&admin)
+            .await
+            .unwrap()
+    };
+    let cut = dir.join("cut.pgdump");
+    let whole = std::fs::read(&dump).unwrap();
+    std::fs::write(&cut, &whole[..whole.len() * 3 / 4]).unwrap();
+    let error = super::restore_postgres(&url, true, &schema, &cut).await.unwrap_err();
+    assert!(format!("{error:#}").contains("pg_restore failed"), "{error:#}");
+    assert_eq!(tables().await, 0);
+    let in_the_way = format!("{schema}.users");
+    sqlx::query(sqlx::AssertSqlSafe(format!("CREATE TABLE {in_the_way} (id TEXT)")))
+        .execute(&admin)
+        .await
+        .unwrap();
+    let error = super::restore_postgres(&url, true, &schema, &dump).await.unwrap_err();
+    assert!(format!("{error:#}").contains("already exists"), "{error:#}");
+    assert_eq!(tables().await, 1);
+    sqlx::query(sqlx::AssertSqlSafe(format!("DROP TABLE {in_the_way}")))
+        .execute(&admin)
+        .await
+        .unwrap();
+
     super::restore_postgres(&url, true, &schema, &dump).await.unwrap();
     let engine = open().await.unwrap();
     let after = engine.system_statistics().await.unwrap();
