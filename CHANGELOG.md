@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.264 (2026-12-30)
+
+The code quality review after a second look
+
+### Changed
+- The review of 29 December has a section on the second look at the 22 commits before it, and on the first complete run of CI: what they found, what became of it, which claims of the review were wrong, and where a person should read. The score is 65 of 100, one less than said before.
+- What is open has planned rows, V0.14.265 to V0.14.271.
+
+### Checks
+- The documentation check passes.
+
 ## V0.14.263 (2026-12-30)
 
 Repaired D-Bus libraries in the desktop app

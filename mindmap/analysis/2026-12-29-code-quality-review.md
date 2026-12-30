@@ -4,7 +4,7 @@
 > **Reference:** [Code quality referential](../../docs/CODE_QUALITY.md). Rule numbers below are its rules.
 > **Method:** tools first, then reading. Reviewed by an assistant, on code written by assistants; it is not an independent human review.
 > **Not run:** no test, build or server, by the repository's rule. What is said about tests comes from CI logs.
-> **Since then:** [section 10](#10-after-the-repairs-30-december-v014250) says what was repaired; the score is now 66 / 100, still a Fail.
+> **Since then:** [section 10](#10-after-the-repairs-30-december-v014250) says what was repaired and [section 11](#11-after-an-independent-second-look-30-december-v014264) what a second reader found and which claims it corrects; the score is now 65 / 100, still a Fail.
 
 ## 1. Verdict
 
@@ -266,3 +266,58 @@ The first review could only say that nobody knew. These faults had failing tests
 
 With a green run and `main` protected, GATE leaves its cap and the total is about 70. *Pass* (80) needs Q-5 and Q-7 closed
 and the backlogs well down.
+
+## 11. After an independent second look (30 December, V0.14.264)
+
+A separate session, which had not made the repairs, read the 22 commits V0.14.229 to V0.14.250. Its answer was **do not push
+yet**: two High findings, six Medium and about a dozen Low. Each was checked against the code and the CI logs, and checking them
+turned up two more faults, one of them High. It is the first time REV-3 was applied here, and it paid for itself.
+
+The commits were pushed the same day, so CI ran for the first time since the build broke in V0.12.157: **13 of its 33 jobs failed**. Each cause is
+in this table. Five of the 13 came from the server that did not start on PostgreSQL.
+
+| Finding | Severity | State |
+|---|---|---|
+| **The server did not start on PostgreSQL**, since V0.12.130. Found while checking the others: the server tests had only been run on SQLite here | High | Repaired in V0.14.251 |
+| **A new version of a file could stay out of search**: uploaded while the old one was being read, it was never read itself. Found by a server test that failed on PostgreSQL only; SQLite has it too | Medium | Repaired in V0.14.261 |
+| Clippy failed on Linux, and its backlog was counted on Windows but compared on Linux | High | Repaired in V0.14.253 and 257 |
+| Container jobs of CI could not pass, whatever the product did: refused passwords, a wrong field, a wait that was missing, dependencies compiled twice | High | Repaired in V0.14.252 and 253, to be confirmed by the next run |
+| Six server tests failed on the Windows runner of CI, whose temporary folder goes by a short name that is refused on purpose | High | Repaired in V0.14.262 |
+| Two new advisories in `zbus` and `zvariant`, which the desktop app uses on Linux | High | Repaired in V0.14.263 |
+| The image scan lists high findings in Caddy, with no written exception (DEP-4) | High | 13 are now 8 (V0.14.260). **Open**: V0.14.265 |
+| A backup sealed again was not on the disk when the old one was deleted | Medium | Repaired in V0.14.254 |
+| The restore into PostgreSQL had no test of a failure | Medium | Tested in V0.14.255; it left nothing behind |
+| A card with a deleted source lost its name after a save, and could be confirmed for nothing | Medium | Repaired in V0.14.256 |
+| Both backlogs could be raised by hand | Medium | Refused since V0.14.257 |
+| Part of the files whose passages changed were not read again | Medium | Repaired in V0.14.258 |
+| The desktop shell is left out of Clippy and the tests in CI | Medium, older | **Open**: V0.14.269 |
+| Rare ends of backup, trash, templates and search | Low | One repaired in V0.14.254 and one in V0.14.259. **Open**: V0.14.270 |
+
+It found no weakened test, no change of behaviour in the three refactors, and no secret.
+
+### Corrections to section 10
+
+- **Q-2** did not name these causes. A log that says *failed* in 25 places has more than one reason, and only the first of each job had been read.
+- **Q-4** said that each way the swap can end has a test. Two do; a first rename that fails and an old folder that cannot be deleted do not.
+- **Q-6** said that new breaches are blocked. They were, except by someone who raised the count.
+- **"Every test passes"** was true on SQLite, and for storage on PostgreSQL. The server had not been tried on PostgreSQL, where 232 of its tests failed. It has now been: its 487 tests pass on PostgreSQL 15 with these repairs, and the 332 of storage on both.
+- **The time limit of the image cache** had been called too strict. It was right: every dependency was compiled again with each change.
+
+### Score
+
+**65 / 100, still a Fail** until CI has run green. Two sections go down from section 10, the others stay:
+
+| Section | Section 10 | Now | Why |
+|---|---|---|---|
+| DATA | 8 | **7** | The backup and the restore each had a gap the repairs had not seen |
+| DEP | 8 | **6** | Eight high findings in the web server's libraries have neither a repair nor a written exception |
+
+What is open and High has a planned row: Q-2 (V0.14.265 and 266), Q-5 (V0.14.267 and 268) and Q-7 (V0.14.271).
+
+### Where a person should read
+
+An assistant wrote these lines and another one read them. They decide whether data survives and who gets in, so REV-3 asks for a person:
+
+- **Backup and restore:** `replace_folder`, `clear_leftovers`, `reseal_backup` and `remove_backup` in `apps/server/src/backup.rs`; `reseal_file_inner` in `backup_crypto.rs`; `restore_postgres` and `fill` in `crates/storage/src/pg_tools.rs`.
+- **Deletion:** `delete_artifact_by` in `crates/storage/src/artifacts.rs`, the removal of a repository in `repo.rs`, and the restore of a file in `trash.rs`.
+- **Access:** `upsert_workspace_member` in `apps/server/src/organizations.rs`; organization templates in `crates/api/src/template.rs` and `apps/server/src/templates.rs`.
