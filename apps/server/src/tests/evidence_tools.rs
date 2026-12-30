@@ -1171,6 +1171,8 @@ async fn the_file_list_is_paged_in_sql_with_its_total() {
         assert_eq!(note.status(), 201);
         tokio::time::sleep(std::time::Duration::from_millis(5)).await;
     }
+    // A file's date moves once more when it is first indexed.
+    wait_for_indexed_artifacts(&app, &owner, &workspace_id, 4).await;
 
     let everything = call(
         &app,

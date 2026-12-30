@@ -24,7 +24,7 @@ describe("the control of a setting row", () => {
     render(<SettingControl describedBy="row-description" id="row" onChange={vi.fn()} setting={integer} value={400} />);
     const field = screen.getByRole("spinbutton") as HTMLInputElement;
     expect(field.getAttribute("aria-invalid")).toBe("true");
-    expect(field.getAttribute("aria-describedby")).toBe("row-description row-message");
+    expect(field.getAttribute("aria-describedby")).toMatch(/^row-description row-message /);
     expect(screen.getByText("Between 1 and 365 days.").id).toBe("row-message");
   });
 

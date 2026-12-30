@@ -15,7 +15,7 @@ import { ConnectionsPanel } from "../web/cairn-admin/ConnectionsPanel";
 afterEach(cleanup);
 
 async function choose(name: RegExp) {
-  fireEvent.click(screen.getByRole("combobox", { name: "Provider" }));
+  fireEvent.click(screen.getByRole("button", { name: "Provider" }));
   fireEvent.click(await screen.findByRole("option", { name }));
 }
 
@@ -46,5 +46,7 @@ it("fills in a cloud provider's name and address, asks only for the key, and for
     api_key: "gem",
     enabled: true,
     cloud_content_acknowledged: true,
+    key_ends_on: "",
+    key_workspace: "",
   }));
 });

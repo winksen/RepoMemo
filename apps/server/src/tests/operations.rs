@@ -269,7 +269,12 @@ async fn an_encrypted_backup_holds_nothing_readable_and_restores_only_with_its_k
     assert!(!folder.join("repomemo.sqlite").exists());
     assert!(!folder.join("secret.key").exists());
     let files = files_under(&folder);
-    for file in files.iter().filter(|file| file.file_name().unwrap() != "manifest.json") {
+    for file in files.iter().filter(|file| {
+        // The manifest and the list of checksums name the sealed files and nothing they hold.
+        !["manifest.json", "backup-files.sha256"]
+            .iter()
+            .any(|name| file.ends_with(name))
+    }) {
         assert!(file.to_string_lossy().ends_with(".enc"), "{}", file.display());
         let bytes = std::fs::read(file).unwrap();
         for secret in ["Ship on Friday", "Rollback plan", "SQLite format 3"] {
@@ -281,7 +286,7 @@ async fn an_encrypted_backup_holds_nothing_readable_and_restores_only_with_its_k
         }
     }
 
-    // The next backup keeps the same key material, so unchanged files are shared.
+    // Every backup has a salt of its own, so no file is shared with the one before (V0.11.241).
     tokio::time::sleep(std::time::Duration::from_millis(1_100)).await;
     start().await;
     let overview = {
@@ -295,8 +300,8 @@ async fn an_encrypted_backup_holds_nothing_readable_and_restores_only_with_its_k
         }
         latest
     };
-    assert_eq!(overview["backups"][0]["reused_blobs"], 2);
-    assert_eq!(
+    assert_eq!(overview["backups"][0]["reused_blobs"], 0);
+    assert_ne!(
         overview["backups"][0]["encryption"]["salt"],
         overview["backups"][1]["encryption"]["salt"]
     );
@@ -537,7 +542,7 @@ async fn a_backup_made_with_the_old_passphrase_opens_with_it_or_after_it_is_seal
     assert!(folder.join("repomemo.sqlite.enc").is_file());
     assert!(folder.join("secret.key.enc").is_file());
     assert!(!folder.join("repomemo.sqlite").exists());
-    for leftover in [format!("{name}.resealing.partial"), format!("{name}.replaced.partial")] {
+    for leftover in [format!("{name}.resealing.partial"), format!("{name}.set-aside")] {
         assert!(!dir.join("backups").join(leftover).exists());
     }
     // Once more is refused: there is nothing left to do.

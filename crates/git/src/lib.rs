@@ -719,7 +719,7 @@ fn validate_branch_name(branch: &str) -> Result<()> {
 }
 
 /// Reads the output of the `last_changes` log: records start at `\x1e` with
-/// `sha \x1f author \x1f date`, followed by the paths the commit touched.
+/// `sha \x1f author \x1f date \x1f message \x1d`, followed by the paths the commit touched.
 /// The log is newest first, so the first record to list a path is its last
 /// change.
 fn parse_last_changes(output: &str) -> std::collections::HashMap<String, LastChange> {
@@ -807,13 +807,15 @@ mod tests {
 
     #[test]
     fn the_newest_commit_that_lists_a_path_is_its_last_change() {
-        let log = "\u{1e}ccc\u{1f}Ana\u{1f}2026-03-03T10:00:00+00:00\n\nsrc/a.rs\nREADME.md\n\
-                   \u{1e}bbb\u{1f}Bo Li\u{1f}2026-02-02T10:00:00+00:00\n\nsrc/a.rs\nsrc/b.rs\n\
-                   \u{1e}aaa\u{1f}Cy\u{1f}2026-01-01T10:00:00+00:00\n\nsrc/b.rs\ndocs/d.md\n";
+        let log =
+            "\u{1e}ccc\u{1f}Ana\u{1f}2026-03-03T10:00:00+00:00\u{1f}Lift the limit\n\u{1d}\n\nsrc/a.rs\nREADME.md\n\
+                   \u{1e}bbb\u{1f}Bo Li\u{1f}2026-02-02T10:00:00+00:00\u{1f}Older\n\u{1d}\n\nsrc/a.rs\nsrc/b.rs\n\
+                   \u{1e}aaa\u{1f}Cy\u{1f}2026-01-01T10:00:00+00:00\u{1f}First\n\u{1d}\n\nsrc/b.rs\ndocs/d.md\n";
         let changes = parse_last_changes(log);
         assert_eq!(changes.len(), 4);
         assert_eq!(changes["src/a.rs"].sha, "ccc");
         assert_eq!(changes["src/a.rs"].author_name, "Ana");
+        assert_eq!(changes["src/a.rs"].message.as_deref(), Some("Lift the limit"));
         assert_eq!(changes["src/b.rs"].author_name, "Bo Li");
         assert_eq!(changes["docs/d.md"].authored_at, "2026-01-01T10:00:00+00:00");
         assert!(parse_last_changes("").is_empty());

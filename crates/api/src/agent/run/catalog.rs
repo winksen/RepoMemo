@@ -238,7 +238,7 @@ pub(crate) fn loop_tools(can_write: bool, offer_decisions: bool, playbooks: bool
         atom(
             "compare_documents",
             "Compare two documents",
-            "Compare two files clause by clause: contracts, policies, two versions saved as separate files. Use it whenever the question is what differs between two documents. Returns every clause that changed, was added or was removed, each side with a handle to cite; group them by topic in your answer and cite both sides.",
+            "Compare two files clause by clause: contracts, policies, two versions saved as separate files. Use it whenever the question is what differs between two documents; read_file reads one of them. Returns every clause that changed, was added or was removed, each side with a handle to cite; group them by topic in your answer and cite both sides.",
             json!({ "type": "object", "properties": { "first": { "type": "string" }, "second": { "type": "string" } }, "required": ["first", "second"] }),
         ),
         atom(

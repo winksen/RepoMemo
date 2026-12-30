@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DropHint, useFileDrop } from "../components/useFileDrop";
 
 function Zone({ enabled, onFiles }: { enabled: boolean; onFiles: (files: File[]) => void }) {
@@ -9,6 +9,8 @@ function Zone({ enabled, onFiles }: { enabled: boolean; onFiles: (files: File[])
 
 const file = new File(["x"], "a.md");
 const dataTransfer = { types: ["Files"], files: [file], dropEffect: "none" };
+
+afterEach(cleanup);
 
 describe("dropping files", () => {
   it("shows a zone while dragging and hands the files over", () => {

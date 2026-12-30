@@ -1082,7 +1082,7 @@ mod tests {
         let root = temp_path("repomemo-ingestion-binary");
         fs::create_dir_all(&root).unwrap();
         let file = root.join("binary.txt");
-        fs::write(&file, [65, 0, 66]).unwrap();
+        fs::write(&file, b"\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00").unwrap();
 
         assert!(is_probably_binary(&file));
 

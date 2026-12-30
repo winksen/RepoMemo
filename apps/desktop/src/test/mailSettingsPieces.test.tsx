@@ -35,6 +35,8 @@ describe("mail settings on the shared pieces", () => {
     expect(sending.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(sending);
     expect(screen.getByRole("switch", { name: "Send mail" }).getAttribute("aria-checked")).toBe("true");
+    // The connection's security and sign-in are behind a disclosure (V0.11.357).
+    fireEvent.click(screen.getByRole("button", { name: "Security and sign-in" }));
     const remove = screen.getByRole("checkbox", { name: "Remove the saved password" });
     fireEvent.click(remove);
     expect((screen.getByLabelText("Password") as HTMLInputElement).disabled).toBe(true);

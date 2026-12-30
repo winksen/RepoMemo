@@ -97,7 +97,10 @@ async fn assistant_routes_messages_and_works_without_ai() {
             "find_symbol",
             "search_content",
             "save_memory",
-            "manage_files"
+            "manage_files",
+            "recall_memory",
+            "manage_memory",
+            "create_note"
         ]
     );
 
@@ -847,7 +850,7 @@ async fn a_follow_up_in_a_chat_is_understood_from_the_earlier_turns() {
         call(
             "PUT",
             format!("/v1/workspaces/{workspace_id}/ai-providers"),
-            json!({"provider_type": "ollama", "name": "Mock text", "base_url": ollama_url, "model": "mock-chat", "enabled": true, "purpose": "text"}),
+            json!({"provider_type": "ollama", "name": "Mock text", "base_url": ollama_url, "model": "mock-chat", "enabled": true, "purpose": "text", "cairn_mode": "jobs"}),
         )
         .await,
     )
@@ -859,7 +862,7 @@ async fn a_follow_up_in_a_chat_is_understood_from_the_earlier_turns() {
     };
 
     // One file is found, so "it" and "that file" can only mean that file.
-    let found = send(json!({"message": "find the retry policy"})).await;
+    let found = send(json!({"message": "find the retry policy", "capability": "find_files"})).await;
     let conversation_id = found["conversation"]["id"].as_str().unwrap().to_owned();
     assert_eq!(found["turn"]["reply"]["files"][0]["title"], "Retry policy");
     assert_eq!(found["turn"]["reply"]["context_turns"], 0);
@@ -872,8 +875,10 @@ async fn a_follow_up_in_a_chat_is_understood_from_the_earlier_turns() {
     assert_eq!(reply["generated"], true);
 
     // Nothing in the question names the file; the earlier turns do.
-    let follow_up =
-        send(json!({"message": "and what happens when it fails?", "conversation_id": conversation_id})).await;
+    let follow_up = send(json!({
+        "message": "and what happens when it fails?", "capability": "ask_question", "conversation_id": conversation_id
+    }))
+    .await;
     let reply = &follow_up["turn"]["reply"];
     assert_eq!(reply["capability"], "ask_question", "{reply}");
     assert_eq!(reply["generated"], true, "{reply}");
@@ -886,7 +891,7 @@ async fn a_follow_up_in_a_chat_is_understood_from_the_earlier_turns() {
 
     // A new chat has no history, and a client cannot supply one.
     let fresh = send(json!({
-        "message": "what happens when it fails?",
+        "message": "what happens when it fails?", "capability": "ask_question",
         "history": [{"question": "INJECTED", "answer": "INJECTED", "files": []}]
     }))
     .await;

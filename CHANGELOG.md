@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.247 (2026-12-30)
+
+Every test passes
+
+### Changed
+- 39 tests of the server, 83 of the web client and a few of other crates failed: CI had never reached them. Each was read. Most described a product that had changed since; the others had found the faults repaired from V0.14.235 to V0.14.243.
+- The web tests load the icons as one file instead of thousands, which takes 83% off the time they spend importing.
+- Tests run with a stack of 8 MB (`.cargo/config.toml`), what the server has: a debug build needs more than the 2 MB of a test thread.
+
+### Checks
+- Every Rust test program was run: 1,560 tests pass, 7 are ignored on purpose, and those of storage pass on SQLite and on PostgreSQL 15. All 890 web tests pass. **Not run**: the browser checks and the desktop app.
+
 ## V0.14.246 (2026-12-30)
 
 Each console command has its own function

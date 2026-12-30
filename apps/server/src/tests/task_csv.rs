@@ -296,7 +296,7 @@ async fn tasks_go_out_as_safe_csv_and_come_in_with_a_report_and_no_duplicates() 
     // What cannot be read at all is a bad request with what to do about it.
     for (body, needle) in [
         (json!({"csv": ""}), "empty"),
-        (json!({"csv": "Name,Notes\r\nx,y"}), "Map one"),
+        (json!({"csv": "Colour,Size\r\nx,y"}), "Map one"),
         (
             json!({"csv": "Title\r\nx", "mapping": {"title": "Subject"}}),
             "does not have",

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../lib/sharedApi", () => ({ sharedApiUrl: "https://memo.example.com" }));
@@ -37,7 +37,7 @@ describe("the paths a link may carry (the same cases as the shell's tests)", () 
 describe("a link from a page", () => {
   it("carries the server and the page, both encoded", () => {
     expect(appLinkFor("https://memo.example.com/some/path", "/spaces/w1/evidence?q=a b")).toBe(
-      "repomemo://open?server=https%3A%2F%2Fmemo.example.com&path=%2Fworkspaces%2Fw1%2Fevidence%3Fq%3Da%20b",
+      "repomemo://open?server=https%3A%2F%2Fmemo.example.com&path=%2Fspaces%2Fw1%2Fevidence%3Fq%3Da%20b",
     );
   });
 
@@ -50,11 +50,12 @@ describe("a link from a page", () => {
 });
 
 describe("Open in the app", () => {
-  it("is a link in a browser, for the server the page talks to", () => {
+  it("is a link in a browser, for the server the page talks to", async () => {
     render(<OpenInAppLink path="/notifications" />);
     const link = screen.getByRole("link", { name: "Open in the app" });
     expect(link.getAttribute("href")).toBe("repomemo://open?server=https%3A%2F%2Fmemo.example.com&path=%2Fnotifications");
-    expect(link.getAttribute("title")).toMatch(/desktop app/);
+    fireEvent.focus(link);
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(/desktop app/);
   });
 
   it("is nothing for a path that is not a page of the client", () => {

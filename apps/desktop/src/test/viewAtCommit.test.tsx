@@ -30,7 +30,8 @@ describe("ViewAtCommit", () => {
     vi.mocked(getSharedArtifactAtCommit).mockResolvedValue(file());
     render(<ViewAtCommit accessToken="t" citation={{ artifact_id: "a1", commit: COMMIT, end_line: 2, path: "src/main.rs", start_line: 2 }} />);
     const button = screen.getByRole("button", { name: "View at 0123456" });
-    expect(button.getAttribute("title")).toContain("as it was at commit 0123456");
+    fireEvent.focus(button);
+    expect((await screen.findByRole("tooltip")).textContent).toContain("as it was at commit 0123456");
     fireEvent.click(button);
     await screen.findByRole("dialog");
     expect(getSharedArtifactAtCommit).toHaveBeenCalledWith("t", "a1", COMMIT);

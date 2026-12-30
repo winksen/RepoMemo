@@ -83,9 +83,9 @@ describe("the discussion of a task", () => {
     api.setSharedTaskWatch.mockResolvedValue({ mode: "watching" });
     renderDiscussion();
     await screen.findByText("My note");
+    api.getSharedTaskWatch.mockResolvedValue({ mode: "watching" });
     fireEvent.click(screen.getByRole("button", { name: "Watch" }));
     await waitFor(() => expect(api.setSharedTaskWatch).toHaveBeenCalledWith("token", "t1", "watching"));
-    api.getSharedTaskWatch.mockResolvedValue({ mode: "watching" });
     api.setSharedTaskWatch.mockResolvedValue({ mode: "muted" });
     const unwatch = await screen.findByRole("button", { name: "Unwatch" });
     fireEvent.click(unwatch);

@@ -13,7 +13,7 @@ describe("selectUploads", () => {
     const selection = selectUploads([
       file("notes.md"),
       file("Budget.XLSX"),
-      file("movie.mp4"),
+      file("setup.exe"),
       file("huge.txt", 11 * 1024 * 1024),
       file("app.ts", 10, "repo/node_modules/dep/index.ts"),
       file("secret.txt", 10, "repo/.git/config"),

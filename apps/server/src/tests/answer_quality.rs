@@ -47,10 +47,9 @@ async fn wait_indexed(app: &axum::Router, who: &str, workspace_id: &str) {
     panic!("the files were never indexed");
 }
 
-fn titles(results: &Value) -> Vec<String> {
+/// The titles found.
+fn titles(results: &[Value]) -> Vec<String> {
     results
-        .as_array()
-        .unwrap()
         .iter()
         .map(|result| result["title"].as_str().unwrap().to_owned())
         .collect()
@@ -62,6 +61,8 @@ async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and
     assert_eq!(set["version"], "2");
     let data_dir = temp_data_dir("answer-quality");
     let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
+    // The first account administers the server and may open every workspace, so somebody else asks.
+    register_account(&app, "eval-admin@example.com").await;
     let (owner, _) = register_account(&app, "eval-owner@example.com").await;
     let (other, _) = register_account(&app, "eval-other@example.com").await;
     // For each group, how many cases it has and which of them found the wrong files (V0.14.165).
@@ -125,6 +126,11 @@ async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and
                 .unwrap(),
         )
         .await;
+        // A search across workspaces wraps each result with the workspace it is in.
+        let results: Vec<Value> = match results["results"].as_array() {
+            Some(across) => across.iter().map(|hit| hit["result"].clone()).collect(),
+            None => results.as_array().unwrap().clone(),
+        };
         let found = titles(&results);
         let expect = &case["expect"];
         let named = |key: &str| -> Vec<String> {
@@ -139,7 +145,7 @@ async fn the_evaluation_set_holds_for_known_absent_conflicting_stale_hostile_and
             group.1.push(format!("{id}: {found:?}"));
         }
         // Whatever is cited is something the asker can open.
-        for result in results.as_array().unwrap() {
+        for result in &results {
             let opened = app
                 .clone()
                 .oneshot(json_request(

@@ -78,9 +78,14 @@ async fn the_api_checks_of_december_answer_as_the_guide_says() {
     );
     assert_eq!(call("GET", members, root.clone(), Value::Null).await.status(), 200);
     assert_eq!(
-        call("GET", format!("/v1/workspaces/{workspace}"), limited, Value::Null)
-            .await
-            .status(),
+        call(
+            "GET",
+            format!("/v1/workspaces/{workspace}/artifacts"),
+            limited,
+            Value::Null
+        )
+        .await
+        .status(),
         200
     );
 

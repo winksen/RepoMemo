@@ -31,7 +31,7 @@ it("opens with the organization it was opened from chosen, and creates the works
   // Name and look, then People (V0.11.391).
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   fireEvent.click(screen.getByRole("button", { name: "Create workspace" }));
-  await waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ ...created, workspace: { ...created.workspace, settings: {} } }));
   expect(createSharedWorkspace).toHaveBeenCalledWith("t", "o3", "Payments", undefined, false);
   expect(onClose).toHaveBeenCalled();
 });
@@ -80,6 +80,8 @@ it("saves the icon and the color that were chosen once the workspace exists, and
 
 it("explains inherited and restricted access in words", () => {
   render(<NewWorkspaceDialog accessToken="t" defaultOrganizationId="o1" onClose={vi.fn()} onCreated={vi.fn()} open organizations={organizations} />);
+  fireEvent.change(screen.getByLabelText(/Workspace name/), { target: { value: "Payments" } });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
   expect(screen.getByText("Access inherited from the organization")).toBeTruthy();
   fireEvent.click(screen.getByRole("switch", { name: "Restrict access to the people you add" }));
   expect(screen.getByText("Restricted access")).toBeTruthy();

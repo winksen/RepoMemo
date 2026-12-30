@@ -17,7 +17,7 @@ describe("split modules", () => {
       const entries = Object.entries(files);
       expect(entries.length).toBeGreaterThan(1);
       for (const [path, source] of entries) {
-        expect(source.split("\n").length, path).toBeLessThanOrEqual(MAX_LINES);
+        expect(source.trimEnd().split("\n").length, path).toBeLessThanOrEqual(MAX_LINES);
       }
     });
   }

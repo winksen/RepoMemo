@@ -10,7 +10,7 @@ describe("search budget response", () => {
     }));
     const controller = new AbortController();
     const result = await searchSharedWorkspace("token", "w1", { query: "broad", signal: controller.signal });
-    expect(result).toEqual({ results: [], semanticAvailable: false, timedOut: true });
+    expect(result).toEqual({ results: [], semanticAvailable: false, timedOut: true, searchedFor: null });
     expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
   });
 });

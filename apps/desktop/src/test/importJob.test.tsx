@@ -68,7 +68,7 @@ describe("importing a workspace archive", () => {
       .mockResolvedValueOnce(json({ job_id: "j4" }, 202))
       .mockResolvedValueOnce(json({ error: { message: "That import was not found." } }, 404));
     const lost = await settle(importSharedWorkspaceArchive("t", { organizationId: "o1", archive, dryRun: false }));
-    expect(String((lost?.error as Error).message)).toContain("Nothing was created; try again");
+    expect(String((lost?.error as Error).message)).toContain("Look whether it is there before you try again");
   });
 
   it("still understands a server that answers the request with the result", async () => {

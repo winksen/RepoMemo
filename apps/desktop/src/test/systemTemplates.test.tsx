@@ -23,7 +23,7 @@ describe("System › Overview › Templates", () => {
     expect(screen.getAllByText("Custom")).toHaveLength(1);
     expect(screen.getByText("3 available · 1 custom")).toBeTruthy();
     expect(screen.getByText("/srv/repomemo/templates")).toBeTruthy();
-    expect(screen.getByText("Every file in the folder was loaded. A change needs a restart.")).toBeTruthy();
+    expect(screen.getByText("Every file in the folder was loaded. A changed file is read again within 15 seconds.")).toBeTruthy();
   });
 
   it("names each file that was left out with the place and the reason, and says it never stops the server", () => {
@@ -42,7 +42,7 @@ describe("System › Overview › Templates", () => {
     expect(screen.getByText("line 4, column 12")).toBeTruthy();
     expect(screen.getByText(/cannot replace it/)).toBeTruthy();
     expect(screen.getByText(/never stops the server/)).toBeTruthy();
-    expect(screen.queryByText("Every file in the folder was loaded. A change needs a restart.")).toBeNull();
+    expect(screen.queryByText("Every file in the folder was loaded. A changed file is read again within 15 seconds.")).toBeNull();
   });
 
   it("says where the custom templates would go when no folder is set, and shows only the built-in ones", () => {

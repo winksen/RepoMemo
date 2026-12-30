@@ -29,7 +29,9 @@ async fn an_old_text_file_shows_its_accents_and_is_found() {
         query: "sécurité bâtiment".to_owned(),
         ..Default::default()
     };
-    assert_eq!(core.search_workspace(request).await.unwrap().len(), 2);
+    // The two say the same, so one stands for both (V0.14.96).
+    let found = core.search_workspace(request).await.unwrap();
+    assert_eq!((found.len(), found[0].copies.len()), (1, 1));
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }

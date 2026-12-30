@@ -37,9 +37,12 @@ async fn start_fake_github(state: FakeGitHub) -> String {
                 if let Some(value) = headers.get("authorization") {
                     state.authorizations.lock().unwrap().push(value.to_str().unwrap().to_owned());
                 }
-                state.queries.lock().unwrap().push(query.unwrap_or_default());
+                let query = query.unwrap_or_default();
+                let since = query.contains("since=");
+                state.queries.lock().unwrap().push(query);
                 let version = *state.version.lock().unwrap();
-                if version == 1 {
+                // Without `since`, the list of all there is: how a sync finds what was deleted (V0.14.138).
+                if version == 1 || !since {
                     axum::Json(json!([
                         {"number": 1, "title": "Refunds double post", "state": "open", "comments": 1,
                          "user": {"login": "ana"}, "created_at": "2026-01-01T00:00:00Z", "updated_at": "2026-01-02T00:00:00Z",

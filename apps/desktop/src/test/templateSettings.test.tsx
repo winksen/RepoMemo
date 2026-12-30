@@ -68,7 +68,7 @@ describe("the lines that preview a template", () => {
       "Renamed": "Tasks → Actions",
       "Overview cards": "Fresh evidence, At risk",
       "Workspace card shows": "Active tasks",
-      "The assistant suggests": "1 question, 1 phrase it recognises",
+      "Cairn suggests": "1 question, 1 phrase it recognises",
       "Repository links start with": "2 exclude rules",
       "Map shows first": "Markdown, Note; memory citations",
       "Review lists": "open health findings, then files, then memory cards",
@@ -81,7 +81,7 @@ describe("the lines that preview a template", () => {
     const lines = Object.fromEntries(previewLines({ ...knowledgeDetail, labels: { sections: {}, artifact_types: {} }, review: { order: [] }, map: { coverage_first: [], relations_first: [] } }).map((line) => [line.label, line.text]));
     expect(lines["Renamed"]).toBe("nothing");
     expect(lines["Under More"]).toBe("nothing");
-    expect(lines["The assistant suggests"]).toBe("nothing");
+    expect(lines["Cairn suggests"]).toBe("nothing");
     expect(lines["Repository links start with"]).toBe("1 include rule");
     expect(Object.fromEntries(previewLines({ ...knowledgeDetail, repositories: { include: [], exclude: [] } }).map((line) => [line.label, line.text]))["Repository links start with"]).toBe("nothing");
     expect(lines["Opens on"]).toBe("Documents");

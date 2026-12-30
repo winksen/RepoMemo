@@ -165,13 +165,17 @@ pub(super) async fn start_fake_ollama() -> (String, std::sync::Arc<std::sync::Mu
             }),
         )
         .route(
-            "/api/generate",
+            "/api/chat",
             post(move |axum::Json(body): axum::Json<Value>| {
                 let recorded = recorded.clone();
                 async move {
-                    let prompt = body["prompt"].as_str().unwrap_or_default().to_owned();
-                    recorded.lock().unwrap().push(prompt);
-                    axum::Json(json!({ "response": "Run the migration first, then switch traffic [1]." }))
+                    let said = body["messages"].as_array().unwrap().iter();
+                    let prompt = said
+                        .filter_map(|message| message["content"].as_str())
+                        .collect::<Vec<_>>();
+                    recorded.lock().unwrap().push(prompt.join("\n\n"));
+                    let answer = "Run the migration first, then switch traffic [1].";
+                    axum::Json(json!({ "message": { "role": "assistant", "content": answer } }))
                 }
             }),
         );

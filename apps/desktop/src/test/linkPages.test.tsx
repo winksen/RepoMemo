@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/sharedApi", () => ({
+vi.mock("../lib/sharedApi", async (original) => ({
+  ...(await original<typeof import("../lib/sharedApi")>()),
   acceptSharedInvitation: vi.fn(),
   completeSharedPasswordReset: vi.fn(),
   loginSharedUser: vi.fn(),
@@ -194,7 +195,7 @@ describe("password reset page", () => {
     fireEvent.change(screen.getByLabelText("Repeat it"), { target: { value: "a brand new passphrase" } });
     fireEvent.click(screen.getByRole("button", { name: /Save the new password/ }));
     await waitFor(() => expect(onAuthenticated).toHaveBeenCalledWith("fresh"));
-    expect(completeSharedPasswordReset).toHaveBeenCalledWith("secret", "a brand new passphrase");
+    expect(completeSharedPasswordReset).toHaveBeenCalledWith("secret", "a brand new passphrase", undefined);
   });
 
   it("does not send two different passwords", async () => {

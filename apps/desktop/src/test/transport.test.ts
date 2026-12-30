@@ -50,7 +50,7 @@ describe("the one transport", () => {
     expect(String(plugin.fetch.mock.calls[0][0])).toBe("https://repomemo.example.com/health");
     expect(plugin.fetch.mock.calls[0][1]).toMatchObject({ maxRedirections: 0 });
     expect(page).not.toHaveBeenCalled();
-  });
+  }, 60_000); // Every module of the client is loaded twice.
 });
 
 describe("what the window can do", () => {

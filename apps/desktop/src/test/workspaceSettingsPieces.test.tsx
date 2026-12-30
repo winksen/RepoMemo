@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("../lib/sharedApi", () => ({
+vi.mock("../lib/sharedApi", async (original) => ({
+  ...(await original<typeof import("../lib/sharedApi")>()),
   getSharedAiPolicy: vi.fn(),
   saveSharedAiPolicy: vi.fn(),
   saveSharedWorkspaceAiProvider: vi.fn(),

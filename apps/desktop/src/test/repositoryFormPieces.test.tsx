@@ -26,7 +26,7 @@ describe("the repository form on the shared fields", () => {
     const onChange = renderFields({ ...EMPTY_FORM, link: "https://github.com/acme/app.git" });
     const token = screen.getByLabelText("Access token") as HTMLInputElement;
     expect(token.type).toBe("password");
-    expect(token.closest(".rm-field-row")).toBe((screen.getByLabelText("Token account name") as HTMLInputElement).closest(".rm-field-row"));
+    expect(token.closest(".rm-field-row")).toBe((screen.getByLabelText(/^Token account name/) as HTMLInputElement).closest(".rm-field-row"));
     fireEvent.change(token, { target: { value: "secret" } });
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ token: "secret" }));
   });

@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const saved = vi.hoisted(() => ({ list: [] as unknown[] }));
-vi.mock("../lib/sharedApi", () => ({
+vi.mock("../lib/sharedApi", async (original) => ({
+  ...(await original<typeof import("../lib/sharedApi")>()),
   createSharedSavedSearch: vi.fn(),
   deleteSharedSavedSearch: vi.fn(),
   searchSharedSymbols: vi.fn(),
@@ -10,7 +11,8 @@ vi.mock("../lib/sharedApi", () => ({
   setSharedSavedSearchSharing: vi.fn(),
 }));
 vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn() }));
-vi.mock("../web/workspace/data", () => ({
+vi.mock("../web/workspace/data", async (original) => ({
+  ...(await original<typeof import("../web/workspace/data")>()),
   useArtifactPicker: () => ({ files: [], search: vi.fn() }),
   useFolders: () => [[]],
   useTemplate: () => [null],
@@ -71,7 +73,7 @@ describe("retrieval on the shared pieces", () => {
     render(<RetrievalSection page={makePage({ section: "retrieval" })} />);
     fireEvent.click(screen.getByRole("button", { name: "Share" }));
     await waitFor(() => expect(setSharedSavedSearchSharing).toHaveBeenCalledWith("t", "s1", true));
-    fireEvent.click(screen.getByRole("button", { name: /Auth flow login/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Auth flow ?login/ }));
     await waitFor(() => expect(searchSharedWorkspace).toHaveBeenCalledWith("t", "w1", expect.objectContaining({ query: "login" })));
   });
 

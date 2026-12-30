@@ -61,7 +61,7 @@ describe("the approval panel on its states", () => {
   it("keeps a decision from another server as a record that approves nothing here", async () => {
     vi.mocked(getSharedMemoryApproval).mockResolvedValue(status({ imported: [{ revision: 2, decision: "approved", person: "Ana <ana@example.com>", note: "Checked", decided_at: "2026-10-01T00:00:00+00:00" }] }));
     renderPanel();
-    expect(await screen.findByText(/nothing is approved here until someone here approves it/)).toBeTruthy();
+    expect(await screen.findByText(/nothing is approved here until someone here approves/)).toBeTruthy();
     expect(screen.getByText("Approved elsewhere · revision 2")).toBeTruthy();
     expect(screen.getByText("Revision 2 has not been approved.")).toBeTruthy();
   });

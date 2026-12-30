@@ -448,8 +448,8 @@ async fn app_administrators_read_the_system_pages_and_changes_need_the_system_sc
     );
     assert_eq!(
         get("/v1/system/overview", &write).await.status(),
-        200,
-        "reading is fine"
+        403,
+        "a read-and-write token does not read it either (V0.11.411)"
     );
     let _ = std::fs::remove_dir_all(data_dir);
 }
@@ -3011,7 +3011,7 @@ async fn a_chat_keeps_the_model_picked_for_it_and_falls_back_with_a_note_when_it
             "POST",
             messages_uri.clone(),
             &root,
-            json!({"message": "find the retry policy", "conversation_id": conversation_id}),
+            json!({"message": "retry policy", "capability": "find_files", "conversation_id": conversation_id}),
         )
         .await,
     )
@@ -3020,7 +3020,8 @@ async fn a_chat_keeps_the_model_picked_for_it_and_falls_back_with_a_note_when_it
         next["conversation"]["model_id"], second["id"],
         "the chat keeps it without being told again"
     );
-    assert!(next["turn"]["reply"]["warnings"].as_array().unwrap().is_empty());
+    let said = &next["turn"]["reply"]["warnings"];
+    assert!(said.as_array().unwrap().is_empty(), "{said}");
 
     // The organization stops offering it: the next message uses the default and says so.
     decide(vec![&first], &first, 1).await;
@@ -3862,13 +3863,18 @@ async fn a_support_bundle_names_nothing_of_a_workspace() {
     let app = router(ServerConfig::for_test(data_dir.clone())).await.unwrap();
     let (root, _) = register_account(&app, "bundle-root@example.com").await;
     let (ada, _) = register_account(&app, "bundle-ada@example.com").await;
-    let workspace = json!({ "name": "Payroll secrets" });
+    let team = json_request("POST", "/v1/organizations", &root, json!({ "name": "Team" }));
+    let team = response_json(app.clone().oneshot(team).await.unwrap()).await;
+    let workspace = json!({ "name": "Payroll secrets", "organization_id": team["id"] });
     let made = app
         .clone()
         .oneshot(json_request("POST", "/v1/workspaces", &root, workspace))
         .await
         .unwrap();
-    let workspace_id = response_json(made).await["id"].as_str().unwrap().to_owned();
+    let workspace_id = response_json(made).await["workspace"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let note = json!({ "title": "salaries.md", "content": "Everyone earns the same." });
     let path = format!("/v1/workspaces/{workspace_id}/artifacts/text");
     assert!(app

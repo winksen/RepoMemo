@@ -603,7 +603,7 @@ async fn templates_are_listed_read_by_members_and_changed_only_by_administrators
     assert_eq!(by_default["template"]["id"], "general");
     assert_eq!(by_default["source"], "default");
     assert!(by_default["reason"].is_null() && by_default["chosen_id"].is_null());
-    // General arranges the twelve sections as they always were, with nothing under More.
+    // General arranges every section, with nothing under More.
     assert_eq!(
         by_default["sections"]["primary"],
         json!([
@@ -616,7 +616,9 @@ async fn templates_are_listed_read_by_members_and_changed_only_by_administrators
             "health",
             "review",
             "memory",
+            "decisions",
             "tasks",
+            "projects",
             "people",
             "settings"
         ])

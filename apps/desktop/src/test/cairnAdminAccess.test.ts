@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { cairnAdminSections } from "../lib/cairnAdminAccess";
+import { CAIRN_ADMIN_SECTIONS } from "../web/constants";
 import { paletteEntries } from "../web/paletteEntries";
 
 const member = { is_system_admin: false, is_app_admin: false, is_cairn_admin: false };
@@ -17,7 +18,7 @@ describe("cairnAdminSections", () => {
 
   it("gives system, CAIRN and app administrators every section", () => {
     for (const flag of ["is_system_admin", "is_cairn_admin", "is_app_admin"] as const) {
-      expect(cairnAdminSections({ ...member, [flag]: true }, [])).toHaveLength(9);
+      expect(cairnAdminSections({ ...member, [flag]: true }, [])).toEqual(CAIRN_ADMIN_SECTIONS);
     }
   });
 });

@@ -1491,8 +1491,8 @@ async fn owners_authors_and_served_types_hold() {
         )
         .await
         .status(),
-        200,
-        "dry runs still work"
+        403,
+        "a read-and-write token reaches nothing of the System area, dry runs included (V0.11.411)"
     );
     assert_eq!(
         send(
@@ -2108,7 +2108,7 @@ async fn an_archive_imports_into_a_new_workspace_after_a_dry_run_that_writes_not
         .as_str()
         .unwrap()
         .contains("checksum"));
-    assert_eq!(import(archive.clone(), &member, "").await.status(), 400);
+    assert_eq!(import(archive.clone(), &member, "").await.status(), 403);
     assert_eq!(workspace_count().await, 1, "nothing was left by the refusals");
 
     // The import itself.

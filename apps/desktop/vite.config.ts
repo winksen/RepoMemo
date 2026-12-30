@@ -113,6 +113,8 @@ export default defineConfig(({ mode }) => {
       environment: "jsdom",
       setupFiles: ["src/test/setup.ts"],
       include: ["src/**/*.test.{ts,tsx}"],
+      // Each test file loads its own copy of what it imports, and the icons are thousands of files: as one, the suite is several times faster.
+      deps: { optimizer: { client: { enabled: true, include: ["@phosphor-icons/react"] } } },
       // Vitest 4 restores only `vi.spyOn` spies; the reset also clears the calls and implementations of `vi.fn()` mocks, as each test expects.
       restoreMocks: true,
       mockReset: true,

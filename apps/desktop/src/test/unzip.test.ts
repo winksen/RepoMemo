@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { zipEntries } from "../lib/unzip";
 
+// jsdom's files cannot be streamed, a browser's can.
+Blob.prototype.stream ??= function stream(this: Blob) {
+  const read = this.arrayBuffer();
+  return new ReadableStream({ async start(controller) { controller.enqueue(new Uint8Array(await read)); controller.close(); } });
+};
+
 /** `docs/crane.md`, and `../evil.txt`, which tries to leave its folder. */
 const ARCHIVE = "UEsDBBQAAAAIAKW8mV28C47NDwAAAMgAAAANAAAAZG9jcy9jcmFuZS5tZFNWcM/PyUwsyVBQHtIsAFBLAwQUAAAACAClvJldgxbcjAMAAAABAAAACwAAAC4uL2V2aWwudHh0qwAAUEsBAhQAFAAAAAgApbyZXbwLjs0PAAAAyAAAAA0AAAAAAAAAAAAAAIABAAAAAGRvY3MvY3JhbmUubWRQSwECFAAUAAAACAClvJldgxbcjAMAAAABAAAACwAAAAAAAAAAAAAAgAE6AAAALi4vZXZpbC50eHRQSwUGAAAAAAIAAgB0AAAAZgAAAAAA";
 

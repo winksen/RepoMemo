@@ -31,7 +31,7 @@ import { SaveBar } from "../components/ui/save-bar";
 import { SkeletonChart, SkeletonTiles } from "../components/ui/skeleton";
 import { currentSectionKey, DataTable, FilterTiles, SectionedSettings, type DataColumn, SettingsPanel } from "../components/blocks";
 import { DonutCard, FigureTiles, TrendCard, type DonutRow } from "../components/blocks";
-import { Files } from "@phosphor-icons/react";
+import { FilesIcon as Files } from "@phosphor-icons/react";
 
 // Radix measures and scrolls; jsdom has neither.
 beforeAll(() => {
@@ -491,6 +491,6 @@ describe("PageHeader breadcrumb", () => {
     expect(trail.textContent).toBe("AcmeOpsT-12");
     fireEvent.click(screen.getByRole("link", { name: "Acme" }));
     expect(open).toHaveBeenCalled();
-    expect(screen.getByText("T-12").getAttribute("aria-current")).toBe("page");
+    expect(screen.getByText("T-12").closest("[aria-current]")?.getAttribute("aria-current")).toBe("page");
   });
 });

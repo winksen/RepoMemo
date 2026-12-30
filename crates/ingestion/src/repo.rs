@@ -287,9 +287,10 @@ mod tests {
         assert_eq!(csharp.artifact_type, ArtifactType::CodeFile);
         assert!(!csharp.needs_text_check);
 
-        let ruby = classify_repo_file("lib/app.rb", 100, &rules).unwrap();
-        assert_eq!(ruby.language.as_deref(), Some("Ruby"));
-        assert!(ruby.needs_text_check);
+        // A kind that is only read from repositories is checked by its content.
+        let less = classify_repo_file("web/site.less", 100, &rules).unwrap();
+        assert_eq!(less.language.as_deref(), Some("Less"));
+        assert!(less.needs_text_check);
 
         assert!(classify_repo_file("package-lock.json", 100, &rules).is_err());
         assert!(classify_repo_file("assets/logo.png", 100, &rules).is_err());

@@ -104,7 +104,7 @@ async fn an_attachment_is_a_file_that_leads_back_to_its_mail() {
         --m\r\nContent-Type: text/plain\r\n\r\nThe quote is attached.\r\n\
         --m\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\nContent-Disposition: inline; filename=\"logo.png\"\r\n\r\npicture\r\n\
         --m\r\nContent-Type: text/markdown\r\nContent-Disposition: attachment; filename=\"../quote.md\"\r\n\r\n# Quote\n\nHydraulic crane, 900 euros.\r\n\
-        --m\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=\"plans.zip\"\r\n\r\nPK\r\n--m--\r\n";
+        --m\r\nContent-Type: application/acad\r\nContent-Disposition: attachment; filename=\"plans.dwg\"\r\n\r\nAC1032\r\n--m--\r\n";
     let mail = core
         .import_upload(workspace.clone(), "quote.eml".to_owned(), bytes.into(), None)
         .await
@@ -129,7 +129,7 @@ async fn an_attachment_is_a_file_that_leads_back_to_its_mail() {
     assert_eq!(back[0].artifact_id, mail.id);
     let metadata = core.storage().get_artifact(&mail.id).await.unwrap().metadata;
     let left_out = metadata["document"]["reading"]["left_out"].to_string();
-    assert_eq!(left_out, "[\"Attachments of a kind that is not read: plans.zip.\"]");
+    assert_eq!(left_out, "[\"Attachments of a kind that is not read: plans.dwg.\"]");
     core.storage().close().await;
     let _ = std::fs::remove_dir_all(directory);
 }

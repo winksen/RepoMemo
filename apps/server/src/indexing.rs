@@ -801,6 +801,11 @@ mod tests {
             .await
             .unwrap();
 
+        let mut people = Vec::new();
+        for email in ["first@example.com", "second@example.com"] {
+            people.push(core.storage().create_user(email, "Person", "hash").await.unwrap().id);
+        }
+
         // A queue whose worker has not started: the requests stay where they were put.
         let sender = IndexSender::new();
         let queue = IndexQueue {
@@ -809,9 +814,9 @@ mod tests {
             manual: ManualIndexes::default(),
             core: core.clone(),
         };
-        let first = queue.enqueue_manual(&artifact.id, "user-1").await.unwrap();
+        let first = queue.enqueue_manual(&artifact.id, &people[0]).await.unwrap();
         for _ in 0..9 {
-            let again = queue.enqueue_manual(&artifact.id, "user-2").await.unwrap();
+            let again = queue.enqueue_manual(&artifact.id, &people[1]).await.unwrap();
             assert_eq!(again.id, first.id, "the same job comes back while the file waits");
         }
         assert_eq!(queue.sender.next().await.artifact_id, artifact.id);
@@ -827,15 +832,15 @@ mod tests {
         assert_eq!(jobs.len(), 1, "one job for ten requests");
         assert_eq!(
             core.storage().job_started_by(&first.id).await.unwrap().as_deref(),
-            Some("user-1")
+            Some(people[0].as_str())
         );
 
         // Another file has a job of its own.
-        let second = queue.enqueue_manual(&other.id, "user-2").await.unwrap();
+        let second = queue.enqueue_manual(&other.id, &people[1]).await.unwrap();
         assert_ne!(second.id, first.id);
         assert_eq!(
             core.storage().job_started_by(&second.id).await.unwrap().as_deref(),
-            Some("user-2")
+            Some(people[1].as_str())
         );
 
         drop(queue);

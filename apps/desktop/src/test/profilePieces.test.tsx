@@ -4,16 +4,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../lib/sharedApi", () => ({
   createPersonalToken: vi.fn(),
   listPersonalTokens: vi.fn(),
-  listSharedWorkspaces: vi.fn().mockResolvedValue([]),
+  listSharedWorkspaces: vi.fn(),
   limitPersonalTokenWorkspaces: vi.fn(),
   revokePersonalToken: vi.fn(),
 }));
 vi.mock("../components/ui/toast", () => ({ showToast: vi.fn() }));
 
-import { createPersonalToken, listPersonalTokens } from "../lib/sharedApi";
+import { createPersonalToken, listPersonalTokens, listSharedWorkspaces } from "../lib/sharedApi";
 import { ApiTokensPanel } from "../components/ApiTokensPanel";
 
-beforeEach(() => { vi.clearAllMocks(); });
+beforeEach(() => { vi.mocked(listSharedWorkspaces).mockResolvedValue([]); });
 afterEach(() => { cleanup(); });
 
 describe("API tokens on the shared pieces", () => {
