@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.260 (2026-12-30)
+
+Caddy 2.11.9 in the web and edge images
+
+### Security
+- The web and edge images move from Caddy 2.11.7 to 2.11.9, the newest release. It repairs five of the 13 high findings of the image scan. **Eight stay**: they are in the Go libraries Caddy is built with, and no release of Caddy has the repaired ones yet.
+
+### Checks
+- CI's scanner was run on the new base image. **Not run**: a build of our images. The image scan of CI still fails, until Caddy publishes a release or the eight are accepted with a date.
+
 ## V0.14.259 (2026-12-30)
 
 A program is added however its address is typed
