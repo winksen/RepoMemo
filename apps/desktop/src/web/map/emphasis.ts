@@ -17,7 +17,9 @@ export function relationRank(kind: string, first: string[] | null | undefined): 
   const wanted = first ?? [];
   const at = wanted.indexOf(kind);
   if (at !== -1) return at;
-  return wanted.length + ["similar", "cites", "links", "supersedes", "reference", "subject", "version", "folder"].indexOf(kind);
+  const usual = ["similar", "cites", "links", "supersedes", "reference", "subject", "version", "folder"];
+  // A kind this client does not know comes after all it knows.
+  return wanted.length + (usual.includes(kind) ? usual.indexOf(kind) : usual.length);
 }
 
 /** The links ordered so the preferred kinds come first (a table) or last (drawn on top of the others). */

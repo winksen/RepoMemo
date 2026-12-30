@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "./ui/empty-state";
 import { SkeletonList } from "./ui/skeleton";
-import { Eye as EyeCheck, FileX as FileAlert, Notebook, ArrowsClockwise as Refresh, Stethoscope } from "@phosphor-icons/react";
+import { EyeIcon as EyeCheck, FileXIcon as FileAlert, NotebookIcon as Notebook, ArrowsClockwiseIcon as Refresh, StethoscopeIcon as Stethoscope } from "@phosphor-icons/react";
 import { undoFailure } from "../lib/undo";
 import { bringBackSharedReviewItem, getSharedReviewQueue, resolveSharedUpkeepFinding, snoozeSharedReviewItem } from "../lib/sharedApi";
 import type { ReviewItem, ReviewItemKind, ReviewQueue } from "../types";
@@ -101,7 +101,8 @@ export function ReviewQueuePanel({
       queryClient.setQueryData(workspaceKeys.review(workspaceId), next);
     } catch (error) {
       setLoadError(apiMessage(error, "The review queue could not be read."));
-      showToast("error", apiMessage(error, "The review queue could not be read."));
+      // Without a list yet, the page itself says it.
+      if (queue) showToast("error", apiMessage(error, "The review queue could not be read."));
     } finally {
       setIsRefreshing(false);
     }
@@ -161,7 +162,7 @@ export function ReviewQueuePanel({
   }
 
   if (!queue) {
-    return <section className="rm-health" aria-busy={isRefreshing}>{loadError ? <EmptyState action={<Button onClick={() => void load()} type="button" variant="secondary">Try again</Button>} description={loadError} title="Review queue unavailable" /> : <SkeletonList label="Reading the review queue" />}</section>;
+    return <section className="rm-health" aria-busy={isRefreshing}>{loadError ? <div role="alert"><EmptyState action={<Button onClick={() => void load()} type="button" variant="secondary">Try again</Button>} description={loadError} title="Review queue unavailable" /></div> : <SkeletonList label="Reading the review queue" />}</section>;
   }
 
   const count = queue.items.length;

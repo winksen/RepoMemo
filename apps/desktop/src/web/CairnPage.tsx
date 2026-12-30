@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Badge } from "../components/ui/badge";
 import { SearchField } from "../components/ui/search-field";
-import { CaretDown as ChevronDown, Plus } from "@phosphor-icons/react";
+import { CaretDownIcon as ChevronDown, PlusIcon as Plus } from "@phosphor-icons/react";
 import { AssistantPanel } from "../components/AssistantPanel";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { SharedLayout } from "../components/SharedLayout";
@@ -12,14 +12,15 @@ import { Tooltip } from "../components/ui/tooltip";
 import { EmptyState } from "../components/ui/empty-state";
 import { ICON_SIZE } from "../components/ui/icon";
 import { PageHeader } from "../components/ui/page-header";
+import { SkeletonList } from "../components/ui/skeleton";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { workspaceKeys } from "../lib/queryClient";
 import { useAccountStreamOpen } from "../lib/accountStream";
 
-import { getCairnInbox, getSharedAgentCapabilities, type CairnInboxSummary } from "../lib/sharedApi";
+import { getCairnInbox, type CairnInboxSummary } from "../lib/sharedApi";
 import { useServerState } from "../lib/useServerState";
 import { openNewWorkspace } from "../lib/newWorkspaceBridge";
-import { type AgentCapabilities, type Organization, type SharedSession, type SharedWorkspace } from "../types";
+import { type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { formatRecentTime } from "./format";
 import { RailSection } from "./Organization";
 import { type CairnChat, cairnContextWorkspace, groupCairnChats, onCairnWorkspaceChange, rememberCairnWorkspace, rememberedCairnWorkspace, useCairnChats } from "./cairn";
@@ -108,6 +109,8 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
   workspaces: SharedWorkspace[];
 }) {
   const { chats, loaded } = useCairnChats(accessToken, workspaces);
+  // A chat the panel has just started is not in the list until the list is read again.
+  const started = useRef<string | null>(null);
   const open = chatId ? chats.find((chat) => chat.conversation.id === chatId) : undefined;
   // For a new chat the person chooses the workspace; the choice is kept for the next one.
   const [startIn, setStartIn] = useState(rememberedCairnWorkspace);
@@ -117,17 +120,14 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
   const answering = [...workspaces].sort((left, right) => Number(readOnly(left.workspace.id)) - Number(readOnly(right.workspace.id)));
   const chosen = open?.workspace ?? cairnContextWorkspace(answering, startIn);
   const isNewChat = chatId === null;
+  // Which workspace an open chat belongs to is known once the chats are read; until then no other one takes it.
+  const finding = !isNewChat && !loaded && chatId !== started.current;
   const chosenId = chosen?.workspace.id ?? null;
-  // The heading is the chat's title (in the page-title face); a new chat has none yet. The capabilities are the panel's too (the same cache).
+  // The heading is the chat's title (in the page-title face); a new chat has none yet.
   const [optionsHost, setOptionsHost] = useState<HTMLElement | null>(null);
-  const [capabilities] = useServerState<AgentCapabilities | null>({
-    key: workspaceKeys.assistantCapabilities(chosenId ?? ""), fetch: () => getSharedAgentCapabilities(accessToken, chosenId ?? ""), initial: null, enabled: Boolean(chosenId),
-  });
   const chatTitle = open ? open.conversation.title : chatId ? "Chat" : "New chat";
 
-  // A chat that no longer exists (deleted, or not the person's) opens a new one. One the panel has just started is not in the
-  // list until the list is read again.
-  const started = useRef<string | null>(null);
+  // A chat that no longer exists (deleted, or not the person's) opens a new one.
   useEffect(() => {
     if (chatId && loaded && !open && chatId !== started.current) navigate(cairnPath(null), true);
   }, [chatId, loaded, open]);
@@ -146,7 +146,7 @@ export function SharedCairnPage({ accessToken, chatId, organizations, session, s
         breadcrumb={breadcrumbs([ASSISTANT_NAME, cairnPath(null)], [chatTitle])}
         title={chatTitle}
       />
-      {chosen
+      {finding ? <SkeletonList label="Opening the chat" /> : chosen
         ? <div className="shared-assistant-page-body"><ErrorBoundary page="CAIRN" scope="panel"><AssistantPanel accessToken={accessToken} composerHeader={<WorkspaceChooser editable={isNewChat} onChoose={rememberCairnWorkspace} organizations={organizations} readOnly={readOnly} selected={chosen} workspaces={workspaces} />} hideChatList key={chosenId} optionsHost={optionsHost} onChatChange={(id) => { started.current = id; navigate(cairnPath(id), true); }} onOpenArtifact={(artifactId) => navigate(routePath({ name: "artifact", workspaceId: chosen.workspace.id, artifactId }))} requestedChatId={chatId} variant="page" workspaceId={chosen.workspace.id} /></ErrorBoundary></div>
         : <EmptyState action={<Button onClick={() => openNewWorkspace()} type="button" variant="main">Create workspace</Button>} description={`${ASSISTANT_NAME} works on the evidence of a workspace. Create one, or ask an administrator to add you to one.`} title="No workspace to talk about yet" />}
     </section>

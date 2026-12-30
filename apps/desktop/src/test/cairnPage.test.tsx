@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -40,8 +40,8 @@ it("starts a new chat in the workspace last worked in, else the first", () => {
 
 it("groups the chats in the sidebar by workspace, the workspace with the latest chat first, and opens one", async () => {
   render(wrap(<CairnRail accessToken="t" chatId="c1" workspaces={workspaces} />));
-  const groups = await screen.findAllByRole("region");
-  expect(groups.map((group) => group.getAttribute("aria-label"))).toEqual(["Pay", "Code"]);
+  await screen.findByRole("region", { name: "Pay" });
+  expect(screen.getAllByRole("region").map((group) => group.getAttribute("aria-label"))).toEqual(["Chats", "Pay", "Code"]);
   expect(screen.getByRole("button", { name: "Retry policy" }).getAttribute("aria-current")).toBe("page");
   screen.getByRole("button", { name: "Refund rules" }).click();
   expect(navigate).toHaveBeenCalledWith("/cairn/c2");
@@ -53,9 +53,8 @@ it("groups the chats in the sidebar by workspace, the workspace with the latest 
 it("shows Cairn for the workspace of the open chat, as a label and not a choice", async () => {
   render(wrap(<SharedCairnPage accessToken="t" chatId="c2" organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
   expect((await screen.findByTestId("panel")).textContent).toBe("cairn for w2 chat c2");
-  // The heading is the chat's title, and the model in use is under it.
+  // The heading is the chat's title.
   expect(await screen.findByRole("heading", { name: "Refund rules" })).toBeTruthy();
-  expect(await screen.findByText("Model: llama-3 · Local model")).toBeTruthy();
   expect(screen.queryByRole("combobox")).toBeNull();
   expect(screen.getByTitle("The workspace this chat draws on").textContent).toContain("Pay");
 });
@@ -81,7 +80,7 @@ it("starts a new chat where a model answers, and lists a workspace without one a
   vi.mocked(getSharedAgentCapabilities).mockImplementation(async (_token, workspaceId) => (workspaceId === "w1" ? { capabilities: [], provider_name: null } : { capabilities: [], provider_name: "Local model", model: "llama-3" }) as never);
   render(wrap(<SharedCairnPage accessToken="t" chatId={null} organizations={organizations} session={session} signOut={vi.fn()} workspaces={workspaces} />));
   // The first workspace has no model, so the chat starts in the one that has.
-  expect((await screen.findByTestId("panel")).textContent).toBe("cairn for w2 chat null");
+  await waitFor(() => expect(screen.getByTestId("panel").textContent).toBe("cairn for w2 chat null"));
   const trigger = screen.getByRole("button", { name: "Workspace for this chat" });
   trigger.focus();
   fireEvent.keyDown(trigger, { key: "Enter" });

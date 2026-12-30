@@ -1,8 +1,9 @@
 // One provider sign-in or link attempt: the provider page opens in the browser (the system browser on desktop), this
 // window polls for the single-use result and always offers a way to reopen the page, cancel, or start again.
 import { useEffect, useRef, useState } from "react";
-import { ArrowSquareOut as ExternalLink, SignIn as Login } from "@phosphor-icons/react";
-import { openExternal, isDesktopRuntime } from "../lib/desktop";
+import { ArrowSquareOutIcon as ExternalLink, SignInIcon as Login } from "@phosphor-icons/react";
+import { openExternal } from "../lib/desktop";
+import { platform } from "../lib/platform";
 import { pollProviderFlow, SharedApiError, type ProviderFlow, type TokenResponse } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { Button } from "./ui/button";
@@ -79,8 +80,8 @@ export function ProviderSignIn({
   }
 
   function open(url: string) {
-    if (isDesktopRuntime) void openExternal(url).catch(() => undefined);
-    else window.open(url, "_blank", "noopener");
+    if (platform.opensTabs) window.open(url, "_blank", "noopener");
+    else void openExternal(url).catch(() => undefined);
   }
 
   async function begin() {
@@ -101,7 +102,7 @@ export function ProviderSignIn({
     <Toast kind="error" message={error} />
     {flow ? <form onSubmit={(event) => { event.preventDefault(); void confirm(); }}>
       <p role="status">
-        Finish signing in on the provider page{isDesktopRuntime ? " in your browser" : ""}. It then shows an eight-digit confirmation code: type it here.{" "}
+        Finish signing in on the provider page{platform.opensTabs ? "" : " in your browser"}. It then shows an eight-digit confirmation code: type it here.{" "}
         <Button onClick={() => open(flow.authorization_url)} type="button" variant="secondary"><ExternalLink size={ICON_SIZE.sm} /> Open it again</Button>
       </p>
       <Field label="Confirmation code" hint="Only type a code from a page you opened here yourself."><Input autoComplete="one-time-code" inputMode="numeric" maxLength={9} onChange={(event) => setCode(event.target.value)} value={code} /></Field>

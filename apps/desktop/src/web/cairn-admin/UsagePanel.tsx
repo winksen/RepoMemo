@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { ArrowsClockwise, ChatCircle, Cpu, CurrencyDollar, DownloadSimple, Lightning, WarningCircle } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon as ArrowsClockwise, ChatCircleIcon as ChatCircle, CpuIcon as Cpu, CurrencyDollarIcon as CurrencyDollar, DownloadSimpleIcon as DownloadSimple, LightningIcon as Lightning, WarningCircleIcon as WarningCircle } from "@phosphor-icons/react";
 import { getCairnUsage } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
+import { saveBlob } from "../../lib/saveBlob";
 import type { CairnUsageRow } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";
@@ -11,6 +12,8 @@ import { SkeletonTable, SkeletonTiles } from "../../components/ui/skeleton";
 import { DonutCard, FigureTiles, type DonutRow } from "../../components/blocks";
 import { formatDollars, formatNumber } from "../../lib/locale";
 import { Table } from "../../components/ui/table";
+import { showToast } from "../../components/ui/toast";
+import { apiMessage } from "../format";
 import { useSystemData } from "../system/shared";
 
 const HEADERS = ["Organization", "Workspace", "Model", "People", "Runs", "Tokens", "Cost (US$)", "Runs without a price", "Failures", "Fallbacks", "Said to be wrong", "Steps per run", "Seconds per run"];
@@ -42,12 +45,8 @@ export function UsagePanel({ accessToken }: { accessToken: string }) {
     if (!usage) return;
     const escape = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`;
     const lines = [HEADERS, ...[...usage.rows, usage.total].map(cells)].map((line) => line.map(escape).join(","));
-    const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `cairn-usage-${days}-days.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    void saveBlob(new Blob([lines.join("\n")], { type: "text/csv" }), `cairn-usage-${days}-days.csv`)
+      .catch((error) => showToast("error", apiMessage(error, "The file could not be saved.")));
   }
   return <section className="shared-settings-group">
     <div className="rm-system-toolbar">

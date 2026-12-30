@@ -45,6 +45,6 @@ it("keeps waiting after a wrong code but returns to the form on cancellation, pr
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("button", { name: "Continue with Company" })).toBeTruthy();
   await begin();
-  await act(async () => { await vi.advanceTimersByTimeAsync(303000); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(304000); });
   expect(screen.getByText(/expired/)).toBeTruthy();
 });

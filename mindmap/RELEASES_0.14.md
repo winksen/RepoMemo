@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.241` (2026-12-30) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.242` (2026-12-30) · **Next:** the first 🔜 row below
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -8,7 +8,7 @@
 
 **Status:** proposed on 2026-12-23. One commit per row, named `v0.14.N Title`. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
-**Tracks:** EA. The benchmark first (V0.14.1 to V0.14.8) · EP. CAIRN reads the source as it is (V0.14.9 to V0.14.15) · EQ. The index says what it holds (V0.14.16 to V0.14.21) · EC. Documents read better (V0.14.22 to V0.14.41) · EB. More files read (V0.14.42 to V0.14.58) · ED. Code understood (V0.14.59 to V0.14.72) · EE. Passages and languages (V0.14.73 to V0.14.83) · EF. A query language people can guess (V0.14.84 to V0.14.92) · EG. Ranking (V0.14.93 to V0.14.100) · EH. Vectors at size (V0.14.101 to V0.14.108) · EI. Understanding beyond passages (V0.14.109 to V0.14.117) · EJ. The search page (V0.14.118 to V0.14.131) · EK. Sources kept in step (V0.14.132 to V0.14.142) · EL. What is not found (V0.14.143 to V0.14.146) · EM. Every format seen (V0.14.147 to V0.14.157) · EN. Search for scripts and agents (V0.14.158 to V0.14.165) · EO. Closing (V0.14.166 to V0.14.168). · EV. Screen fixes (V0.14.169 onward) · EW. Code quality (V0.14.229 to V0.14.241)
+**Tracks:** EA. The benchmark first (V0.14.1 to V0.14.8) · EP. CAIRN reads the source as it is (V0.14.9 to V0.14.15) · EQ. The index says what it holds (V0.14.16 to V0.14.21) · EC. Documents read better (V0.14.22 to V0.14.41) · EB. More files read (V0.14.42 to V0.14.58) · ED. Code understood (V0.14.59 to V0.14.72) · EE. Passages and languages (V0.14.73 to V0.14.83) · EF. A query language people can guess (V0.14.84 to V0.14.92) · EG. Ranking (V0.14.93 to V0.14.100) · EH. Vectors at size (V0.14.101 to V0.14.108) · EI. Understanding beyond passages (V0.14.109 to V0.14.117) · EJ. The search page (V0.14.118 to V0.14.131) · EK. Sources kept in step (V0.14.132 to V0.14.142) · EL. What is not found (V0.14.143 to V0.14.146) · EM. Every format seen (V0.14.147 to V0.14.157) · EN. Search for scripts and agents (V0.14.158 to V0.14.165) · EO. Closing (V0.14.166 to V0.14.168). · EV. Screen fixes (V0.14.169 onward) · EW. Code quality (V0.14.229 to V0.14.242)
 
 **To validate the line:** [the walkthrough](technical/walkthrough-0.14.md). It has not been run, so the rows stay 🧪.
 
@@ -269,6 +269,7 @@
 | **V0.14.239** | 🧪 2026-12-30 | EW. Code quality | 🐞 | A program can be added to a workspace | Let a workspace add the account of a program | An administrator adds the address of a program as a member and its token works there |
 | **V0.14.240** | 🧪 2026-12-30 | EW. Code quality | 🐞 | A task needs only a title | Give a new task a status and a priority when none is sent | The example of the API guide with a title alone makes an open task of medium priority |
 | **V0.14.241** | 🧪 2026-12-30 | EW. Code quality | 🐞 | Evidence type filters find every file of their type | Make the filters of the Evidence tab agree with the names shown | Choosing Markdown shows decisions and runbooks written in Markdown, and Code shows API descriptions |
+| **V0.14.242** | 🧪 2026-12-30 | EW. Code quality | 🐞 | Small faults the web tests had found | Repair what failing web tests showed once they ran | A chat opens in its own workspace, CSV export works in the desktop app, and an error is said once |
 
 ## Decisions to agree before V0.14.1
 

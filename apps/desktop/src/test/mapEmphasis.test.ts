@@ -34,7 +34,7 @@ describe("the map's links", () => {
     expect(relationRank("cites", undefined)).toBe(1);
     expect(relationRank("cites", ["cites"])).toBe(0);
     expect(relationRank("similar", ["cites"])).toBe(1);
-    expect(relationRank("unknown", ["cites"])).toBe(2);
+    expect(relationRank("unknown", ["cites"])).toBeGreaterThan(relationRank("folder", ["cites"]));
   });
 
   it("are listed with the preferred kind first, each kind keeping its order", () => {
