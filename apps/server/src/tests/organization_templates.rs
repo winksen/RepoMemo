@@ -86,7 +86,7 @@ async fn an_organization_saves_versions_and_offers_a_template_to_its_own_workspa
 
     // A workspace of the organization previews and adopts it; adopting changes no one's access.
     let detail = read("/v1/templates/night-shift".into(), fixture.owner.clone()).await;
-    assert_eq!(detail["name"], "Night shift, revised");
+    assert_eq!(detail["template"]["name"], "Night shift, revised");
     assert_eq!(
         call(
             "PUT",

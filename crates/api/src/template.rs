@@ -343,7 +343,8 @@ impl RepoMemoCore {
             .iter()
             .map(|template| {
                 (
-                    format!("organization:{}:{}", template.organization_id, template.template_id),
+                    // The catalogue takes a source only under its id, as a file of the templates folder.
+                    format!("{}.json", template.template_id),
                     template.definition.clone(),
                 )
             })
