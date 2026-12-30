@@ -2,6 +2,8 @@
 // The Rust rules of docs/CODE_QUALITY.md that the code already broke when they came (GATE-5): Clippy counts them per file, in
 // production code only, and `scripts/clippy-baseline.json` holds the counts. A file may not go over its count, and a count that
 // is too high is refused as well, so the list only shrinks. Rules nothing breaks are in `[workspace.lints]` instead.
+// The counts are those of Windows, where they were made: Clippy reads only the code of the system it runs on, and the service
+// for Windows is part of the list. CI counts there too (V0.14.257).
 //
 //   node scripts/check-clippy-baseline.mjs                      (npm run clippy:check)
 //   node scripts/check-clippy-baseline.mjs --update-baseline    rewrite the counts after a repair
@@ -44,6 +46,10 @@ async function count(root) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.platform !== "win32") {
+    console.error("The counts are those of Windows (see the top of this script); CI checks them there.");
+    process.exit(1);
+  }
   const root = join(dirname(fileURLToPath(import.meta.url)), "..");
   const path = join(root, "scripts", "clippy-baseline.json");
   const now = await count(root);

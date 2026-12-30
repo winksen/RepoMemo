@@ -1,6 +1,6 @@
 {
   "name": "repomemo",
-  "version": "0.14.256",
+  "version": "0.14.257",
   "private": true,
   "description": "Local-first technical memory workspace for teams.",
   "workspaces": [
@@ -30,6 +30,8 @@
     "words:check": "node scripts/check-words.mjs",
     "words:test": "node --test scripts/check-words.test.mjs",
     "clippy:check": "node scripts/check-clippy-baseline.mjs",
+    "backlog:check": "node scripts/check-lint-backlog.mjs",
+    "backlog:test": "node --test scripts/check-lint-backlog.test.mjs",
     "clippy:test": "node --test scripts/check-clippy-baseline.test.mjs",
     "container:check": "node scripts/check-container.mjs",
     "a11y:check": "node scripts/check-accessibility.mjs",

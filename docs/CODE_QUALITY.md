@@ -334,7 +334,9 @@ Before a minor line closes, or when asked. The result is `mindmap/analysis/<date
 ## Lint settings
 
 A rule nothing breaks is an error. A rule with a backlog has a count for each file, and a count may only go down: a new hit is
-refused, and so is a count left higher than what remains. Lowering one is part of the repair that earned it.
+refused, and so is a count left higher than what remains. Lowering one is part of the repair that earned it. `npm run backlog:check`
+compares the totals of each rule with another commit, so a count that was raised by hand is refused too. ESLint's warnings block as
+errors do. The Clippy counts are those of Windows: elsewhere, CI checks them.
 
 | Language | Rules | Backlog | After a repair |
 |---|---|---|---|

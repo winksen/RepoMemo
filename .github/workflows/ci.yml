@@ -67,6 +67,12 @@ jobs:
       - name: Templates are valid, and a changed one has a new version
         if: success() || failure()
         run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+      - name: Neither linter is owed more than before
+        if: success() || failure()
+        run: node scripts/check-lint-backlog.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+      - name: The backlog check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-lint-backlog.test.mjs
       - name: The template checker refuses what it should
         if: success() || failure()
         run: node --test scripts/check-templates.test.mjs
@@ -1326,9 +1332,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: 1.100.1
+          components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       # Every crate is tried: without it a failure in one hides the crates after it.
       - run: cargo test --workspace --exclude repomemo-desktop --locked --no-fail-fast
+      - name: Clippy rules with a backlog, counted on Windows (V0.14.257)
+        if: matrix.os == 'windows-latest' && (success() || failure())
+        run: node scripts/check-clippy-baseline.mjs
 
   # The storage tests against the oldest supported PostgreSQL (V0.11.482, all of them since V0.12.103). The few that need SQLite
   # itself say why in crates/storage/src/tests.rs.
@@ -1389,9 +1399,6 @@ jobs:
       - name: clippy
         if: success() || failure()
         run: cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings
-      - name: Clippy rules with a backlog, which may only shrink
-        if: success() || failure()
-        run: node scripts/check-clippy-baseline.mjs
 
   third-party-notices:
     name: Every shipped component has an allowed licence

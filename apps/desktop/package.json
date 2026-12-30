@@ -1,13 +1,13 @@
 {
   "name": "@repomemo/desktop",
-  "version": "0.14.256",
+  "version": "0.14.257",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src --max-warnings 0",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
     "test": "vitest run"

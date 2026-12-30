@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.257 (2026-12-30)
+
+What the linters are owed can no longer grow
+
+### Fixed
+- Both backlogs were said to only shrink, but the command that lowers a count could also raise it, and nothing noticed. `npm run backlog:check` compares the total of each rule with another commit, and CI runs it.
+- The Clippy counts are those of Windows, and CI compared them on Linux, where the Windows service is not compiled. It now counts on Windows.
+- ESLint could still warn without failing; it no longer can.
+
+### Checks
+- The check refused a count raised by one. Its tests, ESLint and the backlog of Clippy pass here.
+
 ## V0.14.256 (2026-12-30)
 
 A memory card still names a file that is gone
