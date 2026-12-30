@@ -35,7 +35,8 @@ pub use transcript::transcript_passages;
 
 pub const INDEXER_VERSION: i64 = 20;
 
-/// What each indexer version changed (V0.14.142): the extensions whose reading differs, or none for every file. A bump of
+/// What each indexer version changed (V0.14.142): the extensions whose reading differs, or none for every file; a file without
+/// an extension goes by its name. A bump of
 /// [`INDEXER_VERSION`] adds its line here; a version with no line is taken to have changed everything.
 const CHANGED_FORMATS: &[(i64, &[&str])] = &[
     (19, &[]),
@@ -43,9 +44,54 @@ const CHANGED_FORMATS: &[(i64, &[&str])] = &[
     (
         20,
         &[
-            "rs", "ts", "tsx", "js", "jsx", "vue", "svelte", "astro", "py", "go", "java", "cs", "php", "c", "h", "cc",
-            "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala", "sh", "bash", "ps1", "css", "tf", "dart",
-            "lua", "ex", "exs",
+            "rs",
+            "ts",
+            "tsx",
+            "js",
+            "jsx",
+            "vue",
+            "svelte",
+            "astro",
+            "py",
+            "go",
+            "java",
+            "cs",
+            "php",
+            "c",
+            "h",
+            "cc",
+            "cpp",
+            "cxx",
+            "hpp",
+            "hh",
+            "rb",
+            "kt",
+            "kts",
+            "swift",
+            "scala",
+            "sh",
+            "bash",
+            "ps1",
+            "css",
+            "tf",
+            "dart",
+            "lua",
+            "ex",
+            "exs",
+            "mjs",
+            "cjs",
+            "mts",
+            "cts",
+            "sql",
+            "proto",
+            "graphql",
+            "gql",
+            "yaml",
+            "yml",
+            "json",
+            "dockerfile",
+            "makefile",
+            "gnumakefile",
         ],
     ),
 ];
@@ -56,12 +102,14 @@ pub fn reading_changed(since: i64, path: &str) -> bool {
 }
 
 fn changed_in(changes: &[(i64, &[&str])], current: i64, since: i64, path: &str) -> bool {
-    let extension = path
+    let name = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let format = name
         .rsplit_once('.')
-        .map(|(_, extension)| extension.to_ascii_lowercase());
+        .map_or(name, |(_, extension)| extension)
+        .to_ascii_lowercase();
     (since + 1..=current).any(
         |version| match changes.iter().find(|(changed, _)| *changed == version) {
-            Some((_, formats)) => formats.is_empty() || extension.as_deref().is_some_and(|ext| formats.contains(&ext)),
+            Some((_, formats)) => formats.is_empty() || formats.contains(&format.as_str()),
             None => true,
         },
     )
@@ -80,6 +128,21 @@ mod reading_tests {
             changed_in(changes, 20, 18, "src/main.rs"),
             "version 19 has no line here: everything"
         );
+    }
+
+    #[test]
+    fn every_file_cut_along_its_declarations_is_read_again_since_version_19() {
+        for path in [
+            "src/main.rs",
+            "web/build.mjs",
+            "db/schema.SQL",
+            ".github/workflows/ci.yml",
+            "docker/Dockerfile",
+            "api/port.proto",
+        ] {
+            assert!(reading_changed(19, path), "{path}");
+        }
+        assert!(!reading_changed(19, "docs/plan.pdf") && !reading_changed(19, "v1.2/LICENSE"));
     }
 }
 

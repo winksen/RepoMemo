@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.258 (2026-12-30)
+
+SQL, YAML and other files are read again too
+
+### Fixed
+- V0.14.235 cuts very long lines in every file that is cut along its declarations, but had only part of those files read again. SQL, YAML, JSON, GraphQL, Protocol Buffers, Dockerfiles, Makefiles and four JavaScript extensions kept their old passages.
+
+### Checks
+- The indexer tests pass, with one for these formats.
+
 ## V0.14.257 (2026-12-30)
 
 What the linters are owed can no longer grow
