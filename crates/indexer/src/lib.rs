@@ -15,6 +15,8 @@ const CODE_TARGET_CHARS: usize = 1_800;
 /// a class, items of an impl block) instead of being kept whole.
 const CODE_SPLIT_CHARS: usize = 3_600;
 const CODE_MAX_NESTING: usize = 3;
+/// How deep in a syntax tree a declaration is looked for. Finding what is around one takes longer the deeper it is.
+const SYMBOL_MAX_DEPTH: usize = 500;
 /// The rows of a spreadsheet in one passage: this many, or about this many characters, whichever comes first.
 const SHEET_ROWS: usize = 40;
 const SHEET_TARGET_CHARS: usize = 1_600;
@@ -31,11 +33,22 @@ mod transcript;
 pub use links::{extract_links, import_links, DocumentLink};
 pub use transcript::transcript_passages;
 
-pub const INDEXER_VERSION: i64 = 19;
+pub const INDEXER_VERSION: i64 = 20;
 
 /// What each indexer version changed (V0.14.142): the extensions whose reading differs, or none for every file. A bump of
 /// [`INDEXER_VERSION`] adds its line here; a version with no line is taken to have changed everything.
-const CHANGED_FORMATS: &[(i64, &[&str])] = &[(19, &[])];
+const CHANGED_FORMATS: &[(i64, &[&str])] = &[
+    (19, &[]),
+    // Long lines of code are cut, and files that nest thousands of levels deep are read.
+    (
+        20,
+        &[
+            "rs", "ts", "tsx", "js", "jsx", "vue", "svelte", "astro", "py", "go", "java", "cs", "php", "c", "h", "cc",
+            "cpp", "cxx", "hpp", "hh", "rb", "kt", "kts", "swift", "scala", "sh", "bash", "ps1", "css", "tf", "dart",
+            "lua", "ex", "exs",
+        ],
+    ),
+];
 
 /// Whether a file read by version `since` would be read differently now.
 pub fn reading_changed(since: i64, path: &str) -> bool {
@@ -560,7 +573,25 @@ fn symbols_from_outline(outline: &[outline::Declared], summary: &ArtifactSummary
     symbols.collect()
 }
 
-fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
+/// Walks the tree with a cursor, not by recursion: a file can nest thousands deep, and a stack overflow stops the whole server.
+fn collect_symbols(root: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
+    let (mut cursor, mut depth) = (root.walk(), 0);
+    loop {
+        push_symbols(cursor.node(), summary, text, output);
+        if depth < SYMBOL_MAX_DEPTH && cursor.goto_first_child() {
+            depth += 1;
+            continue;
+        }
+        while !cursor.goto_next_sibling() {
+            if !cursor.goto_parent() {
+                return;
+            }
+            depth -= 1;
+        }
+    }
+}
+
+fn push_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output: &mut Vec<Symbol>) {
     let language = match summary.language.as_deref() {
         Some("Vue" | "Svelte" | "Astro") => Some("TypeScript"),
         language => language,
@@ -584,11 +615,6 @@ fn collect_symbols(node: Node<'_>, summary: &ArtifactSummary, text: &str, output
                 "documentation": documentation(text, node.start_position().row, summary.language.as_deref()),
             }),
         });
-    }
-
-    let mut cursor = node.walk();
-    for child in node.children(&mut cursor) {
-        collect_symbols(child, summary, text, output);
     }
 }
 
@@ -1104,7 +1130,7 @@ fn chunk_code_by_structure(
         let rows_chars: usize = rows.iter().map(|line| line.text.chars().count() + 1).sum();
         let windows = if rows_chars > CODE_SPLIT_CHARS {
             // A single declaration with no structure left to split on.
-            split_section_by_chars(rows, CODE_TARGET_CHARS)
+            split_section_by_chars(split_long_lines(rows, CODE_TARGET_CHARS), CODE_TARGET_CHARS)
         } else {
             vec![rows]
         };
@@ -1127,12 +1153,13 @@ fn collect_code_units(
     depth: usize,
     out: &mut Vec<CodeUnit>,
 ) {
-    let mut cursor = container.walk();
-    for child in container.named_children(&mut cursor) {
+    // The next one last. Guards are opened here and not by recursion, as a file can nest thousands of them.
+    let mut pending = last_child_first(container);
+    while let Some(child) = pending.pop() {
         // The guard of a header is around all it declares, and so is the body of a Terraform or PowerShell file.
         let around_all = depth == 0 && matches!(child.kind(), "body" | "statement_list");
         if around_all || child.kind().starts_with("preproc_if") {
-            collect_code_units(child, source, context, depth, out);
+            pending.extend(last_child_first(child));
             continue;
         }
         let target = declaration_target(child);
@@ -1196,6 +1223,13 @@ fn collect_code_units(
             leads_next,
         });
     }
+}
+
+fn last_child_first(node: Node<'_>) -> Vec<Node<'_>> {
+    let mut cursor = node.walk();
+    let mut children = node.named_children(&mut cursor).collect::<Vec<_>>();
+    children.reverse();
+    children
 }
 
 /// Looks through wrappers such as `export` and Python decorators to the
@@ -1626,7 +1660,7 @@ mod tests {
 
     #[test]
     fn unsupported_languages_use_line_windows() {
-        let summary = artifact_summary(ArtifactType::CodeFile, Some("Ruby"));
+        let summary = artifact_summary(ArtifactType::CodeFile, Some("TOML"));
         let text = (1..=205)
             .map(|index| format!("def line{index}; end"))
             .collect::<Vec<_>>()
@@ -1642,16 +1676,41 @@ mod tests {
     }
 
     #[test]
-    fn line_windows_are_cut_by_size_and_a_long_line_at_a_space() {
-        let summary = artifact_summary(ArtifactType::CodeFile, Some("Ruby"));
-        let paragraph = "word ".repeat(2_000);
-        let text = format!("first\n{paragraph}\nlast");
+    fn a_long_line_is_cut_at_a_space_with_and_without_a_grammar() {
+        for language in ["TOML", "Ruby"] {
+            let summary = artifact_summary(ArtifactType::CodeFile, Some(language));
+            let text = format!("first\n{}\nlast", "word ".repeat(2_000));
 
-        let output = index_artifact(&summary, text.as_bytes()).unwrap();
+            let output = index_artifact(&summary, text.as_bytes()).unwrap();
 
-        assert!(output.chunks.len() >= 5);
-        assert!(output.chunks.iter().all(|chunk| chunk.text.chars().count() <= 2_000));
-        assert_eq!(output.chunks.last().unwrap().end_line, Some(3));
+            assert!(output.chunks.len() >= 5, "{language}");
+            assert!(output.chunks.iter().all(|chunk| chunk.text.chars().count() <= 2_000));
+            assert_eq!(output.chunks.last().unwrap().end_line, Some(3));
+            let kept: usize = output
+                .chunks
+                .iter()
+                .map(|chunk| chunk.text.matches("word").count())
+                .sum();
+            assert_eq!(kept, 2_000, "{language}");
+        }
+    }
+
+    #[test]
+    fn a_file_that_nests_thousands_deep_is_indexed() {
+        for (language, text) in [
+            ("Ruby", format!("def lift\nend\n{}1\n", "a = ".repeat(20_000))),
+            ("C", format!("int lift(void);\n{}", "#ifdef A\n".repeat(20_000))),
+            (
+                "TypeScript",
+                format!("function lift() {{}}\nconst a = {}", "[".repeat(20_000)),
+            ),
+            ("Python", format!("def lift():\n    pass\na = {}", "(".repeat(20_000))),
+        ] {
+            let summary = artifact_summary(ArtifactType::CodeFile, Some(language));
+            let output = index_artifact(&summary, text.as_bytes()).unwrap();
+            assert!(!output.chunks.is_empty(), "{language}");
+            assert_eq!(output.symbols[0].name, "lift", "{language}");
+        }
     }
 
     #[test]

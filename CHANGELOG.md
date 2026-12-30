@@ -2,6 +2,19 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.235 (2026-12-30)
+
+Deeply nested code no longer stops the server
+
+### Security
+- A source file nested thousands of levels deep ended the whole server while it was indexed: the reader called itself once per level until its stack was full, which nothing can catch. Anyone who may add a file could do it. It now walks the tree without calling itself; declarations more than 500 levels deep are not listed.
+
+### Fixed
+- A very long line in a file whose language is parsed (minified code) became one passage of any size. It is cut like in other files. Files already indexed are read again once, in the background.
+
+### Checks
+- The indexer tests pass (40), with one for each.
+
 ## V0.14.234 (2026-12-30)
 
 Sealing a backup again can no longer lose it
