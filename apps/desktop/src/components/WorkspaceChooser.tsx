@@ -1,7 +1,7 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { Badge } from "./ui/badge";
 import { useQueries } from "@tanstack/react-query";
-import { CaretDown as ChevronDown } from "@phosphor-icons/react";
+import { CaretDownIcon as ChevronDown } from "@phosphor-icons/react";
 import { workspaceKeys } from "../lib/queryClient";
 import { getSharedAgentCapabilities } from "../lib/sharedApi";
 import type { AgentCapabilities, Organization, SharedWorkspace } from "../types";

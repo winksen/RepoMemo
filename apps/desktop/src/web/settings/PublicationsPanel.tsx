@@ -1,4 +1,4 @@
-import { Globe } from "@phosphor-icons/react";
+import { GlobeIcon as Globe } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { useConfirm } from "../../components/ui/confirm-dialog";
@@ -42,7 +42,7 @@ export function PublishDialog({ accessToken, artifactId, onClose, onDone, republ
       setPreview(made); setTitle(made.title);
     } catch (error) { showToast("error", apiMessage(error, "The preview could not be made.")); onClose(); } finally { setBusy(false); }
   }
-  useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void load(); // eslint-disable-next-line react-hooks/exhaustive-deps -- REACT-3: the preview is made once, when the dialog opens
   }, []);
 
   async function publish() {

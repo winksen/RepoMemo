@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Flask, Trash } from "@phosphor-icons/react";
+import { FlaskIcon as Flask, TrashIcon as Trash } from "@phosphor-icons/react";
 import { createSampleWorkspace } from "../lib/sampleWorkspace";
 import { deleteSharedWorkspace } from "../lib/sharedApi";
 import { openCreatedWorkspace } from "../lib/newWorkspaceBridge";

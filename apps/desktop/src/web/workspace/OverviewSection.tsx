@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Brain, Code, Database, File, Files, HardDrives, ListChecks, Users } from "@phosphor-icons/react";
+import { BrainIcon as Brain, CodeIcon as Code, DatabaseIcon as Database, FileIcon as File, FilesIcon as Files, HardDrivesIcon as HardDrives, ListChecksIcon as ListChecks, UsersIcon as Users } from "@phosphor-icons/react";
 import { askCairnHere } from "../askCairn";
 import { Button } from "../../components/ui/button";
 import { formatBytes } from "../format";

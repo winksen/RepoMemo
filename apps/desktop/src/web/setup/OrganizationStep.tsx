@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Building, CheckCircle as CircleCheck } from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight, CheckCircleIcon as CircleCheck } from "@phosphor-icons/react";
 import { createSharedOrganization, createSharedWorkspace } from "../../lib/sharedApi";
 import { TemplatePicker } from "../../components/TemplatePicker";
 import { useTemplateCatalogue } from "../workspace/data";

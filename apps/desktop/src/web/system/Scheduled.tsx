@@ -1,4 +1,4 @@
-import { CalendarBlank } from "@phosphor-icons/react";
+import { CalendarBlankIcon as CalendarBlank } from "@phosphor-icons/react";
 import { Badge } from "../../components/ui/badge";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Table } from "../../components/ui/table";

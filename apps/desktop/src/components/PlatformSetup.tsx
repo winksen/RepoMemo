@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { WarningCircle as AlertCircle, ArrowRight, CheckCircle as CircleCheck, Folder, FolderSimplePlus as FolderPlus, Key, Lock, ArrowsClockwise as Refresh, LockKey as ShieldLock } from "@phosphor-icons/react";
+import { WarningCircleIcon as AlertCircle, ArrowRightIcon as ArrowRight, CheckCircleIcon as CircleCheck, FolderIcon as Folder, LockIcon as Lock, ArrowsClockwiseIcon as Refresh, LockKeyIcon as ShieldLock } from "@phosphor-icons/react";
 import { attachEnvironment, createEnvironment, getPlatformStatus, listEnvironments, SharedApiError, testEnvironmentDatabase } from "../lib/sharedApi";
 import type { EnvironmentEntry, PlatformStatus } from "../lib/sharedApi";
 import { ThemeToggle } from "./SharedLayout";

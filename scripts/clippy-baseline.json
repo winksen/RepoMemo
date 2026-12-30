@@ -1,0 +1,734 @@
+{
+ "apps/console/src/main.rs": {
+  "let_underscore_must_use": 6,
+  "map_err_ignore": 1
+ },
+ "apps/console/src/prompt.rs": {
+  "string_slice": 3
+ },
+ "apps/console/src/templates.rs": {
+  "string_slice": 2
+ },
+ "apps/server/src/access.rs": {
+  "let_underscore_must_use": 3,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/access_control.rs": {
+  "map_err_ignore": 1,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/agent.rs": {
+  "large_futures": 3,
+  "map_err_ignore": 4,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1,
+  "let_underscore_must_use": 3,
+  "string_slice": 2
+ },
+ "apps/server/src/agent/run.rs": {
+  "large_futures": 2
+ },
+ "apps/server/src/agent_live.rs": {
+  "map_err_ignore": 1,
+  "large_futures": 1,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/agent_proposals.rs": {
+  "map_err_ignore": 9,
+  "let_underscore_must_use": 4,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1,
+  "large_futures": 11
+ },
+ "apps/server/src/agent_routines.rs": {
+  "large_futures": 5,
+  "let_underscore_must_use": 2
+ },
+ "apps/server/src/ai.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/approvals.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/artifacts.rs": {
+  "map_err_ignore": 8,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/audit_export.rs": {
+  "map_err_ignore": 1,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/auth.rs": {
+  "cognitive_complexity": 3,
+  "let_underscore_must_use": 1,
+  "too_many_lines": 1,
+  "map_err_ignore": 2
+ },
+ "apps/server/src/backup.rs": {
+  "let_underscore_must_use": 10,
+  "too_many_lines": 2,
+  "string_slice": 2,
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/backup_copy.rs": {
+  "let_underscore_must_use": 2
+ },
+ "apps/server/src/backup_crypto.rs": {
+  "map_err_ignore": 6,
+  "let_underscore_must_use": 3
+ },
+ "apps/server/src/cairn_connections.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/cairn_init.rs": {
+  "large_futures": 1,
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/cairn_preferences.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/catalog_migration.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/changes.rs": {
+  "large_futures": 5,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/chat.rs": {
+  "map_err_ignore": 1,
+  "let_underscore_must_use": 4
+ },
+ "apps/server/src/check_config.rs": {
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/collaboration.rs": {
+  "too_many_lines": 1,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/config.rs": {
+  "too_many_lines": 1,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/confluence_import.rs": {
+  "string_slice": 15,
+  "cognitive_complexity": 1,
+  "too_many_lines": 2
+ },
+ "apps/server/src/connectors.rs": {
+  "let_underscore_must_use": 1,
+  "large_futures": 1
+ },
+ "apps/server/src/conversion.rs": {
+  "let_underscore_must_use": 13,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/directory_import.rs": {
+  "string_slice": 4,
+  "too_many_lines": 2,
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/embedding.rs": {
+  "let_underscore_must_use": 1,
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/environment.rs": {
+  "large_futures": 6,
+  "cognitive_complexity": 1,
+  "let_underscore_must_use": 2
+ },
+ "apps/server/src/events.rs": {
+  "let_underscore_must_use": 3
+ },
+ "apps/server/src/follow_ups.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/health.rs": {
+  "too_many_lines": 1,
+  "string_slice": 1
+ },
+ "apps/server/src/idempotency.rs": {
+  "large_futures": 1,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/identity.rs": {
+  "map_err_ignore": 18,
+  "too_many_lines": 1,
+  "let_underscore_must_use": 1,
+  "large_futures": 2,
+  "string_slice": 2
+ },
+ "apps/server/src/indexing.rs": {
+  "map_err_ignore": 1,
+  "large_futures": 1,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/instance.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/lib.rs": {
+  "large_futures": 2,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/logs.rs": {
+  "let_underscore_must_use": 12
+ },
+ "apps/server/src/mail.rs": {
+  "cognitive_complexity": 2,
+  "let_underscore_must_use": 5
+ },
+ "apps/server/src/main.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/maintenance.rs": {
+  "large_futures": 4,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/mcp.rs": {
+  "too_many_lines": 2
+ },
+ "apps/server/src/memory_history.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/mfa.rs": {
+  "map_err_ignore": 2,
+  "string_slice": 2
+ },
+ "apps/server/src/milestones.rs": {
+  "large_futures": 2,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/organization_cairn.rs": {
+  "too_many_lines": 2,
+  "map_err_ignore": 1,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/outbound.rs": {
+  "map_err_ignore": 3,
+  "let_underscore_must_use": 4
+ },
+ "apps/server/src/personal.rs": {
+  "let_underscore_must_use": 2,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/profile.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/projects.rs": {
+  "large_futures": 2,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/public_site.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/publications.rs": {
+  "string_slice": 17
+ },
+ "apps/server/src/recurring.rs": {
+  "large_futures": 3
+ },
+ "apps/server/src/repositories.rs": {
+  "cognitive_complexity": 1,
+  "let_underscore_must_use": 1,
+  "large_futures": 1,
+  "string_slice": 1
+ },
+ "apps/server/src/request_id.rs": {
+  "string_slice": 1
+ },
+ "apps/server/src/retrieval.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/review.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/review_ownership.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/routes/auth.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/routes/cairn.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/routes/evidence.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/routes/integrations.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/routes/tasks.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/routes/workspaces.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/run_reservation.rs": {
+  "let_underscore_must_use": 2
+ },
+ "apps/server/src/runner.rs": {
+  "cognitive_complexity": 1,
+  "large_futures": 1
+ },
+ "apps/server/src/search_checks.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/serve.rs": {
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/setup.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/streams.rs": {
+  "let_underscore_must_use": 3
+ },
+ "apps/server/src/system.rs": {
+  "map_err_ignore": 1,
+  "large_futures": 1
+ },
+ "apps/server/src/system/console.rs": {
+  "large_futures": 23,
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/system/console/models.rs": {
+  "large_futures": 3
+ },
+ "apps/server/src/system/console/operations.rs": {
+  "too_many_lines": 1,
+  "large_futures": 9,
+  "let_underscore_must_use": 3,
+  "map_err_ignore": 2
+ },
+ "apps/server/src/system/console/people.rs": {
+  "large_futures": 8
+ },
+ "apps/server/src/system/console/upkeep.rs": {
+  "large_futures": 1
+ },
+ "apps/server/src/system/console/workspaces.rs": {
+  "large_futures": 2
+ },
+ "apps/server/src/system/log_views.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/system/overview.rs": {
+  "too_many_lines": 2
+ },
+ "apps/server/src/system/settings.rs": {
+  "let_underscore_must_use": 2,
+  "too_many_lines": 1,
+  "large_futures": 1
+ },
+ "apps/server/src/system/users.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/task_bulk.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1,
+  "map_err_ignore": 2
+ },
+ "apps/server/src/task_csv.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "apps/server/src/task_dependencies.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/task_hierarchy.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/task_labels.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/traces.rs": {
+  "let_underscore_must_use": 2,
+  "string_slice": 1
+ },
+ "apps/server/src/trash.rs": {
+  "cognitive_complexity": 1
+ },
+ "apps/server/src/turns.rs": {
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/verification.rs": {
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/web_session.rs": {
+  "too_many_lines": 1
+ },
+ "apps/server/src/winservice.rs": {
+  "let_underscore_must_use": 6,
+  "map_err_ignore": 1
+ },
+ "apps/server/src/work_gate.rs": {
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/workflow.rs": {
+  "map_err_ignore": 1
+ },
+ "apps/server/src/workspace_cairn.rs": {
+  "too_many_lines": 3,
+  "large_futures": 2,
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/workspace_export.rs": {
+  "let_underscore_must_use": 1
+ },
+ "apps/server/src/workspace_import.rs": {
+  "let_underscore_must_use": 5,
+  "map_err_ignore": 3,
+  "cognitive_complexity": 2,
+  "too_many_lines": 2
+ },
+ "apps/server/src/workspaces.rs": {
+  "cognitive_complexity": 1,
+  "let_underscore_must_use": 1,
+  "too_many_lines": 2,
+  "map_err_ignore": 1
+ },
+ "crates/ai/src/builtin.rs": {
+  "string_slice": 3
+ },
+ "crates/ai/src/catalog.rs": {
+  "too_many_lines": 1
+ },
+ "crates/ai/src/chat.rs": {
+  "string_slice": 1
+ },
+ "crates/ai/src/lib.rs": {
+  "map_err_ignore": 1,
+  "string_slice": 3
+ },
+ "crates/ai/src/secrets.rs": {
+  "string_slice": 2
+ },
+ "crates/api/src/agent.rs": {
+  "string_slice": 5
+ },
+ "crates/api/src/agent/analyze.rs": {
+  "string_slice": 3
+ },
+ "crates/api/src/agent/evidence.rs": {
+  "string_slice": 7
+ },
+ "crates/api/src/agent/files.rs": {
+  "string_slice": 8
+ },
+ "crates/api/src/agent/init_brief.rs": {
+  "map_err_ignore": 1,
+  "string_slice": 1
+ },
+ "crates/api/src/agent/ledger.rs": {
+  "string_slice": 10,
+  "too_many_lines": 1
+ },
+ "crates/api/src/agent/memory.rs": {
+  "string_slice": 9
+ },
+ "crates/api/src/agent/notes.rs": {
+  "string_slice": 3
+ },
+ "crates/api/src/agent/proposals.rs": {
+  "string_slice": 2
+ },
+ "crates/api/src/agent/run.rs": {
+  "cognitive_complexity": 2,
+  "too_many_lines": 2
+ },
+ "crates/api/src/agent/run/catalog.rs": {
+  "too_many_lines": 1
+ },
+ "crates/api/src/agent/tools/atoms.rs": {
+  "too_many_lines": 3,
+  "string_slice": 1,
+  "cognitive_complexity": 1
+ },
+ "crates/api/src/agent/tools/exact.rs": {
+  "unwrap_used": 2,
+  "string_slice": 3
+ },
+ "crates/api/src/agent/tools/part.rs": {
+  "string_slice": 3
+ },
+ "crates/api/src/agent/tools/tables.rs": {
+  "too_many_lines": 1
+ },
+ "crates/api/src/agent/tools/understand.rs": {
+  "too_many_lines": 1
+ },
+ "crates/api/src/agent/tools/work.rs": {
+  "too_many_lines": 2
+ },
+ "crates/api/src/archive.rs": {
+  "let_underscore_must_use": 1
+ },
+ "crates/api/src/codeowners.rs": {
+  "string_slice": 2
+ },
+ "crates/api/src/connectors.rs": {
+  "map_err_ignore": 1,
+  "too_many_lines": 2,
+  "string_slice": 1,
+  "let_underscore_must_use": 5,
+  "cognitive_complexity": 1
+ },
+ "crates/api/src/connectors/gitlab.rs": {
+  "map_err_ignore": 1,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/connectors/jira.rs": {
+  "map_err_ignore": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/digests.rs": {
+  "string_slice": 1
+ },
+ "crates/api/src/embeddings.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/glossary.rs": {
+  "string_slice": 3
+ },
+ "crates/api/src/health.rs": {
+  "too_many_lines": 2,
+  "string_slice": 7
+ },
+ "crates/api/src/knowledge_map.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/lib.rs": {
+  "let_underscore_must_use": 4,
+  "string_slice": 1,
+  "too_many_lines": 3,
+  "cognitive_complexity": 2
+ },
+ "crates/api/src/meaning.rs": {
+  "too_many_lines": 1,
+  "map_err_ignore": 2
+ },
+ "crates/api/src/mentions.rs": {
+  "string_slice": 7
+ },
+ "crates/api/src/preview_cache.rs": {
+  "let_underscore_must_use": 1
+ },
+ "crates/api/src/provenance.rs": {
+  "string_slice": 2
+ },
+ "crates/api/src/remote_policy.rs": {
+  "string_slice": 1
+ },
+ "crates/api/src/remote_repo.rs": {
+  "let_underscore_must_use": 1
+ },
+ "crates/api/src/repo_overview.rs": {
+  "string_slice": 2
+ },
+ "crates/api/src/repo_stack.rs": {
+  "string_slice": 2,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/repo_sync.rs": {
+  "let_underscore_must_use": 6,
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/api/src/text_relations.rs": {
+  "string_slice": 1
+ },
+ "crates/api/src/transcribe.rs": {
+  "let_underscore_must_use": 2
+ },
+ "crates/domain/src/archive_import.rs": {
+  "too_many_lines": 2,
+  "cognitive_complexity": 1
+ },
+ "crates/domain/src/archive_merge.rs": {
+  "too_many_lines": 1
+ },
+ "crates/domain/src/timings.rs": {
+  "let_underscore_must_use": 1
+ },
+ "crates/git/src/lib.rs": {
+  "let_underscore_must_use": 3
+ },
+ "crates/git/src/remote.rs": {
+  "let_underscore_must_use": 9
+ },
+ "crates/indexer/src/languages.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/indexer/src/lib.rs": {
+  "too_many_lines": 1,
+  "string_slice": 3
+ },
+ "crates/indexer/src/links.rs": {
+  "string_slice": 1
+ },
+ "crates/indexer/src/outline.rs": {
+  "string_slice": 1
+ },
+ "crates/ingestion/src/budget.rs": {
+  "let_underscore_must_use": 1,
+  "map_err_ignore": 1
+ },
+ "crates/ingestion/src/converted.rs": {
+  "string_slice": 7
+ },
+ "crates/ingestion/src/facts.rs": {
+  "string_slice": 3
+ },
+ "crates/ingestion/src/html.rs": {
+  "string_slice": 7
+ },
+ "crates/ingestion/src/lib.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1,
+  "string_slice": 1
+ },
+ "crates/ingestion/src/markup.rs": {
+  "string_slice": 20
+ },
+ "crates/ingestion/src/pdf_layout.rs": {
+  "string_slice": 5
+ },
+ "crates/ingestion/src/reader.rs": {
+  "let_underscore_must_use": 16,
+  "map_err_ignore": 1,
+  "panic": 1
+ },
+ "crates/ingestion/src/recognition.rs": {
+  "let_underscore_must_use": 4
+ },
+ "crates/ingestion/src/rtf.rs": {
+  "string_slice": 1
+ },
+ "crates/mail/src/smtp.rs": {
+  "map_err_ignore": 4,
+  "let_underscore_must_use": 2
+ },
+ "crates/retrieval/src/query.rs": {
+  "string_slice": 3
+ },
+ "crates/retrieval/src/words.rs": {
+  "string_slice": 3
+ },
+ "crates/storage/src/access.rs": {
+  "string_slice": 1
+ },
+ "crates/storage/src/accounts.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/storage/src/archive.rs": {
+  "too_many_lines": 2
+ },
+ "crates/storage/src/archive_import.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/storage/src/archive_work.rs": {
+  "cognitive_complexity": 2,
+  "too_many_lines": 2
+ },
+ "crates/storage/src/artifacts.rs": {
+  "too_many_lines": 1
+ },
+ "crates/storage/src/bucket.rs": {
+  "string_slice": 1
+ },
+ "crates/storage/src/cairn_catalog.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/storage/src/cairn_resolution.rs": {
+  "too_many_lines": 1
+ },
+ "crates/storage/src/connectors.rs": {
+  "too_many_lines": 1
+ },
+ "crates/storage/src/credentials.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/storage/src/engine.rs": {
+  "string_slice": 2
+ },
+ "crates/storage/src/file_store.rs": {
+  "string_slice": 2,
+  "let_underscore_must_use": 2
+ },
+ "crates/storage/src/identity.rs": {
+  "cognitive_complexity": 1,
+  "let_underscore_must_use": 2
+ },
+ "crates/storage/src/move_to_postgres.rs": {
+  "cognitive_complexity": 1
+ },
+ "crates/storage/src/newer.rs": {
+  "let_underscore_must_use": 1
+ },
+ "crates/storage/src/organizations.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/storage/src/outbound.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/storage/src/personal_export.rs": {
+  "too_many_lines": 1
+ },
+ "crates/storage/src/pg_tools.rs": {
+  "string_slice": 6
+ },
+ "crates/storage/src/project_updates.rs": {
+  "map_err_ignore": 2
+ },
+ "crates/storage/src/recurring.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/storage/src/repo.rs": {
+  "string_slice": 2
+ },
+ "crates/storage/src/search.rs": {
+  "map_err_ignore": 2
+ },
+ "crates/storage/src/secrets.rs": {
+  "map_err_ignore": 4
+ },
+ "crates/storage/src/service_accounts.rs": {
+  "string_slice": 1
+ },
+ "crates/storage/src/slow_statements.rs": {
+  "string_slice": 1
+ },
+ "crates/storage/src/staging.rs": {
+  "let_underscore_must_use": 7
+ },
+ "crates/storage/src/trash.rs": {
+  "too_many_lines": 1
+ },
+ "crates/storage/src/vectors.rs": {
+  "too_many_lines": 1,
+  "let_underscore_must_use": 1
+ },
+ "crates/storage/src/workflow.rs": {
+  "map_err_ignore": 1
+ },
+ "crates/templates/src/assistant.rs": {
+  "cognitive_complexity": 1,
+  "too_many_lines": 1
+ },
+ "crates/templates/src/issue.rs": {
+  "string_slice": 1
+ }
+}

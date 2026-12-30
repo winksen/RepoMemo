@@ -1,14 +1,12 @@
 import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { applyWorkspaceColor } from "../web/workspaceColors";
-import { ASSISTANT_NAME } from "../lib/assistantName";
-import { currentPathname, parseRoute } from "../web/router";
-import { rememberCairnWorkspace } from "../web/cairn";
+import { currentPathname } from "../web/router";
 import { NotificationsMenu } from "./NotificationsMenu";
 import { ConnectionScreen } from "./ConnectionScreen";
 import { ReadOnlyNotice } from "./ReadOnlyNotice";
 import { UserMenu } from "./UserMenu";
-import { Bell, Buildings as Building, CaretDown as ChevronDown, MagnifyingGlass as Search, SignOut as Logout, Moon, HardDrives as Server, LockKey as Shield, Sun, UserCircle } from "@phosphor-icons/react";
+import { BellIcon as Bell, BuildingsIcon as Building, CaretDownIcon as ChevronDown, MagnifyingGlassIcon as Search, MoonIcon as Moon, HardDrivesIcon as Server, SunIcon as Sun } from "@phosphor-icons/react";
 import type { SharedSession } from "../types";
 import { openCommandPalette } from "../lib/assistantBridge";
 import { MAIN_CONTENT_ID } from "../web/RouteAnnouncer";
@@ -19,10 +17,9 @@ import { IconButton } from "./ui/icon-button";
 import { Tooltip } from "./ui/tooltip";
 import { CreateMenu } from "./CreateMenu";
 import { DesktopServerNote } from "./DesktopServerNote";
-import { lastSignIn } from "../lib/signedIn";
 import { resolveTheme, setThemeChoice, useResolvedTheme, type Theme } from "../lib/theme";
 import { ICON_SIZE } from "./ui/icon";
-import { Gear } from "@phosphor-icons/react";
+import { GearIcon as Gear } from "@phosphor-icons/react";
 
 export type { Theme };
 export const initialSharedTheme = () => resolveTheme();

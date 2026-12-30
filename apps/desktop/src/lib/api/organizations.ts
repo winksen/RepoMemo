@@ -4,7 +4,6 @@ import type {
   Organization,
   OrganizationMember,
   OrganizationRole,
-  SharedUser,
   Invitation,
   CreatedInvitation,
   InvitationPreview,

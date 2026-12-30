@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Flag } from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft, FlagIcon as Flag } from "@phosphor-icons/react";
 import { completeServerSetup } from "../../lib/sharedApi";
 import type { SharedSession, SystemSetting } from "../../types";
 import { Button } from "../../components/ui/button";

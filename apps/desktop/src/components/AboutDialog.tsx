@@ -1,4 +1,4 @@
-import { Warning } from "@phosphor-icons/react";
+import { WarningIcon as Warning } from "@phosphor-icons/react";
 import { useEffect, useState } from "react";
 import { getSharedHealth } from "../lib/sharedApi";
 import { CLIENT_VERSION, stalePageNotice } from "../lib/versionCheck";

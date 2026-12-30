@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowsClockwise, Clock, Database, HardDrives, Key } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon as ArrowsClockwise, ClockIcon as Clock, DatabaseIcon as Database, HardDrivesIcon as HardDrives } from "@phosphor-icons/react";
 import { copySystemBackups, createSystemBackup, deleteSystemBackup, getSystemBackups, resealSystemBackup, restoreSystemBackup } from "../../lib/sharedApi";
 import type { BackupManifest, BackupsOverview } from "../../types";
-import { ActionMenu } from "../../components/ui/action-menu";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { DataTable, FigureTiles } from "../../components/blocks";

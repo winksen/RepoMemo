@@ -29,7 +29,7 @@ pub fn clean_notice(title: &str, body: &str) -> (String, String) {
     )
 }
 
-#[cfg_attr(not(windows), allow(dead_code))]
+#[cfg_attr(not(windows), allow(dead_code, reason = "RUST-7: only Windows shows these"))]
 /// A small red dot with a white rim, as raw RGBA, for the taskbar of a system that has no number to show (Windows).
 pub fn badge_pixels() -> Vec<u8> {
     let size = BADGE_SIZE as f32;

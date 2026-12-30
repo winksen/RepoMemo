@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { CaretDown, CaretUp } from "@phosphor-icons/react";
+import { CaretDownIcon as CaretDown, CaretUpIcon as CaretUp } from "@phosphor-icons/react";
 import { usePagedList } from "../../lib/usePagedList";
 import { ActionMenu, type ActionMenuItem } from "../ui/action-menu";
 import { EmptyState, type EmptyStateProps } from "../ui/empty-state";

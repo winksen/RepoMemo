@@ -1,6 +1,6 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { useEffect, useState } from "react";
-import { Circle, CheckCircle as CircleCheck, ListChecks as ListCheck } from "@phosphor-icons/react";
+import { CircleIcon as Circle, CheckCircleIcon as CircleCheck, ListChecksIcon as ListCheck } from "@phosphor-icons/react";
 import { getSharedOnboarding, setSharedOnboardingDismissed } from "../lib/sharedApi";
 import type { WorkspaceOnboarding } from "../types";
 import { useLiveRefresh } from "../lib/liveEvents";

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Disclosure } from "./ui/disclosure";
 import type { FormEvent } from "react";
-import { Envelope as Mail, PaperPlaneTilt as Send } from "@phosphor-icons/react";
+import { EnvelopeIcon as Mail, PaperPlaneTiltIcon as Send } from "@phosphor-icons/react";
 import { getSystemMail, saveSystemMail, sendSystemTestMail } from "../lib/sharedApi";
 import type { MailOverview } from "../types";
 import { Button } from "./ui/button";

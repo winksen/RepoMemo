@@ -294,7 +294,7 @@ mod tests {
             .collect::<Result<Vec<_>, _>>()
             .unwrap();
         let key = PrivateKeyDer::from_pem_slice(key_pem.as_bytes()).unwrap();
-        #[allow(deprecated)]
+        #[allow(deprecated, reason = "the default provider is ring, see crates/mail/src/smtp.rs")]
         let config = ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(certs, key)

@@ -1,4 +1,4 @@
-import { CheckCircle as CircleCheck, GitBranch, GitCommit } from "@phosphor-icons/react";
+import { CheckCircleIcon as CircleCheck, GitBranchIcon as GitBranch, GitCommitIcon as GitCommit } from "@phosphor-icons/react";
 import { Disclosure } from "../../components/ui/disclosure";
 import type { RepoAccessCheck } from "../../types";
 import { formatTime } from "../format";

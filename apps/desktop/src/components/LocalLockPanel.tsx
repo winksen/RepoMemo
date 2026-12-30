@@ -1,6 +1,6 @@
 // Profile › App lock, in the personal edition only (V0.11.254).
 import { useEffect, useState, type FormEvent } from "react";
-import { LockKey } from "@phosphor-icons/react";
+import { LockKeyIcon as LockKey } from "@phosphor-icons/react";
 import { desktopServer } from "../lib/desktop";
 import { platform } from "../lib/platform";
 import { request } from "../lib/sharedApi";

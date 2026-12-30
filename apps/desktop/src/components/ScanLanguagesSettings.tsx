@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Scan } from "@phosphor-icons/react";
+import { ScanIcon as Scan } from "@phosphor-icons/react";
 import { getTextRecognition, saveTextRecognition, type TextRecognition } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { PanelHeading } from "./ui/panel-heading";

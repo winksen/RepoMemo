@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Rows as LayoutList } from "@phosphor-icons/react";
+import { RowsIcon as LayoutList } from "@phosphor-icons/react";
 import { saveSharedWorkspaceTemplate } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { useTemplate, useTemplateCatalogue, useTemplateDetail } from "../web/workspace/data";

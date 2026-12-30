@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DataTable } from "../../components/blocks";
-import { Cloud, Cpu, HardDrives, MagnifyingGlass, PencilSimple, Play, Trash } from "@phosphor-icons/react";
+import { CloudIcon as Cloud, CpuIcon as Cpu, HardDrivesIcon as HardDrives, MagnifyingGlassIcon as MagnifyingGlass, PencilSimpleIcon as PencilSimple, PlayIcon as Play, TrashIcon as Trash } from "@phosphor-icons/react";
 import { addCairnModel, changeCairnModel, deleteCairnModel, findCairnModels, listCairnConnections, listCairnModels, testCairnModel } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { AvailableCairnModel, CairnConnection, CairnModel, CairnModelTest, ModelPrices } from "../../types";

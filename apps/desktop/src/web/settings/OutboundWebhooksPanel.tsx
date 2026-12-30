@@ -1,4 +1,4 @@
-import { WebhooksLogo as Webhook } from "@phosphor-icons/react";
+import { WebhooksLogoIcon as Webhook } from "@phosphor-icons/react";
 import { useState } from "react";
 import { SecretDialog } from "../../components/SecretDialog";
 import { Button } from "../../components/ui/button";

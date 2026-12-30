@@ -7,7 +7,7 @@ import { SafeMarkdown } from "./SafeMarkdown";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { BookmarkSimple, Brain, FolderSimple, Notebook, Paperclip, FileMagnifyingGlass as FileSearch, FileText, ClockCounterClockwise as History, SquaresFour as Dashboard, Chat as Message, Question, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, MagnifyingGlass as Search, PaperPlaneTilt as Send, Trash, X as Clear, ArrowElbowDownLeft, CaretRight, DownloadSimple } from "@phosphor-icons/react";
+import { BookmarkSimpleIcon as BookmarkSimple, BrainIcon as Brain, FolderSimpleIcon as FolderSimple, NotebookIcon as Notebook, PaperclipIcon as Paperclip, FileMagnifyingGlassIcon as FileSearch, FileTextIcon as FileText, ClockCounterClockwiseIcon as History, SquaresFourIcon as Dashboard, ChatIcon as Message, QuestionIcon as Question, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowsClockwiseIcon as Refresh, MagnifyingGlassIcon as Search, PaperPlaneTiltIcon as Send, TrashIcon as Trash, XIcon as Clear, ArrowElbowDownLeftIcon as ArrowElbowDownLeft, CaretRightIcon as CaretRight, DownloadSimpleIcon as DownloadSimple } from "@phosphor-icons/react";
 import { continueSharedConversation, listSharedWithWorkspace, shareSharedAgentConversation, offerSharedAgentPlaybook, attachSharedAgentFile, confirmSharedAgentProposal, deleteSharedAgentConversation, dismissSharedAgentProposal, getSharedAgentCapabilities, cancelSharedAgentRun, confirmSharedAgentChangeset, dismissSharedAgentChangeset, getSharedAgentConversation, getSentMessages, getSharedAgentRun, startSharedAgentRun, streamSharedAgentRun, listSharedAgentConversations, renameSharedAgentConversation, sendSharedAgentMessage, SharedApiError, uploadSharedArtifact } from "../lib/sharedApi";
 import { useCairnBrief } from "../lib/useCairnBrief";
 import { CairnBriefNotice } from "./CairnBriefNotice";
@@ -864,7 +864,7 @@ function RunTrace({ accessToken, onSavePlaybook, turnId }: { accessToken: string
   // A long run folds after six steps (V0.11.387).
   const [allSteps, setAllSteps] = useState(false);
   const openByPreference = useContext(StepsOpenContext);
-  useEffect(() => { if (openByPreference) void open(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (openByPreference) void open(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- REACT-3: the preference opens the steps once, when they are first shown
   async function open(isOpen: boolean) {
     if (!isOpen || status !== "idle") return;
     setStatus("loading");

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CaretRight as ChevronRight, ListChecks as Checklist } from "@phosphor-icons/react";
+import { CaretRightIcon as ChevronRight, ListChecksIcon as Checklist } from "@phosphor-icons/react";
 import { getSharedMyWork } from "../lib/sharedApi";
 import { accountKeys } from "../lib/queryClient";
 import { useAccountStreamOpen } from "../lib/accountStream";

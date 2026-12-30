@@ -1,4 +1,4 @@
-import { PushPin, Trash } from "@phosphor-icons/react";
+import { PushPinIcon as PushPin, TrashIcon as Trash } from "@phosphor-icons/react";
 import { workspaceKeys } from "../lib/queryClient";
 import { deleteSharedSearchPin, listSharedSearchPins } from "../lib/sharedApi";
 import { useErrorToast } from "../lib/useErrorToast";

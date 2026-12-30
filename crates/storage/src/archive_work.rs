@@ -318,7 +318,10 @@ impl StorageEngine {
 
     /// Writes the work section into the new workspace, inside the import's transaction. `task_ids`, `artifact_ids` and `card_ids`
     /// take the archive's ids to the new ones; a citation whose target is not among them is left out.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the import's transaction and its tables of old to new ids"
+    )]
     pub(crate) async fn import_work(
         &self,
         tx: &mut db::Tx,

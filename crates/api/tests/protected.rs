@@ -5,7 +5,7 @@ use std::io::{Cursor, Write};
 use pdf_extract::{Document, EncryptionState, EncryptionVersion, Object, Permissions, StringFormat};
 use repomemo_api::RepoMemoCore;
 
-#[allow(dead_code)]
+#[allow(dead_code, reason = "RUST-7: shared by several tests, each of which uses a part")]
 mod made_files;
 
 fn container(stream: &str, data: &[u8]) -> Vec<u8> {

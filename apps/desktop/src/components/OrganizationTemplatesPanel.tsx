@@ -2,7 +2,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { SquaresFour as Layout } from "@phosphor-icons/react";
+import { SquaresFourIcon as Layout } from "@phosphor-icons/react";
 import { getSharedOrganizationTemplateVersions, listSharedOrganizationTemplates, saveSharedOrganizationTemplate, type OrganizationTemplate } from "../lib/sharedApi";
 import { Button } from "./ui/button";
 import { Field } from "./ui/field";

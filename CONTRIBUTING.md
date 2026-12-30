@@ -20,7 +20,9 @@ to run the server, the web client and the desktop app.
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace --exclude repomemo-desktop
+npm run clippy:check
 npm run typecheck
+npm run lint
 npm run test:web
 npm run docs:check
 ```

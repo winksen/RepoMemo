@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DownloadSimple as Download, Export as PackageExport } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as Download, ExportIcon as PackageExport } from "@phosphor-icons/react";
 import { downloadSharedWorkspaceArchive } from "../lib/sharedApi";
 import { saveBlob } from "../lib/saveBlob";
 import { Button } from "./ui/button";

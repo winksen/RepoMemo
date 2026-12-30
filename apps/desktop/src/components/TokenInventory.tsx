@@ -3,7 +3,7 @@ import { systemKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { Plugs as ApiIcon } from "@phosphor-icons/react";
+import { PlugsIcon as ApiIcon } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage, formatDate } from "../web/format";
 import { Button } from "./ui/button";

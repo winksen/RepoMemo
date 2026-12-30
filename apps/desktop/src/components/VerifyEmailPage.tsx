@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle as CircleCheck } from "@phosphor-icons/react";
+import { CheckCircleIcon as CircleCheck } from "@phosphor-icons/react";
 import { verifyEmailLink } from "../lib/sharedApi";
 import { ThemeToggle } from "./SharedLayout";
 import { Button } from "./ui/button";

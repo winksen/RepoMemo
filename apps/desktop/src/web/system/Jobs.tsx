@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Toolbar } from "../../components/ui/toolbar";
 import { useAddressState } from "../../lib/useAddressState";
-import { Pulse as Activity } from "@phosphor-icons/react";
+import { PulseIcon as Activity } from "@phosphor-icons/react";
 import { cancelSharedJob, getSystemOverview, listSystemJobsPage, retrySystemJob } from "../../lib/sharedApi";
 import type { MaintenanceStatus, SystemJob, SystemOverview } from "../../types";
 import { Button } from "../../components/ui/button";

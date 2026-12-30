@@ -1,4 +1,4 @@
-import { CheckCircle } from "@phosphor-icons/react";
+import { CheckCircleIcon as CheckCircle } from "@phosphor-icons/react";
 import type { TemplateSummary } from "../types";
 import { Badge } from "./ui/badge";
 import { ICON_SIZE } from "./ui/icon";

@@ -377,7 +377,10 @@ fn typed_search(arguments: &serde_json::Value) -> String {
 impl RepoMemoCore {
     /// Runs one tool of the loop and says what the model should read. A tool that does not exist, that a viewer may not use or
     /// that fails is answered to the model as an error it can recover from.
-    #[allow(clippy::too_many_arguments)] // the request, what it carries and the run's three pieces of state
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the request, what it carries and the run's three pieces of state"
+    )]
     async fn call_loop_tool(
         &self,
         tools: &[LoopTool],

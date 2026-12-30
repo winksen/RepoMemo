@@ -6,7 +6,7 @@ import { ArtifactVersionsPanel } from "../components/ArtifactVersionsPanel";
 import { ReviewOwnershipPanel } from "../components/ReviewOwnershipPanel";
 import { CodeOwnersHint } from "../components/CodeOwnersHint";
 import { MentionTextarea } from "../components/MentionTextarea";
-import { ChatCircle as MessageCircle, Clock, Database, File as FileIcon, PencilSimple as Pencil, Rows, LockKey as Shield, Stack as Layers, Trash, UploadSimple as Upload } from "@phosphor-icons/react";
+import { ChatCircleIcon as MessageCircle, PencilSimpleIcon as Pencil, LockKeyIcon as Shield, StackIcon as Layers, TrashIcon as Trash, UploadSimpleIcon as Upload } from "@phosphor-icons/react";
 import { uploadSharedArtifactVersion, createSharedArtifactComment, deleteSharedArtifact, deleteSharedArtifactComment, getSharedArtifact, getSharedArtifactLifecycle, indexSharedArtifact, listSharedArtifactChunks, waitForSharedJob, listSharedArtifactComments, listSharedArtifactLifecycleEvents, updateSharedArtifact, updateSharedArtifactComment, updateSharedArtifactLifecycle } from "../lib/sharedApi";
 import { type ArtifactComment, type ArtifactDetail, type ArtifactLifecycle, type ArtifactLifecycleEvent, type ArtifactLifecycleStatus, type ArtifactSummary, type Chunk, type DocumentFacts, type DocumentReading, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Badge, type BadgeTone } from "../components/ui/badge";

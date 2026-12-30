@@ -1,6 +1,6 @@
 // CAIRN setup in the personal edition (V0.11.255): the model servers running on this computer, and the two models to add.
 import { useEffect, useState } from "react";
-import { HardDrives } from "@phosphor-icons/react";
+import { HardDrivesIcon as HardDrives } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { showToast } from "../../components/ui/toast";

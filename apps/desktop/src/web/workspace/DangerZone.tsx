@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { DangerRow } from "../../components/ui/danger-row";
-import { Archive, ArrowCounterClockwise, Broom, DownloadSimple as Download, PencilSimple as Pencil, Trash, UserSwitch, Warning } from "@phosphor-icons/react";
+import { ArchiveIcon as Archive, ArrowCounterClockwiseIcon as ArrowCounterClockwise, BroomIcon as Broom, DownloadSimpleIcon as Download, TrashIcon as Trash, UserSwitchIcon as UserSwitch, WarningIcon as Warning } from "@phosphor-icons/react";
 import { MoveWorkspace } from "../../components/MoveWorkspace";
 import { cleanUpSharedWorkspace, deleteSharedWorkspace, downloadSharedWorkspaceArchive, setSharedWorkspaceArchived, transferSharedWorkspaceOwnership, updateSharedWorkspace } from "../../lib/sharedApi";
 import { TypeToConfirmDialog, workspacePhrase } from "../../components/TypeToConfirmDialog";

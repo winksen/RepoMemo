@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { PencilSimple, Plus, Power, Trash } from "@phosphor-icons/react";
+import { PencilSimpleIcon as PencilSimple, PlusIcon as Plus, PowerIcon as Power, TrashIcon as Trash } from "@phosphor-icons/react";
 import { createCairnAbility, deleteCairnAbility, listCairnAbilities, listCairnTools, publishCairnAbility, setCairnAbilityEnabled } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnAbility, CairnTool } from "../../types";
@@ -56,7 +56,7 @@ export function AbilitiesPanel({ accessToken, canChange, playbookNames, refreshK
   const [draft, setDraft] = useState<Draft | null>(null);
   const [removing, setRemoving] = useState<CairnAbility | null>(null);
   const [isBusy, setIsBusy] = useState(false);
-  useEffect(() => { if (refreshKey) void reload(); }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (refreshKey) void reload(); }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps -- REACT-3: `reload` is new at every render; only the key asks for it
 
   async function save() {
     if (!draft) return;

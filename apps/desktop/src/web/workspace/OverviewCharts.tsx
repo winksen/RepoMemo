@@ -42,9 +42,6 @@ function slices(items: WorkspaceMetricBreakdown[]): Slice[] {
   return named;
 }
 
-/** The shape of the greyed ring that stands in when there is nothing to divide, so the card keeps its height. */
-const MOCK_FRACTIONS = [0.46, 0.27, 0.17, 0.1];
-
 function BreakdownDonut({ breakdown, onSelect, selected }: { breakdown: Breakdown; onSelect: (id: string | null) => void; selected: string | null }) {
   const parts = useMemo(() => slices(breakdown.items), [breakdown.items]);
   const total = parts.reduce((sum, part) => sum + part.value, 0);

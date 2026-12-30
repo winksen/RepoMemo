@@ -560,7 +560,10 @@ pub struct ImageAnalysisRequest {
     pub mime_type: String,
 }
 
-#[allow(async_fn_in_trait)]
+#[expect(
+    async_fn_in_trait,
+    reason = "RUST-7: called on the concrete providers of this workspace, never as a trait object"
+)]
 pub trait AiProvider {
     /// One call with message roles: the answer and the tokens the provider reports.
     async fn chat(&self, request: ChatRequest) -> Result<ChatResponse>;

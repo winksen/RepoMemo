@@ -1,4 +1,4 @@
-import { Timer } from "@phosphor-icons/react";
+import { TimerIcon as Timer } from "@phosphor-icons/react";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { Table } from "../../components/ui/table";
 import { systemKeys } from "../../lib/queryClient";

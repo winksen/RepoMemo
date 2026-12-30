@@ -2,7 +2,7 @@
 // check/save. Uses the existing neutral fields, loading state and toast feedback.
 import { Disclosure } from "./ui/disclosure";
 import { useEffect, useRef, useState } from "react";
-import { Key as IconKey } from "@phosphor-icons/react";
+import { KeyIcon as IconKey } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { Button } from "./ui/button";

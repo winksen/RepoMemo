@@ -56,7 +56,7 @@ export function DesktopApp() {
   useEffect(() => {
     forgetRetiredChoices();
     let cancelled = false;
-    (async () => {
+    void (async () => {
       const found = await desktopSettings.get().catch(() => NO_SETTINGS);
       if (cancelled) return;
       setSettings(found);

@@ -1,4 +1,4 @@
-import { Trash } from "@phosphor-icons/react";
+import { TrashIcon as Trash } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "../components/ui/button";
 import { Combobox } from "../components/ui/combobox";

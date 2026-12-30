@@ -1,6 +1,6 @@
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { type AgentCapability, type ArtifactSummary, type MemoryCardSummary, type SharedWorkspace, type WorkspaceTemplateView } from "../types";
-import { ADMIN_WORKSPACE_SECTIONS, SYSTEM_SECTIONS, WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
+import { SYSTEM_SECTIONS, type WorkspaceSection } from "./constants";
 import { routePath, workspaceHomePath } from "./router";
 import { arrangeSections } from "./templateSections";
 import { orderCapabilities } from "./templateAssistant";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Key, Trash } from "@phosphor-icons/react";
+import { KeyIcon as Key, TrashIcon as Trash } from "@phosphor-icons/react";
 import { deleteOwnAiKey, getOwnAiKeys, saveOwnAiKey, type OwnAiKeys } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { Button } from "./ui/button";

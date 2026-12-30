@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Gauge } from "@phosphor-icons/react";
+import { GaugeIcon as Gauge } from "@phosphor-icons/react";
 import { workspaceKeys } from "../lib/queryClient";
 import { getSharedEmbeddingProgress, stopSharedEmbedding } from "../lib/sharedApi";
 import { useErrorToast } from "../lib/useErrorToast";

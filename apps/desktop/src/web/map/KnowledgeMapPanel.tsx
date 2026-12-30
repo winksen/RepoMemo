@@ -1,9 +1,9 @@
 import { SkeletonGraph, SkeletonTiles } from "../../components/ui/skeleton";
 import { FigureTiles } from "../../components/blocks";
-import { CheckCircle, Files, Rows, WarningCircle } from "@phosphor-icons/react";
+import { CheckCircleIcon as CheckCircle, FilesIcon as Files, RowsIcon as Rows, WarningCircleIcon as WarningCircle } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { useLiveRefresh } from "../../lib/liveEvents";
-import { ArrowsClockwise as Refresh } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon as Refresh } from "@phosphor-icons/react";
 import { getSharedKnowledgeMap } from "../../lib/sharedApi";
 import type { KnowledgeMap } from "../../types";
 import { Button } from "../../components/ui/button";

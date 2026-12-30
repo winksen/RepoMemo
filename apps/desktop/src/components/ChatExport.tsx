@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as DownloadSimple } from "@phosphor-icons/react";
 import { chatExportMarkdown, type ExportedExchange } from "../lib/answerExport";
 import { saveBlob } from "../lib/saveBlob";
 import { getSharedArtifact, getSharedArtifactLifecycle } from "../lib/sharedApi";

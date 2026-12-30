@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Gear as Settings } from "@phosphor-icons/react";
+import { GearIcon as Settings } from "@phosphor-icons/react";
 import { getSharedWorkspaceMetrics } from "../../lib/sharedApi";
 import { EmptyState } from "../../components/ui/empty-state";
 import { AiSettingsGroup } from "../../components/AiSettingsGroup";
@@ -27,7 +27,7 @@ import { type WorkspacePage } from "./page";
 import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { DangerZone } from "./DangerZone";
 import { formatNumber } from "../../lib/locale";
-import { ChartBar as UsageIcon, ChatCircle as ChatIcon, DownloadSimple as ImportIcon, EyeSlash as ExclusionIcon, GitBranch as RepositoryIcon, Globe as PublicationIcon, MagnifyingGlass as MeaningIcon, Palette as LookIcon, Plugs as ConnectorIcon, Scan as ScanIcon, ShieldCheck as PolicyIcon, SquaresFour as TemplateIcon, Translate as LanguageIcon, Trash as TrashIcon, UploadSimple as ExportIcon, Warning as DangerIcon, WebhooksLogo as WebhookIcon } from "@phosphor-icons/react";
+import { ChartBarIcon as UsageIcon, ChatCircleIcon as ChatIcon, DownloadSimpleIcon as ImportIcon, EyeSlashIcon as ExclusionIcon, GitBranchIcon as RepositoryIcon, GlobeIcon as PublicationIcon, MagnifyingGlassIcon as MeaningIcon, PaletteIcon as LookIcon, PlugsIcon as ConnectorIcon, ScanIcon, ShieldCheckIcon as PolicyIcon, SquaresFourIcon as TemplateIcon, TranslateIcon as LanguageIcon, TrashIcon, UploadSimpleIcon as ExportIcon, WarningIcon as DangerIcon, WebhooksLogoIcon as WebhookIcon } from "@phosphor-icons/react";
 import { CairnIcon } from "../../components/CairnIcon";
 import { ICON_SIZE } from "../../components/ui/icon";
 

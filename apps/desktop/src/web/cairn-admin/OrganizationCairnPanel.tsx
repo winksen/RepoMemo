@@ -1,6 +1,6 @@
 import { toolChoiceNote } from "../../components/ModelPicker";
 import { useState } from "react";
-import { Cloud, HardDrives } from "@phosphor-icons/react";
+import { CloudIcon as Cloud, HardDrivesIcon as HardDrives } from "@phosphor-icons/react";
 import { getOrganizationCairn, getSharedOrganizationOverview, listOrganizationCairnModels, saveOrganizationCairn } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnModel, OrganizationCairnSettings } from "../../types";

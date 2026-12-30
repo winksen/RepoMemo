@@ -1,7 +1,7 @@
 import { Checkbox } from "../../components/ui/checkbox";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { GitBranch, PencilSimple as Pencil, Plus, ArrowsClockwise as Refresh, Gear as Settings, Trash } from "@phosphor-icons/react";
+import { GitBranchIcon as GitBranch, PencilSimpleIcon as Pencil, PlusIcon as Plus, ArrowsClockwiseIcon as Refresh, TrashIcon as Trash } from "@phosphor-icons/react";
 import {
   checkSharedRepository,
   clearSharedRepositoryToken,

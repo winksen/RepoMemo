@@ -1,4 +1,4 @@
-import { Check, Pencil, Trash } from "@phosphor-icons/react";
+import { CheckIcon as Check, PencilIcon as Pencil, TrashIcon as Trash } from "@phosphor-icons/react";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { Badge } from "../../components/ui/badge";
 import { DataTable } from "../../components/blocks";

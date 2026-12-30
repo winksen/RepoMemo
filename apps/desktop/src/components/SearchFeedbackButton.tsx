@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Question } from "@phosphor-icons/react";
+import { QuestionIcon as Question } from "@phosphor-icons/react";
 import { submitSharedSearchFeedback } from "../lib/sharedApi";
 import { Button } from "./ui/button";
 import { Field } from "./ui/field";

@@ -1,7 +1,6 @@
-import { Skeleton } from "../components/ui/skeleton";
 import { MyWorkPanel } from "../components/MyWorkPanel";
 import { useEffect, useMemo, useState } from "react";
-import { Brain, Buildings as Building, CaretRight as ChevronRight, Files, ListChecks, MagnifyingGlass as Search, Plus, LockKey as Shield, Stack as Layers } from "@phosphor-icons/react";
+import { BrainIcon as Brain, BuildingsIcon as Building, CaretRightIcon as ChevronRight, FilesIcon as Files, ListChecksIcon as ListChecks, MagnifyingGlassIcon as Search, PlusIcon as Plus, LockKeyIcon as Shield, StackIcon as Layers } from "@phosphor-icons/react";
 import { SharedApiError, type DashboardWorkspaceFigures } from "../lib/sharedApi";
 import { WorkspaceImport } from "../components/WorkspaceImport";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
@@ -21,7 +20,7 @@ import { navigate, organizationPath, workspaceHomePath } from "./router";
 import { useOrganizationNavigation } from "./navigation";
 import { CrossWorkspaceSearch } from "./CrossSearch";
 import { OrganizationAdministration, OrganizationRail } from "./Organization";
-import { cardFigures, headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
+import { headlineText, templateName, useDashboardFigures } from "./dashboardFigures";
 import { ICON_SIZE } from "../components/ui/icon";
 import { DashboardOverview } from "./DashboardOverview";
 import { DashboardDetails } from "./DashboardDetails";
@@ -45,7 +44,6 @@ export function SharedDashboard({
   accessToken,
   apiAvailable,
   organizations,
-  onOpenWorkspace,
   session,
   signOut,
   workspaces,
@@ -53,7 +51,6 @@ export function SharedDashboard({
   accessToken: string;
   apiAvailable: boolean | null;
   organizations: Organization[];
-  onOpenWorkspace: (workspace: SharedWorkspace) => void;
   session: SharedSession;
   signOut: () => void;
   workspaces: SharedWorkspace[];
@@ -102,7 +99,6 @@ export function SharedWorkspaceHome({
   organizations,
   section = "overview",
   session,
-  setError,
   setOrganizations,
   setWorkspaces,
   signOut,
@@ -115,7 +111,6 @@ export function SharedWorkspaceHome({
   /** The tab of the organization that is open. */
   section?: OrganizationSection;
   session: SharedSession;
-  setError: (value: string | null) => void;
   setOrganizations: (value: Organization[] | ((current: Organization[]) => Organization[])) => void;
   setWorkspaces: (value: SharedWorkspace[] | ((current: SharedWorkspace[]) => SharedWorkspace[])) => void;
   signOut: () => void;

@@ -1,5 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
-import { Camera, ListChecks as Checklist, CaretRight as ChevronRight, Key, SignOut as Logout, PencilSimple as Pencil, Trash, UploadSimple as Upload, UserCircle } from "@phosphor-icons/react";
+import { CameraIcon as Camera, ListChecksIcon as Checklist, CaretRightIcon as ChevronRight, KeyIcon as Key, SignOutIcon as Logout, TrashIcon as Trash, UserCircleIcon as UserCircle } from "@phosphor-icons/react";
 import { type NotificationPreference, changeEmailAddress, getNotificationPreferences, resendEmailVerification, setNotificationPreference, changeSharedPassword, deleteSharedAvatar, fetchSharedAvatar, getSharedProfile, listSharedProfileTasks, signOutEverywhere, listPersonalTokens, setProfileTimeZone, updateSharedProfile, uploadSharedAvatar } from "../lib/sharedApi";
 import { Combobox } from "../components/ui/combobox";
 import { type CollaborationTask, type Organization, type SharedSession, type SharedUser, type SharedWorkspace, type UserProfile } from "../types";
@@ -36,7 +36,7 @@ import { ContributionCalendar } from "./common";
 import { OrganizationRail } from "./Organization";
 import { ICON_SIZE } from "../components/ui/icon";
 import { LearnMore } from "../components/ui/learn-more";
-import { Bell as NoticeIcon, Brain as MemoryIcon, Database as DataIcon, Desktop as SessionIcon, Key as TokenIcon, Lock as LockIcon, Password as PasswordIcon, UserCircle as AccountIcon } from "@phosphor-icons/react";
+import { BellIcon as NoticeIcon, BrainIcon as MemoryIcon, DatabaseIcon as DataIcon, DesktopIcon as SessionIcon, KeyIcon as TokenIcon, LockIcon, PasswordIcon, UserCircleIcon as AccountIcon } from "@phosphor-icons/react";
 import { CairnIcon } from "../components/CairnIcon";
 import { breadcrumbs } from "./breadcrumbs";
 

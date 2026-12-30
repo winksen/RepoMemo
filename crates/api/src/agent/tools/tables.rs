@@ -295,6 +295,6 @@ mod calculation {
 }
 
 #[cfg(test)]
-#[allow(dead_code)]
+#[allow(dead_code, reason = "RUST-7: shared by several tests, each of which uses a part")]
 #[path = "../../../tests/made_files/mod.rs"]
 pub(in crate::agent) mod made_files;

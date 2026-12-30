@@ -27,7 +27,7 @@ For people: what each section protects, in one line. The weight is its share of 
 | 15 | [DOC: names, comments, guides](#15-doc-names-comments-guides) | Can the next reader understand why? | 3 |
 
 Then: [how to use this file](#how-to-use-this-file), [severity, score and verdict](#severity-score-and-verdict),
-[exceptions](#exceptions), [how to run a full review](#how-to-run-a-full-review), [target lint settings](#target-lint-settings)
+[exceptions](#exceptions), [how to run a full review](#how-to-run-a-full-review), [lint settings](#lint-settings)
 and [sources](#sources).
 
 ## How to use this file
@@ -59,7 +59,8 @@ commit, which is why GATE-1 comes before everything else.
 
 ## The rules
 
-The last column says how a rule is checked: **CI** (blocks today), **Tool** (a command below; not blocking yet) or **Read**.
+The last column says how a rule is checked: **CI** (blocks today; where the code already broke the rule, it blocks what is added, see
+[lint settings](#lint-settings)), **Tool** (a command below; not blocking yet) or **Read**.
 
 ### 1. GATE: the pipeline
 
@@ -93,9 +94,9 @@ look plausible. These rules look for them.
 | SLOP-1 | Must | No copy of existing logic. Duplicated lines stay under 1% per language, and no clone exceeds 25 lines. | Tool |
 | SLOP-2 | Must | No dead code: unused import, variable, export, parameter, dependency or file; no commented-out code. | Tool |
 | SLOP-3 | Must | Nothing speculative: no option, abstraction or "for later" branch without a present caller. | Read |
-| SLOP-4 | Must | No swallowed failure: no empty `catch`, `.catch(() => undefined)`, `let _ =` or `.ok()` on a result that matters. Ignoring one needs a comment that says why it is safe. | Tool, Read |
+| SLOP-4 | Must | No swallowed failure: no empty `catch`, `.catch(() => undefined)`, `let _ =` or `.ok()` on a result that matters. Ignoring one needs a comment that says why it is safe. | CI, Read |
 | SLOP-5 | Must | No defence against impossible cases: no null check the type rules out, no fallback that hides a bug behind a plausible value. | Tool, Read |
-| SLOP-6 | Must | No placeholder: `todo!`, `unimplemented!`, `dbg!`, stub, fake data or "in a real application" in production code. | Tool |
+| SLOP-6 | Must | No placeholder: `todo!`, `unimplemented!`, `dbg!`, stub, fake data or "in a real application" in production code. | CI, Read |
 | SLOP-7 | Must | Every API, option and package used exists in the pinned version. Check the lockfile or the documentation, not memory. | Read |
 | SLOP-8 | Must | A comment does not repeat the code, tell the history of the change or address the reviewer. | Read |
 | SLOP-9 | Should | A known limit is marked `shortcut: <the limit>, <when to upgrade>`. | Read |
@@ -115,10 +116,10 @@ look plausible. These rules look for them.
 
 | Rule | Level | Limit for new code | Check |
 |---|---|---|---|
-| CPLX-1 | Must | Rust function: 100 lines, cognitive complexity 25. | Tool |
-| CPLX-2 | Must | TypeScript function: cognitive complexity 15. A component or hook: 150 lines. | Tool |
+| CPLX-1 | Must | Rust function: 100 lines, cognitive complexity 25. | CI |
+| CPLX-2 | Must | TypeScript function: cognitive complexity 15. A component or hook: 150 lines. | CI, Tool |
 | CPLX-3 | Must | File: 800 lines of Rust without its tests, 400 of TypeScript. Generated files are exempt. | Tool |
-| CPLX-4 | Must | At most 7 parameters in Rust and 5 in TypeScript; beyond, a struct or an object with names. | Tool |
+| CPLX-4 | Must | At most 7 parameters in Rust and 5 in TypeScript; beyond, a struct or an object with names. | CI, Tool |
 | CPLX-5 | Must | Nesting of 4 at most. Return early. | Tool |
 | CPLX-6 | Should | A `match` or `switch` that dispatches calls a function per arm; an arm longer than 15 lines is extracted. | Read |
 
@@ -130,10 +131,10 @@ open-source projects. Splitting a clear function only to satisfy a counter break
 | Rule | Level | Condition | Check |
 |---|---|---|---|
 | TS-1 | Must | `strict` stays on. New code is also clean under `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noImplicitOverride` and `noFallthroughCasesInSwitch`. | Tool |
-| TS-2 | Must | No `any`, written or leaked from a library or `JSON.parse`. Use `unknown` and narrow it. | Tool |
-| TS-3 | Must | No `as` that changes the meaning of a value, no `as unknown as`, no `!`, without a comment that proves it. | Tool, Read |
-| TS-4 | Must | No floating promise. Each is awaited, returned, or given a handler; `void` only when the callee handles its own errors. | Tool |
-| TS-5 | Must | No `@ts-ignore`; `@ts-expect-error` with a reason, in tests only. | Tool |
+| TS-2 | Must | No `any`, written or leaked from a library or `JSON.parse`. Use `unknown` and narrow it. | CI |
+| TS-3 | Must | No `as` that changes the meaning of a value, no `as unknown as`, no `!`, without a comment that proves it. | CI, Read |
+| TS-4 | Must | No floating promise. Each is awaited, returned, or given a handler; `void` only when the callee handles its own errors. | CI |
+| TS-5 | Must | No `@ts-ignore`; `@ts-expect-error` with a reason, in tests only. | CI |
 | TS-6 | Must | States are a union with a discriminant, and a `switch` over it is exhaustive. No group of booleans that can contradict each other. | Read |
 | TS-7 | Must | Data from outside the generated API types (storage, messages, files, URLs) is checked at run time before it is typed. | Read |
 | TS-8 | Should | `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes` errors go down at each review until they can be turned on. | Tool |
@@ -143,13 +144,13 @@ open-source projects. Splitting a clear function only to satisfy a counter break
 
 | Rule | Level | Condition | Check |
 |---|---|---|---|
-| REACT-1 | Must | The Rules of Hooks hold, with no exception. | Tool |
-| REACT-2 | Must | Rendering is pure: no clock, random number, ref access, mutation or side effect while rendering. | Tool |
-| REACT-3 | Must | Dependency arrays are complete. Suppressing the rule needs a reason on the same line. | Tool |
-| REACT-4 | Must | An effect only synchronizes with something outside React. Not to derive state, copy props, react to a click or chain updates. | Tool, Read |
+| REACT-1 | Must | The Rules of Hooks hold, with no exception. | CI |
+| REACT-2 | Must | Rendering is pure: no clock, random number, ref access, mutation or side effect while rendering. | CI |
+| REACT-3 | Must | Dependency arrays are complete. Suppressing the rule needs a reason on the same line. | CI |
+| REACT-4 | Must | An effect only synchronizes with something outside React. Not to derive state, copy props, react to a click or chain updates. | CI, Read |
 | REACT-5 | Must | An effect cleans up its subscription, timer or request, and a late answer cannot overwrite a newer one. | Read |
 | REACT-6 | Must | Server data lives in the query cache, read with the hooks of the area. No `useEffect` + `useState` fetch, no copy in state except a form the person is editing. | Read |
-| REACT-7 | Must | A query key holds everything the request depends on. The access token is the known exception: it changes on renewal, and the cache is cleared when the account changes. | Tool, Read |
+| REACT-7 | Must | A query key holds everything the request depends on. The access token is the known exception: it changes on renewal, and the cache is cleared when the account changes. | CI, Read |
 | REACT-8 | Must | Loading, empty, error and refused states are all handled. Outcomes are toasts, never inline banners. | Read |
 | REACT-9 | Must | State is minimal: what can be computed is computed. More than 8 `useState` in a component means a reducer, a hook or a split. | Tool, Read |
 | REACT-10 | Must | List keys are stable identifiers, not positions. | Read |
@@ -159,13 +160,13 @@ open-source projects. Splitting a clear function only to satisfy a counter break
 
 | Rule | Level | Condition | Check |
 |---|---|---|---|
-| RUST-1 | Must | No `unwrap()` or `panic!` outside tests and build scripts. `expect("why it cannot fail")` only for a broken invariant, never for input, I/O or the network. | Tool |
-| RUST-2 | Must | An index or slice computed from outside data uses `get` or is guarded in the lines above. A `&str` is cut only at an offset found in that same string or in a copy of the same length. | Tool, Read |
-| RUST-3 | Must | An error keeps its cause: `?`, `context` or `From`. `map_err(\|_\| …)` only where the cause must be hidden from the caller, and then it is logged. | Tool, Read |
+| RUST-1 | Must | No `unwrap()` or `panic!` outside tests and build scripts. `expect("why it cannot fail")` only for a broken invariant, never for input, I/O or the network. | CI |
+| RUST-2 | Must | An index or slice computed from outside data uses `get` or is guarded in the lines above. A `&str` is cut only at an offset found in that same string or in a copy of the same length. | CI, Read |
+| RUST-3 | Must | An error keeps its cause: `?`, `context` or `From`. `map_err(\|_\| …)` only where the cause must be hidden from the caller, and then it is logged. | CI, Read |
 | RUST-4 | Must | An error a caller can act on is a typed kind, not a text to compare. `anyhow` carries the rest. | Read |
 | RUST-5 | Must | Numbers from outside are converted with `try_from` or a checked operation, not `as`. | Tool, Read |
-| RUST-6 | Must | `unsafe` is a last resort, wrapped in a safe function, with a `// SAFETY:` comment that states the invariant. | Tool |
-| RUST-7 | Must | A lint is overridden on the smallest item, with a reason: `#[expect(…, reason = "…")]`. No `allow(dead_code)` on a module. | Tool |
+| RUST-6 | Must | `unsafe` is a last resort, wrapped in a safe function, with a `// SAFETY:` comment that states the invariant. | CI |
+| RUST-7 | Must | A lint is overridden on the smallest item, with a reason: `#[expect(…, reason = "…")]`. No `allow(dead_code)` on a module. | CI |
 | RUST-8 | Must | `catch_unwind` only around a third-party parser or a request, and what happened is logged. | Read |
 | RUST-9 | Should | A value with a rule (an id, a role, a path inside a folder) has its own type whose constructor checks it. | Read |
 | RUST-10 | Should | Several `bool` parameters or fields become an enum. | Tool |
@@ -314,38 +315,25 @@ Before a minor line closes, or when asked. The result is `mindmap/analysis/<date
 |---|---|
 | CI | `gh run list --branch main --workflow CI --limit 20` |
 | Project checks | the `*:check` scripts of `package.json`, `cargo fmt --all --check`, `npm run typecheck` |
-| Rust rules | `cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked --keep-going --message-format=json --` with the lints below as `-W` |
-| TypeScript rules | ESLint with the plugins below, from `apps/desktop`, on `src` |
+| Rust rules | `cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings`, then `npm run clippy:check` |
+| TypeScript rules | `npm run lint` |
 | Stricter compiler | `tsc --noEmit -p tsconfig.json` with one of the TS-1 or TS-8 flags at a time |
 | Duplication | `jscpd --min-tokens 70 --min-lines 8`, tests and generated files left out |
 | Dead code, cycles | `knip --workspace apps/desktop`, `madge --circular --extensions ts,tsx src` |
 
-## Target lint settings
+## Lint settings
 
-What GATE-5 asks for. Turn them on as warnings with a recorded baseline that may only shrink, as `styles-baseline.json` already
-does for styles, then as errors rule by rule.
+A rule nothing breaks is an error. A rule with a backlog has a count for each file, and a count may only go down: a new hit is
+refused, and so is a count left higher than what remains. Lowering one is part of the repair that earned it.
 
-**Rust**, in the workspace `Cargo.toml`, with `lints.workspace = true` in each crate:
+| Language | Rules | Backlog | After a repair |
+|---|---|---|---|
+| Rust, nothing breaks it | `[workspace.lints]` in `Cargo.toml`; each crate has `lints.workspace = true` | none | |
+| Rust, with a backlog | the list at the top of `scripts/check-clippy-baseline.mjs`, on production code only | `scripts/clippy-baseline.json` | `npm run clippy:check -- --update-baseline` |
+| TypeScript | `apps/desktop/eslint.config.mjs`: `typescript-eslint` *strict-type-checked*, React's hooks rules, TanStack Query's, cognitive complexity 15 | `apps/desktop/eslint-suppressions.json` | `npm run lint -- --prune-suppressions` |
 
-```toml
-[workspace.lints.clippy]
-unwrap_used = "warn"
-panic = "warn"
-dbg_macro = "warn"
-todo = "warn"
-string_slice = "warn"
-map_err_ignore = "warn"
-let_underscore_must_use = "warn"
-undocumented_unsafe_blocks = "warn"
-allow_attributes_without_reason = "warn"
-too_many_lines = "warn"
-cognitive_complexity = "warn"
-large_futures = "warn"
-```
-
-**TypeScript**: ESLint with `typescript-eslint` *strict-type-checked*, `eslint-plugin-react-hooks` *recommended*,
-`eslint-plugin-jsx-a11y` *recommended*, `@tanstack/eslint-plugin-query` *recommended*, and `sonarjs/cognitive-complexity` at 15.
-Leave out `no-confusing-void-expression` and `restrict-template-expressions`: style only, and most of the noise.
+`eslint-plugin-jsx-a11y` is left out: it has no release for ESLint 10 (29 December 2026), and `npm run a11y:check` covers the rules
+the project decided on. Look again when it has one.
 
 ## Sources
 

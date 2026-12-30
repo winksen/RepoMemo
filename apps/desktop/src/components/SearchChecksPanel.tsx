@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Target, Trash } from "@phosphor-icons/react";
+import { TargetIcon as Target, TrashIcon as Trash } from "@phosphor-icons/react";
 import { workspaceKeys } from "../lib/queryClient";
 import { addSharedSearchCheck, deleteSharedSearchCheck, listSharedSearchChecks, runSharedSearchChecks } from "../lib/sharedApi";
 import { useErrorToast } from "../lib/useErrorToast";

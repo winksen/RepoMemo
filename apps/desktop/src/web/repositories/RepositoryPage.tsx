@@ -1,7 +1,7 @@
 import { SafeMarkdown } from "../../components/SafeMarkdown";
 import { navigate, routePath } from "../router";
-import { useEffect, useRef, useState } from "react";
-import { FolderSimple as FolderCode, GitBranch, GitCommit, ArrowsClockwise as Refresh, Gear as Settings, Stack as Layers } from "@phosphor-icons/react";
+import { useEffect, useRef } from "react";
+import { FolderSimpleIcon as FolderCode, GitBranchIcon as GitBranch, GitCommitIcon as GitCommit, ArrowsClockwiseIcon as Refresh, StackIcon as Layers } from "@phosphor-icons/react";
 import { cancelSharedJob, getSharedRepositoryDetail, syncSharedRepository } from "../../lib/sharedApi";
 import type { RepositoryDetailResponse } from "../../types";
 import { apiMessage, formatBytes, formatTime } from "../format";

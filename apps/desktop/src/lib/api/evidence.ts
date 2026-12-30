@@ -6,7 +6,8 @@ import type {
   ArtifactMentions,
   RepoFileAtCommit,
   ArtifactComment,
-  ArtifactKind, ArtifactLifecycle,
+  ArtifactKind,
+  ArtifactLifecycle,
   ArtifactLifecycleEvent,
   ArtifactSummary,
   ArtifactType,
@@ -17,7 +18,6 @@ import type {
   FileLink,
   Folder,
   SearchResult,
-  CollaborationTask,
   SymbolSearchResult,
   SymbolUsage,
 } from "../../types";

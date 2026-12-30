@@ -1,4 +1,4 @@
-import { DownloadSimple, UploadSimple } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as DownloadSimple, UploadSimpleIcon as UploadSimple } from "@phosphor-icons/react";
 import { useRef, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";

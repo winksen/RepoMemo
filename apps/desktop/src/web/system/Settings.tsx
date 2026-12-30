@@ -5,7 +5,7 @@ import { SearchField } from "../../components/ui/search-field";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { InstanceSettings } from "../../components/InstanceSettings";
 import { IdentitySettings } from "../../components/IdentitySettings";
-import { SlidersHorizontal as Adjustments, WarningCircle as AlertCircle, CheckCircle as CircleCheck, ArrowClockwise as Rotate, HardDrives as Server, Plugs as Unplug } from "@phosphor-icons/react";
+import { SlidersHorizontalIcon as Adjustments, WarningCircleIcon as AlertCircle, CheckCircleIcon as CircleCheck, ArrowClockwiseIcon as Rotate, HardDrivesIcon as Server, PlugsIcon as Unplug } from "@phosphor-icons/react";
 import {
   detachEnvironment,
   getPlatformStatus,
@@ -31,7 +31,7 @@ import { SettingsFile } from "./SettingsFile";
 import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import { SaveBar } from "../../components/ui/save-bar";
-import { Buildings as InstanceIcon, ClockCounterClockwise as BackgroundIcon, Envelope as MailIcon, FileCode as FileIcon, FileText as LoggingIcon, Gauge as LimitsIcon, Key as SignInIcon, ShieldCheck as ProtectionIcon, Users as AccountsIcon } from "@phosphor-icons/react";
+import { BuildingsIcon as InstanceIcon, ClockCounterClockwiseIcon as BackgroundIcon, EnvelopeIcon as MailIcon, FileCodeIcon as FileIcon, FileTextIcon as LoggingIcon, GaugeIcon as LimitsIcon, KeyIcon as SignInIcon, ShieldCheckIcon as ProtectionIcon, UsersIcon as AccountsIcon } from "@phosphor-icons/react";
 import { CairnIcon } from "../../components/CairnIcon";
 
 /** The environment folder this server is attached to, and the way to detach it (system administrators only). */

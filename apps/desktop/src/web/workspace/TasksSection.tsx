@@ -4,7 +4,7 @@ import { ValueMenu } from "../../components/ui/property-list";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { Toolbar } from "../../components/ui/toolbar";
-import { ListChecks as Checklist, FileText, Funnel as Filter, Plus, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
+import { ListChecksIcon as Checklist, FileTextIcon as FileText, PlusIcon as Plus, TrashIcon as Trash } from "@phosphor-icons/react";
 import { createSharedCollaborationTask, createSharedTaskChecklistItem, deleteSharedCollaborationTask, getSharedWorkspaceMetrics, listSharedTaskChecklist, toggleSharedTaskChecklistItem, updateSharedCollaborationTask } from "../../lib/sharedApi";
 import { type CollaborationTask, type CollaborationTaskPriority, type CollaborationTaskStatus, type TaskChecklistItem } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -43,7 +43,7 @@ const TASK_PRIORITY_FILTERS = ["all", "urgent", "high", "medium", "low"] as cons
 const TASK_SORTS = ["priority", "due", "updated", "number"] as const;
 
 export function TasksSection({ page }: { page: WorkspacePage }) {
-  const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, onOpenArtifact } = page;
+  const { accessToken, workspace, workspaceId, session, canWrite, onOpenArtifact } = page;
   const { isBusy: isSubmitting, run } = useAsyncAction();
   const useS = sectionState(page.store, "tasks");
   const confirm = useConfirm();

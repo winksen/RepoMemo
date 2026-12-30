@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FolderSimple as FolderCode, Plus, Gear as Settings } from "@phosphor-icons/react";
+import { FolderSimpleIcon as FolderCode, GearIcon as Settings } from "@phosphor-icons/react";
 import { cancelSharedJob, syncSharedRepository, updateSharedRepository } from "../../lib/sharedApi";
 import type { RepoSource } from "../../types";
 import { apiMessage } from "../format";

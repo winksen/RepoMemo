@@ -1,4 +1,4 @@
-import { Gauge } from "@phosphor-icons/react";
+import { GaugeIcon as Gauge } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";

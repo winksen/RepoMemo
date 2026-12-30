@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowLeft, IdentificationBadge as UserShield } from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft } from "@phosphor-icons/react";
 import { createSetupAdmin, SharedApiError } from "../../lib/sharedApi";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";

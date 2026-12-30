@@ -32,7 +32,7 @@ export function useCairnBrief(accessToken: string, workspaceId: string) {
     if (brief?.state !== "none" || !brief.required || started.current === workspaceId) return;
     started.current = workspaceId;
     void prepare();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- REACT-3: `prepare` is new at every render; a workspace asks once
   }, [brief?.state, brief?.required, workspaceId]);
   return { brief, held: Boolean(brief?.required), loaded: !query.isLoading, prepare, refresh: () => void query.refetch() };
 }

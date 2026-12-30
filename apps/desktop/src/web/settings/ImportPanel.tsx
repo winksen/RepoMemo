@@ -1,4 +1,4 @@
-import { FolderOpen } from "@phosphor-icons/react";
+import { FolderOpenIcon as FolderOpen } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/dropdown";

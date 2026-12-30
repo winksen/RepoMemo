@@ -1,4 +1,4 @@
-import { Scales } from "@phosphor-icons/react";
+import { ScalesIcon as Scales } from "@phosphor-icons/react";
 import { SearchField } from "../../components/ui/search-field";
 import { DataTable } from "../../components/blocks";
 import { useMemo, useState } from "react";

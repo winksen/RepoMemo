@@ -3,7 +3,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { Lock } from "@phosphor-icons/react";
+import { LockIcon as Lock } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { useConfirm } from "./ui/confirm-dialog";

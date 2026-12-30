@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cloud, HardDrives } from "@phosphor-icons/react";
+import { CloudIcon as Cloud, HardDrivesIcon as HardDrives } from "@phosphor-icons/react";
 import { chooseWorkspaceModel, getWorkspaceCairn, saveWorkspaceCairn } from "../../lib/sharedApi";
 import { ConfirmDialog } from "../../components/ui/confirm-dialog";
 import type { PurposeChoice } from "../../types";

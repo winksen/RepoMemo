@@ -1,16 +1,13 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import { openNewOrganization } from "../lib/newWorkspaceBridge";
-import { type Organization } from "../types";
 import { type OrganizationNavigation } from "./constants";
 import { currentLocation, navigate, organizationPath, parseRoute } from "./router";
-import { SharedWebApp } from "../SharedWebApp";
 
 export const OrganizationNavigationContext = createContext<OrganizationNavigation | null>(null);
 
 export function OrganizationNavigationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState(currentLocation);
   const queryIndex = location.indexOf("?");
-  const parameters = new URLSearchParams(queryIndex === -1 ? "" : location.slice(queryIndex + 1));
   const route = parseRoute(queryIndex === -1 ? location : location.slice(0, queryIndex));
   const activeOrganizationId = route.name === "organization" ? route.organizationId : null;
   const isCreatingOrganization = route.name === "new-organization";

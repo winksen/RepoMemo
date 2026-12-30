@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Bell } from "@phosphor-icons/react";
+import { BellIcon as Bell } from "@phosphor-icons/react";
 import { useState } from "react";
 import { listSharedNotifications, markAllSharedNotificationsRead, markSharedNotificationRead } from "../lib/sharedApi";
 import { useAccountStreamOpen } from "../lib/accountStream";
@@ -10,7 +10,6 @@ import { formatRecentTime } from "../web/format";
 import { Button } from "./ui/button";
 import { ICON_SIZE } from "./ui/icon";
 import { IconButton } from "./ui/icon-button";
-import { showToast } from "./ui/toast";
 import { KindIcon, kindLabel, notificationKind } from "../web/notificationKinds";
 import { useOptimisticAction } from "../lib/useOptimisticAction";
 

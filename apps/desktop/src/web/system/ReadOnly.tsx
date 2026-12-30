@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { LockKey } from "@phosphor-icons/react";
+import { LockKeyIcon as LockKey } from "@phosphor-icons/react";
 import { useReadOnlyMode } from "../../components/ReadOnlyNotice";
 import { Button } from "../../components/ui/button";
 import { Field } from "../../components/ui/field";

@@ -20,11 +20,20 @@ resolver = "2"
 # The product version: the server reports it (System › Overview, the console).
 # Set it everywhere at once with `npm run version:set -- <version>`; CI checks
 # that Cargo.toml, Cargo.lock, package.json and tauri.conf.json agree.
-version = "0.14.247"
+version = "0.14.248"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/repomemo/repomemo"
 rust-version = "1.89"
+
+# The rules of docs/CODE_QUALITY.md that nothing breaks (GATE-5); CI turns every warning into an error. Those with a backlog are
+# counted by scripts/check-clippy-baseline.mjs.
+[workspace.lints.clippy]
+allow_attributes_without_reason = "warn"
+dbg_macro = "warn"
+todo = "warn"
+undocumented_unsafe_blocks = "warn"
+unimplemented = "warn"
 
 [workspace.dependencies]
 anyhow = "1"

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Gear, Brain, Buildings, ChartBar, ClockCounterClockwise, Compass, Cpu, ListChecks, Repeat, ShieldCheck } from "@phosphor-icons/react";
+import { GearIcon as Gear, BrainIcon as Brain, BuildingsIcon as Buildings, ChartBarIcon as ChartBar, ClockCounterClockwiseIcon as ClockCounterClockwise, CompassIcon as Compass, CpuIcon as Cpu, ListChecksIcon as ListChecks, RepeatIcon as Repeat, ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { useTabIndicator } from "../tabIndicator";

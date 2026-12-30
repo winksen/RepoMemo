@@ -175,7 +175,7 @@ function SharedWebAppContent() {
       return;
     }
     // New tab or reload: a surviving refresh token can still mint an access token.
-    refreshSharedSession().then((token) => (token ? restore(token) : showSignIn()));
+    void refreshSharedSession().then((token) => (token ? restore(token) : showSignIn()));
   }, []);
 
   async function hydrate(token: string) {
@@ -367,7 +367,7 @@ function SharedWebAppContent() {
   const openWorkspace = (id: string) => navigate(workspaceHomePath(id));
   const openArtifact = (artifactId: string) => navigate(routePath({ name: "artifact", workspaceId: routedWorkspaceId!, artifactId }));
   const notFound = (backTo: string, scope: { workspace?: SharedWorkspace; organization?: Organization } = {}) => (
-    <SharedRouteNotFound apiAvailable={apiAvailable} onBack={() => navigate(backTo)} organization={scope.organization} organizations={organizations} session={session} signOut={signOut} workspace={scope.workspace} workspaces={workspaces} />
+    <SharedRouteNotFound apiAvailable={apiAvailable} onBack={() => navigate(backTo)} organizations={organizations} session={session} signOut={signOut} workspace={scope.workspace} workspaces={workspaces} />
   );
 
   const renderPage = () => {
@@ -395,7 +395,7 @@ function SharedWebAppContent() {
       return <ApiReference accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} session={session} signOut={signOut} workspaces={workspaces} />;
 
     case "dashboard":
-      return <SharedDashboard accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} onOpenWorkspace={(entry) => openWorkspace(entry.workspace.id)} session={session} signOut={signOut} workspaces={workspaces} />;
+      return <SharedDashboard accessToken={accessToken} apiAvailable={apiAvailable} organizations={organizations} session={session} signOut={signOut} workspaces={workspaces} />;
 
     case "artifact":
       if (!workspace) return notFound("/dashboard");
@@ -458,7 +458,6 @@ function SharedWebAppContent() {
           organizations={organizations}
           section={route.section}
           session={session}
-          setError={setError}
           setOrganizations={setOrganizations}
           setWorkspaces={setWorkspaces}
           signOut={signOut}

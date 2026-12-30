@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { type Citation, type SharedSession, type SharedWorkspace } from "../../types";
+import { type SharedSession, type SharedWorkspace } from "../../types";
 import { type WorkspaceSection } from "../constants";
 
 /**

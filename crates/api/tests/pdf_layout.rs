@@ -1,6 +1,6 @@
 //! A PDF is read as a person reads the page, whatever the order its program drew it in (V0.14.25 to V0.14.28).
 
-#[allow(dead_code)]
+#[allow(dead_code, reason = "RUST-7: shared by several tests, each of which uses a part")]
 mod made_files;
 
 use std::path::Path;

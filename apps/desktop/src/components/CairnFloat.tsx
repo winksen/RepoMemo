@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowSquareOut, CaretDown } from "@phosphor-icons/react";
+import { ArrowSquareOutIcon as ArrowSquareOut, CaretDownIcon as CaretDown } from "@phosphor-icons/react";
 import { ASSISTANT_NAME } from "../lib/assistantName";
 import { openCairnFloat, setCairnFloatOpen, useCairnFloat } from "../lib/cairnFloat";
 import type { Organization, SharedWorkspace } from "../types";

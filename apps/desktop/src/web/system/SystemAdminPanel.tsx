@@ -1,6 +1,6 @@
 import { useTabIndicator } from "../tabIndicator";
 import type { ReactNode } from "react";
-import { Gear, ChartBar, ClipboardText as ClipboardList, FileText, HardDrives as Server, Terminal, Wrench as Tool, Users } from "@phosphor-icons/react";
+import { GearIcon as Gear, ChartBarIcon as ChartBar, ClipboardTextIcon as ClipboardList, FileTextIcon as FileText, HardDrivesIcon as Server, TerminalIcon as Terminal, WrenchIcon as Tool, UsersIcon as Users } from "@phosphor-icons/react";
 import { SystemConsole } from "../../components/SystemConsole";
 import type { SharedSession, SharedWorkspace } from "../../types";
 import { Button } from "../../components/ui/button";

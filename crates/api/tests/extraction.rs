@@ -2,7 +2,7 @@
 //! heading or a note changes that text and fails here. After a change that is meant, run it once with
 //! `REPOMEMO_EXTRACTION=write` and read the difference before committing it.
 
-#[allow(dead_code)]
+#[allow(dead_code, reason = "RUST-7: shared by several tests, each of which uses a part")]
 mod made_files;
 
 use made_files::{pdf, stored_zip};

@@ -3,9 +3,9 @@ import { PanelHeading } from "../components/ui/panel-heading";
 import { PropertyList } from "../components/ui/property-list";
 import { DetailLayout } from "../components/ui/detail-layout";
 import { SafeMarkdown } from "../components/SafeMarkdown";
-import { ArrowLeft, FileText, MarkdownLogo as Markdown, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft, FileTextIcon as FileText, PencilSimpleIcon as Pencil, TrashIcon as Trash } from "@phosphor-icons/react";
 import { deleteSharedMemoryCard, exportSharedMemoryCard, getSharedMemoryCard, SharedApiError, updateSharedMemoryCard } from "../lib/sharedApi";
-import { type ArtifactSummary, type MemoryCardDetail, type Organization, type SharedSession, type SharedWorkspace } from "../types";
+import { type MemoryCardDetail, type Organization, type SharedSession, type SharedWorkspace } from "../types";
 import { Button } from "../components/ui/button";
 import { PageHeader } from "../components/ui/page-header";
 import { Combobox } from "../components/ui/combobox";
@@ -360,7 +360,6 @@ export function SharedRecordLayout({
 export function SharedRouteNotFound({
   apiAvailable,
   onBack,
-  organization,
   organizations,
   session,
   signOut,
@@ -369,7 +368,6 @@ export function SharedRouteNotFound({
 }: {
   apiAvailable: boolean | null;
   onBack: () => void;
-  organization?: Organization;
   organizations: Organization[];
   session: SharedSession;
   signOut: () => void;

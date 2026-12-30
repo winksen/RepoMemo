@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Plugs as ApiIcon, Plus, Trash } from "@phosphor-icons/react";
+import { PlugsIcon as ApiIcon, TrashIcon as Trash } from "@phosphor-icons/react";
 import { SharedApiError, createPersonalToken, limitPersonalTokenWorkspaces, listPersonalTokens, listSharedWorkspaces, revokePersonalToken } from "../lib/sharedApi";
 import type { PersonalAccessToken, SharedWorkspace } from "../types";
 import { Switch } from "./ui/switch";

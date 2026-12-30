@@ -1,6 +1,6 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { useState } from "react";
-import { Warning } from "@phosphor-icons/react";
+import { WarningIcon as Warning } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { navigate, routePath } from "../router";

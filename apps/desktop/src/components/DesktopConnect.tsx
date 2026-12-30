@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Key, LockKey as Shield } from "@phosphor-icons/react";
+import { ArrowRightIcon as ArrowRight, KeyIcon as Key, LockKeyIcon as Shield } from "@phosphor-icons/react";
 import { getSharedHealth } from "../lib/sharedApi";
 import { pointAtServer } from "../lib/desktopConnection";
 import { checkServerVersion, versionAdvice } from "../lib/versionCheck";

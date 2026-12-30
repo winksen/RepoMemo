@@ -1,5 +1,5 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { House } from "@phosphor-icons/react";
+import { HouseIcon as House } from "@phosphor-icons/react";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { cn } from "../../lib/utils";
 import { ICON_SIZE } from "./icon";

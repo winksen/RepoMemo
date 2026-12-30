@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SignOut as Logout } from "@phosphor-icons/react";
+import { SignOutIcon as Logout } from "@phosphor-icons/react";
 import { getSystemSettings } from "../../lib/sharedApi";
 import type { SharedSession, SystemSetting } from "../../types";
 import { Button } from "../../components/ui/button";

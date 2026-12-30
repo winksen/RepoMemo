@@ -1,4 +1,4 @@
-import { Check } from "@phosphor-icons/react";
+import { CheckIcon as Check } from "@phosphor-icons/react";
 import { ORGANIZATION_ICONS } from "../web/organizationIcons";
 import { WORKSPACE_ICONS } from "../web/workspaceIcons";
 import { WORKSPACE_COLORS } from "../web/workspaceColors";

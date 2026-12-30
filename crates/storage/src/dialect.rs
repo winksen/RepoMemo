@@ -1,5 +1,3 @@
-#![allow(dead_code)] // Each helper is used by the first module that needs it; until then only its tests call it.
-
 //! What differs between SQLite and PostgreSQL in the text of a query (ADR 0011).
 //!
 //! Queries are written once, in SQLite's numbered form (`?1`), and `sql` turns them into PostgreSQL's (`$1`) when the backend asks
@@ -214,23 +212,6 @@ pub(crate) fn tiebreak(backend: Backend, id_column: &str) -> String {
     }
 }
 
-/// The start of "insert, or do nothing when the row is there": `INSERT OR IGNORE INTO` on SQLite, `INSERT INTO` on PostgreSQL. Pair
-/// it with `on_conflict_ignore` at the end of the statement.
-pub(crate) fn insert_ignore(backend: Backend) -> &'static str {
-    match backend {
-        Backend::Sqlite => "INSERT OR IGNORE INTO",
-        Backend::Postgres => "INSERT INTO",
-    }
-}
-
-/// The end of an `insert_ignore` statement: nothing on SQLite, `ON CONFLICT DO NOTHING` on PostgreSQL.
-pub(crate) fn on_conflict_ignore(backend: Backend) -> &'static str {
-    match backend {
-        Backend::Sqlite => "",
-        Backend::Postgres => " ON CONFLICT DO NOTHING",
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -321,11 +302,8 @@ mod tests {
     }
 
     #[test]
-    fn case_insensitive_and_ignoring_inserts() {
+    fn case_insensitive_comparison() {
         assert_eq!(ci(Backend::Sqlite, "name"), "name COLLATE NOCASE");
         assert_eq!(ci(Backend::Postgres, "name"), "lower(name)");
-        assert_eq!(insert_ignore(Backend::Sqlite), "INSERT OR IGNORE INTO");
-        assert_eq!(insert_ignore(Backend::Postgres), "INSERT INTO");
-        assert_eq!(on_conflict_ignore(Backend::Postgres), " ON CONFLICT DO NOTHING");
     }
 }

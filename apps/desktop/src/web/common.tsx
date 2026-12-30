@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import { BrandLoader } from "../components/BrandLoader";
 import { Tooltip } from "../components/ui/tooltip";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Code, FileXls as ExcelFile, FileText, FilePdf as PdfFile, FileDoc as WordFile, GitBranch as RepositoryIcon, Envelope as MailIcon, MarkdownLogo as Markdown, Note, Notebook as OneNoteIcon, Image as Photo, PresentationChart as Presentation, MagnifyingGlass as Search } from "@phosphor-icons/react";
+import { CodeIcon as Code, FileXlsIcon as ExcelFile, FileTextIcon as FileText, FilePdfIcon as PdfFile, FileDocIcon as WordFile, GitBranchIcon as RepositoryIcon, EnvelopeIcon as MailIcon, MarkdownLogoIcon as Markdown, NoteIcon as Note, NotebookIcon as OneNoteIcon, ImageIcon as Photo, PresentationChartIcon as Presentation } from "@phosphor-icons/react";
 import { type ArtifactType, type Citation, type RepoFileAtCommit, type WorkspaceMetricBreakdown } from "../types";
 import { Button } from "../components/ui/button";
 import { Dialog, DialogCancel } from "../components/ui/dialog";

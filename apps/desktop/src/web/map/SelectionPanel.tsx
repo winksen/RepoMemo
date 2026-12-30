@@ -1,4 +1,4 @@
-import { Book, ArrowSquareOut as ExternalLink } from "@phosphor-icons/react";
+import { BookIcon as Book, ArrowSquareOutIcon as ExternalLink } from "@phosphor-icons/react";
 import type { KnowledgeEdge, KnowledgeNode } from "../../types";
 import { Button } from "../../components/ui/button";
 import { ICON_SIZE } from "../../components/ui/icon";

@@ -2,7 +2,7 @@ import { accountKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { Brain, Pencil, Plus, Trash } from "@phosphor-icons/react";
+import { BrainIcon as Brain, PencilIcon as Pencil, TrashIcon as Trash } from "@phosphor-icons/react";
 import type { PersonalMemory } from "../generated/domain";
 import { addPersonalMemory, deleteAllPersonalMemory, deletePersonalMemory, exportPersonalMemory, getPersonalMemory, setPersonalMemoryEnabled, updatePersonalMemory } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";

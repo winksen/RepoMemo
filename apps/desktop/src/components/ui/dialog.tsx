@@ -1,7 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useId, useRef, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { currentOpener, restoreFocus, type FocusAnchor } from "../../lib/focusReturn";
-import { X } from "@phosphor-icons/react";
+import { XIcon as X } from "@phosphor-icons/react";
 import { Button } from "./button";
 import { ICON_SIZE } from "./icon";
 import { IconButton } from "./icon-button";

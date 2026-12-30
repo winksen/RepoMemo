@@ -3,7 +3,7 @@ import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnTool } from "../../types";
 import { Checkbox } from "../../components/ui/checkbox";
 import { PanelHeading } from "../../components/ui/panel-heading";
-import { Wrench } from "@phosphor-icons/react";
+import { WrenchIcon as Wrench } from "@phosphor-icons/react";
 import { useSystemData } from "../system/shared";
 
 /**

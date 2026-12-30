@@ -1,4 +1,4 @@
-import { Bank, Buildings, BuildingApartment, BuildingOffice, Factory, FirstAidKit, Flask, GraduationCap, House, HouseLine, Storefront, UsersThree, Warehouse, type Icon as IconComponent, type IconWeight } from "@phosphor-icons/react";
+import { BankIcon as Bank, BuildingsIcon as Buildings, BuildingApartmentIcon as BuildingApartment, BuildingOfficeIcon as BuildingOffice, FactoryIcon as Factory, FirstAidKitIcon as FirstAidKit, FlaskIcon as Flask, GraduationCapIcon as GraduationCap, HouseIcon as House, HouseLineIcon as HouseLine, StorefrontIcon as Storefront, UsersThreeIcon as UsersThree, WarehouseIcon as Warehouse, type Icon as IconComponent, type IconWeight } from "@phosphor-icons/react";
 import type { Organization } from "../types";
 
 /** The icons an organization can take, by the key the server stores: places a team works from. */

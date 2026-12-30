@@ -67,7 +67,10 @@ pub(in crate::agent) fn task_number(key: &str) -> Option<i64> {
 
 impl RepoMemoCore {
     /// The workspace's tasks that match a few filters, open ones unless a status is named.
-    #[allow(clippy::too_many_arguments)] // the filters of the tool, as the model gives them
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the filters of the tool, as the model gives them"
+    )]
     pub(in crate::agent) async fn tool_list_tasks(
         &self,
         ledger: &EvidenceLedger,

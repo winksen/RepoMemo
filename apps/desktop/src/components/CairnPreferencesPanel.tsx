@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { SlidersHorizontal, Trash } from "@phosphor-icons/react";
+import { SlidersHorizontalIcon as SlidersHorizontal, TrashIcon as Trash } from "@phosphor-icons/react";
 import type { CairnPreferences, OfferedModel, SharedWorkspace } from "../types";
 import { getCairnPreferences, getSharedAgentCapabilities, saveCairnPreferences } from "../lib/sharedApi";
 import { ASSISTANT_NAME } from "../lib/assistantName";

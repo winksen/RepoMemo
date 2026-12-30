@@ -1,4 +1,4 @@
-import { FolderSimple as FolderCode, GitBranch, GitCommit, ArrowsClockwise as Refresh } from "@phosphor-icons/react";
+import { FolderSimpleIcon as FolderCode, GitBranchIcon as GitBranch, GitCommitIcon as GitCommit, ArrowsClockwiseIcon as Refresh } from "@phosphor-icons/react";
 import type { RepoSource } from "../../types";
 import { formatTime } from "../format";
 import { Badge } from "../../components/ui/badge";

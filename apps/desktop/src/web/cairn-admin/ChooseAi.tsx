@@ -1,6 +1,6 @@
 // CAIRN setup on a server without a model (V0.13.83): what AI to use, a cloud provider with a key connected in one go.
 import { useState } from "react";
-import { Cloud, HardDrives, Prohibit } from "@phosphor-icons/react";
+import { CloudIcon as Cloud, HardDrivesIcon as HardDrives, ProhibitIcon as Prohibit } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";
 import { Combobox } from "../../components/ui/combobox";

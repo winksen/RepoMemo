@@ -109,6 +109,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
         if: success() || failure()
+      - name: ESLint, whose backlog may only shrink
+        if: success() || failure()
+        run: npm run lint
+      - run: npm run clippy:test
+        if: success() || failure()
       - name: Generated types match the Rust domain crate
         if: success() || failure()
         run: npm run types:check
@@ -1380,6 +1385,9 @@ jobs:
       - name: clippy
         if: success() || failure()
         run: cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings
+      - name: Clippy rules with a backlog, which may only shrink
+        if: success() || failure()
+        run: node scripts/check-clippy-baseline.mjs
 
   third-party-notices:
     name: Every shipped component has an allowed licence

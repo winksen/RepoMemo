@@ -85,7 +85,10 @@ pub(crate) struct FileMeanings {
     /// Changes whenever what the file's centroid is made of does.
     pub stamps: HashMap<String, String>,
     /// Files read from the database this time (the rest came from memory).
-    #[cfg_attr(not(test), allow(dead_code))]
+    #[cfg_attr(
+        not(test),
+        allow(dead_code, reason = "RUST-7: how the tests see what the memory saved")
+    )]
     pub refreshed: usize,
 }
 

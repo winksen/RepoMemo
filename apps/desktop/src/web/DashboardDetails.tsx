@@ -1,4 +1,4 @@
-import { Code, Files, Info, ListChecks, MagnifyingGlass, SealCheck, type Icon } from "@phosphor-icons/react";
+import { CodeIcon as Code, FilesIcon as Files, InfoIcon as Info, ListChecksIcon as ListChecks, MagnifyingGlassIcon as MagnifyingGlass, SealCheckIcon as SealCheck, type Icon } from "@phosphor-icons/react";
 import type { DashboardBreakdown, DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { ArtifactType } from "../types";
 import * as PopoverPrimitive from "@radix-ui/react-popover";

@@ -1,4 +1,4 @@
-import { TreeStructure } from "@phosphor-icons/react";
+import { TreeStructureIcon as TreeStructure } from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Combobox } from "../components/ui/combobox";

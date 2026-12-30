@@ -2,7 +2,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { CircleNotch as Loader, Trash } from "@phosphor-icons/react";
+import { CircleNotchIcon as Loader, TrashIcon as Trash } from "@phosphor-icons/react";
 import { listSharedTrash, purgeSharedTrashItem, restoreSharedTrashItem } from "../lib/sharedApi";
 import type { TrashItem } from "../types";
 import { Button } from "./ui/button";

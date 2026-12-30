@@ -11,7 +11,6 @@ import { Dialog, DialogCancel } from "./ui/dialog";
 import { Dropdown } from "./ui/dropdown";
 import { Field } from "./ui/field";
 import { Input } from "./ui/input";
-import { Switch } from "./ui/switch";
 import { showToast } from "./ui/toast";
 
 /** Organizations where this person may create workspaces. */

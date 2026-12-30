@@ -1,7 +1,7 @@
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { Tooltip } from "../../components/ui/tooltip";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Graph, List, Stack, Minus, Plus, Crosshair as Recenter } from "@phosphor-icons/react";
+import { GraphIcon as Graph, ListIcon as List, StackIcon as Stack, MinusIcon as Minus, PlusIcon as Plus, CrosshairIcon as Recenter } from "@phosphor-icons/react";
 import type { KnowledgeEdge, KnowledgeMap, KnowledgeNode } from "../../types";
 import { Button } from "../../components/ui/button";
 import { Combobox } from "../../components/ui/combobox";

@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 import type { Dispatch, SetStateAction, ReactNode } from "react";
-import { ArrowsClockwise as Refresh } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon as Refresh } from "@phosphor-icons/react";
 import type { CountByLabel } from "../../types";
 import { Table } from "../../components/ui/table";
 import { IconButton } from "../../components/ui/icon-button";

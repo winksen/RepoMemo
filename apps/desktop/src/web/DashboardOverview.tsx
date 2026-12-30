@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { DotsThree } from "@phosphor-icons/react";
+import { DotsThreeIcon as DotsThree } from "@phosphor-icons/react";
 import type { DashboardWorkspaceFigures } from "../lib/sharedApi";
 import type { SharedWorkspace } from "../types";
 import { Dropdown } from "../components/ui/dropdown";
 import { Skeleton, SkeletonChart, SkeletonDonut } from "../components/ui/skeleton";
-import { ICON_SIZE } from "../components/ui/icon";
 import { BODY_HEIGHT, DonutCard, FOCUS, GAP_ANGLE, OTHER_ROW, PeriodMenu, percentText, RADIUS, slicePath, STROKE, TrendCard, type DonutMetric, type DonutPart, type DonutRow, type TrendMetric } from "../components/blocks";
 import { formatNumber } from "../lib/locale";
 import { formatBytes } from "./format";

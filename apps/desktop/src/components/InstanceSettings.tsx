@@ -1,5 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useState } from "react";
-import { IdentificationCard } from "@phosphor-icons/react";
+import { IdentificationCardIcon as IdentificationCard } from "@phosphor-icons/react";
 import { type Instance, fetchInstance, saveInstance } from "../lib/sharedApi";
 import { useUnsavedChanges } from "../lib/unsavedChanges";
 import { apiMessage } from "../web/format";

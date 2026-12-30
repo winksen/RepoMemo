@@ -1,7 +1,7 @@
 import { organizationPath } from "../web/router";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, EnvelopeSimple as MailForward } from "@phosphor-icons/react";
+import { ArrowRightIcon as ArrowRight, EnvelopeSimpleIcon as MailForward } from "@phosphor-icons/react";
 import { acceptSharedInvitation, fetchSignInProvider, loginSharedUser, previewSharedInvitation, registerSharedUser, startProviderFlow } from "../lib/sharedApi";
 import type { AcceptedInvitation, InvitationPreview, SharedSession } from "../types";
 import { ProviderSignIn } from "./ProviderSignIn";

@@ -1,4 +1,4 @@
-import { Check as IconCheck, Copy as IconCopy } from "@phosphor-icons/react";
+import { CheckIcon as IconCheck, CopyIcon as IconCopy } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "./button";
 import { ICON_SIZE } from "./icon";

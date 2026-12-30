@@ -647,7 +647,10 @@ pub(crate) struct WebhookCreated {
     url: Option<String>,
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "CPLX-4: the two kinds of webhook differ in these texts only"
+)]
 async fn create_webhook(
     state: &AppState,
     subject: &AuthenticatedSubject,

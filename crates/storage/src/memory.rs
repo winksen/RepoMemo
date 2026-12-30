@@ -49,7 +49,10 @@ impl StorageEngine {
     }
 
     /// Like `create_memory_card`, crediting revision 1 to `author` when it is written.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the columns of the row and who writes it"
+    )]
     pub async fn create_memory_card_by(
         &self,
         workspace_id: &str,
@@ -110,7 +113,10 @@ impl StorageEngine {
 
     /// Like `update_memory_card`, but refuses with a conflict when `expected_revision` is given and the card's newest
     /// revision is another one. The check and the write share one transaction.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the columns of the row and who writes it"
+    )]
     pub async fn update_memory_card_expecting(
         &self,
         card_id: &str,
@@ -135,7 +141,10 @@ impl StorageEngine {
     }
 
     /// Like `update_memory_card_expecting`, crediting the new revision to `author` in the same transaction.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: the columns of the row and who writes it"
+    )]
     pub async fn update_memory_card_by(
         &self,
         card_id: &str,

@@ -2,7 +2,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { Question } from "@phosphor-icons/react";
+import { QuestionIcon as Question } from "@phosphor-icons/react";
 import { listSharedArtifactsPage, listSharedMemoryCards, listSharedSearchFeedback, resolveSharedSearchFeedback } from "../lib/sharedApi";
 import type { SearchFeedback } from "../types";
 import { Button } from "./ui/button";

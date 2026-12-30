@@ -26,7 +26,6 @@ export function parseRuntimeConfig(value: unknown): RuntimeConfig {
   if (typeof input.productName === "string") {
     // A name for a tab: one line, no control characters, not empty.
     const name = input.productName.replace(/\s+/g, " ").trim();
-    // eslint-disable-next-line no-control-regex
     if (name.length > 0 && name.length <= MAX_NAME_CHARS && !/[\u0000-\u001f\u007f]/.test(name)) config.productName = name;
   }
   return config;

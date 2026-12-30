@@ -6,7 +6,7 @@ import { SearchChecksPanel } from "../../components/SearchChecksPanel";
 import { SearchHealthPanel } from "../../components/SearchHealthPanel";
 import { SearchPinsPanel } from "../../components/SearchPinsPanel";
 import { SearchFeedbackPanel } from "../../components/SearchFeedbackPanel";
-import { Book, Brain, Code, MagnifyingGlass as Search, Trash } from "@phosphor-icons/react";
+import { BookIcon as Book, BrainIcon as Brain, CodeIcon as Code, MagnifyingGlassIcon as Search, TrashIcon as Trash } from "@phosphor-icons/react";
 import { addSharedSearchPin, listSharedSearchPins, getSharedSearchReading, openSharedSearchPin, createSharedSavedSearch, deleteSharedSavedSearch, searchSharedMemoryCards, searchSharedSymbols, getSharedSymbolUsages, getSharedSearchObstacles, getSharedSearchCounts, getSharedSearchHistory, listSharedSearchAlerts, setSharedSearchAlert, clearSharedSearchHistory, getSharedSearchSuggestion, searchSharedWorkspace, setSharedSavedSearchSharing } from "../../lib/sharedApi";
 import { type ArtifactType, type MemoryCardSummary, type SymbolSearchResult, type SymbolUsage, type SavedSearch, type SearchPin, type SearchCounts, type SearchHistory, type SearchReading, type SearchResult } from "../../types";
 import { Badge } from "../../components/ui/badge";
@@ -54,7 +54,6 @@ const TYPING = { results: 5, pause: 400, letters: 3 };
 
 export function RetrievalSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, onOpenArtifact, onOpenMemoryCard } = page;
-  const { section } = page;
   const useS = sectionState(page.store, "retrieval");
   const urlFilters = new URLSearchParams(window.location.search);
   const initialUrlSearch = useRef(urlFilters.has("q"));

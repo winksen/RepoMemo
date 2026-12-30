@@ -1,4 +1,4 @@
-import { UploadSimple as IconUpload } from "@phosphor-icons/react";
+import { UploadSimpleIcon as IconUpload } from "@phosphor-icons/react";
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { ICON_SIZE } from "./icon";

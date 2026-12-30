@@ -42,3 +42,6 @@ uuid.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-service = "0.8"
+
+[lints]
+workspace = true

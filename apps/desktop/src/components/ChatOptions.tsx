@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { ChatCircleText, Cpu, FileText, Info, PencilSimple, Trash } from "@phosphor-icons/react";
+import { ChatCircleTextIcon as ChatCircleText, CpuIcon as Cpu, FileTextIcon as FileText, InfoIcon as Info, PencilSimpleIcon as PencilSimple, TrashIcon as Trash } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import type { AgentCapabilities, AgentCapability, AgentConversation, AgentReply } from "../types";
 import { formatRecentTime } from "../web/format";

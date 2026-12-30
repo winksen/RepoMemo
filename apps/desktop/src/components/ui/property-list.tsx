@@ -1,5 +1,5 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretDown as IconCaret, Check as IconCheck } from "@phosphor-icons/react";
+import { CaretDownIcon as IconCaret, CheckIcon as IconCheck } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { ICON_SIZE } from "./icon";
 

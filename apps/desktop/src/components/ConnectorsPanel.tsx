@@ -1,5 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { GithubLogo as GitHub, CheckCircle as CircleCheck, Key, Plus, ArrowsClockwise as Refresh, Trash, WebhooksLogo as Webhook } from "@phosphor-icons/react";
+import { GithubLogoIcon as GitHub, CheckCircleIcon as CircleCheck, KeyIcon as Key, PlusIcon as Plus, ArrowsClockwiseIcon as Refresh, TrashIcon as Trash, WebhooksLogoIcon as Webhook } from "@phosphor-icons/react";
 import {
   checkSharedConnector,
   connectSharedConnector,
@@ -101,7 +101,7 @@ export function ConnectorSettings({
     // Only when a sync finishes, not when a list that was cached is shown.
     if (wasSyncing.current && !syncing) onChanged();
     wasSyncing.current = syncing;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- REACT-3: `onChanged` is new at every render; only the end of a sync matters
   }, [syncing]);
 
   const formKey = JSON.stringify([link.trim(), provider, token]);

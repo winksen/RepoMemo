@@ -1,4 +1,4 @@
-import { Warning as Alert, FileText as File } from "@phosphor-icons/react";
+import { WarningIcon as Alert, FileTextIcon as File } from "@phosphor-icons/react";
 import { AuthFrame } from "./AuthFrame";
 import { ICON_SIZE } from "./ui/icon";
 

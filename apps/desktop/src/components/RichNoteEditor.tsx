@@ -5,7 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { Placeholder } from "@tiptap/extensions";
-import { TextB as Bold, BracketsCurly as CodeBlock, Code, TextH as Heading, TextItalic as Italic, Link as LinkIcon, List, ListChecks as Checklist, ListNumbers, Quotes as Quote } from "@phosphor-icons/react";
+import { TextBIcon as Bold, BracketsCurlyIcon as CodeBlock, CodeIcon as Code, TextHIcon as Heading, TextItalicIcon as Italic, LinkIcon, ListIcon as List, ListChecksIcon as Checklist, ListNumbersIcon as ListNumbers, QuotesIcon as Quote } from "@phosphor-icons/react";
 import { ICON_SIZE } from "./ui/icon";
 import { isSubmitShortcut } from "../lib/submitShortcut";
 import { useToolbarKeys } from "../lib/useToolbarKeys";

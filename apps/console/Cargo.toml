@@ -24,3 +24,6 @@ tokio.workspace = true
 [target.'cfg(windows)'.dependencies]
 # Turns on colour (virtual terminal) processing in older Windows consoles.
 nu-ansi-term = "0.50"
+
+[lints]
+workspace = true

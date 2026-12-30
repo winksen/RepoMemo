@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Translate } from "@phosphor-icons/react";
+import { TranslateIcon as Translate } from "@phosphor-icons/react";
 import { getSearchLanguage, saveSearchLanguage, type SearchLanguage } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { languageName } from "./ScanLanguagesSettings";

@@ -1,4 +1,4 @@
-import { Briefcase } from "@phosphor-icons/react";
+import { BriefcaseIcon as Briefcase } from "@phosphor-icons/react";
 import { Badge } from "../../components/ui/badge";
 import { DataTable } from "../../components/blocks";
 import { useState } from "react";

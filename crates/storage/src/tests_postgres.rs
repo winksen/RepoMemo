@@ -92,7 +92,7 @@ pub(crate) async fn sqlite_engine() -> (StorageEngine, std::path::PathBuf) {
 macro_rules! on_both {
     ($(#[$meta:meta])* async fn $name:ident($storage:ident) $body:block) => {
         mod $name {
-            #[allow(unused_imports)]
+            #[allow(unused_imports, reason = "RUST-7: a macro; some of the tests it makes need nothing from the parent")]
             use super::*;
 
             async fn run($storage: &$crate::StorageEngine) $body

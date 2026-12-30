@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight } from "@phosphor-icons/react";
+import { ArrowLeftIcon as ArrowLeft, ArrowRightIcon as ArrowRight } from "@phosphor-icons/react";
 import { saveSystemSettings } from "../../lib/sharedApi";
 import type { SystemSetting } from "../../types";
 import { Button } from "../../components/ui/button";

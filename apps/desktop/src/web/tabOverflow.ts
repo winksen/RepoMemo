@@ -76,7 +76,7 @@ export function useOverflowTabs(ref: RefObject<HTMLElement>, keys: string[], act
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(decide);
     observer?.observe(parent);
     return () => observer?.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- REACT-3: `compute` is new at every render; `signature` says when the tabs changed
   }, [activeKey, alwaysMore, signature]);
 
   return visible;

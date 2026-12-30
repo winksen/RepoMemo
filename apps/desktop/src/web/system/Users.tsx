@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Toolbar } from "../../components/ui/toolbar";
-import { Buildings as Building, Crown, Eye, Key, LockOpen, SignOut as Logout, HardDrives as ServerCog, Robot as ProgramIcon, ShieldCheck, ShieldSlash as ShieldOff, User as UserIcon, UserCheck, UserGear as UserCog, UserMinus as UserOff, Users } from "@phosphor-icons/react";
+import { BuildingsIcon as Building, CrownIcon as Crown, EyeIcon as Eye, KeyIcon as Key, LockOpenIcon as LockOpen, SignOutIcon as Logout, HardDrivesIcon as ServerCog, RobotIcon as ProgramIcon, ShieldCheckIcon as ShieldCheck, ShieldSlashIcon as ShieldOff, UserIcon, UserCheckIcon as UserCheck, UserGearIcon as UserCog, UserMinusIcon as UserOff } from "@phosphor-icons/react";
 import { UserAvatar } from "../../components/UserAvatar";
 import {
   anonymizeSystemUser,
@@ -16,7 +16,6 @@ import {
   unlockSystemUser,
 } from "../../lib/sharedApi";
 import type { SharedSession, SystemUser, SystemUserOrganization, SystemUserWorkspace } from "../../types";
-import { ActionMenu } from "../../components/ui/action-menu";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { DataTable } from "../../components/blocks";

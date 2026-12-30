@@ -996,7 +996,10 @@ impl RepoMemoCore {
         Ok((overview, artifact_id))
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "CPLX-4: one file of a commit, with what git knows about it"
+    )]
     async fn store_repo_blob(
         &self,
         root: &str,

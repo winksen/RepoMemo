@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { FileText } from "@phosphor-icons/react";
+import { FileTextIcon as FileText } from "@phosphor-icons/react";
 import { readSharedPassages } from "../../lib/sharedApi";
 import type { ReadPassage, SearchResult } from "../../types";
 import { Button } from "../../components/ui/button";

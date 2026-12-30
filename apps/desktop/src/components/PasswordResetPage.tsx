@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Key } from "@phosphor-icons/react";
 import { SharedApiError, completeSharedPasswordReset, previewSharedPasswordReset } from "../lib/sharedApi";
 import type { PasswordResetPreview } from "../types";
 import { ThemeToggle } from "./SharedLayout";
@@ -9,7 +8,6 @@ import { Field } from "./ui/field";
 import { Input } from "./ui/input";
 import { SkeletonForm } from "./ui/skeleton";
 import { showToast } from "./ui/toast";
-import { ICON_SIZE } from "./ui/icon";
 import { apiMessage } from "../web/format";
 
 /**

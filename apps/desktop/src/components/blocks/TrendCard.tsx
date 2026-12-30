@@ -1,5 +1,5 @@
 import { useState, type PointerEvent } from "react";
-import { ArrowDown, ArrowUp } from "@phosphor-icons/react";
+import { ArrowDownIcon as ArrowDown, ArrowUpIcon as ArrowUp } from "@phosphor-icons/react";
 import { EmptyState } from "../ui/empty-state";
 import { ICON_SIZE } from "../ui/icon";
 import { formatDayMonth, formatNumber } from "../../lib/locale";
@@ -12,9 +12,6 @@ export const BODY_HEIGHT = 380;
 const WIDTH = 640;
 const HEIGHT = 290;
 const MARGIN = { left: 40, right: 6, top: 12, bottom: 26 };
-
-const mockCurrent = (period: number) => Array.from({ length: period }, (_, index) => 5 + 3 * Math.sin(index / 3.2) + 1.5 * Math.sin(index / 1.4));
-const mockPrevious = (period: number) => Array.from({ length: period }, (_, index) => 4 + 2.5 * Math.sin(index / 2.6 + 1) + Math.sin(index / 1.1));
 
 /** What the trend adds up for each day. Another way to look is one more entry here. */
 export interface TrendMetric {

@@ -1,5 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { ChatCircleText, MagnifyingGlass, Users } from "@phosphor-icons/react";
+import { ChatCircleTextIcon as ChatCircleText, MagnifyingGlassIcon as MagnifyingGlass, UsersIcon as Users } from "@phosphor-icons/react";
 import { DesktopServerNote } from "../components/DesktopServerNote";
 import { type Instance, SharedApiError, fetchInstance, fetchSignInProvider, loginSharedUser, requestPasswordResetMail, signUpSharedUser, startProviderFlow } from "../lib/sharedApi";
 import { Button } from "../components/ui/button";

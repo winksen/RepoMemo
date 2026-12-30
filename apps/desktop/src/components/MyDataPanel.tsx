@@ -1,4 +1,4 @@
-import { DownloadSimple as Download } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as Download } from "@phosphor-icons/react";
 import { useState } from "react";
 import { saveBlob } from "../lib/saveBlob";
 import { downloadMyData } from "../lib/sharedApi";

@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Palette as PaletteIcon } from "@phosphor-icons/react";
+import { PaletteIcon } from "@phosphor-icons/react";
 import { saveSharedWorkspaceColor, saveSharedWorkspaceIcon } from "../lib/sharedApi";
 import { workspaceIconKey } from "../web/workspaceIcons";
 import { workspaceColorKey } from "../web/workspaceColors";

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretDoubleRight, CaretRight, Check, ClockCounterClockwise, Desktop, Gear, Info, Keyboard, Moon, SignOut, Sun, UserCircle } from "@phosphor-icons/react";
+import { CaretDoubleRightIcon as CaretDoubleRight, CaretRightIcon as CaretRight, CheckIcon as Check, ClockCounterClockwiseIcon as ClockCounterClockwise, DesktopIcon as Desktop, GearIcon as Gear, InfoIcon as Info, KeyboardIcon as Keyboard, MoonIcon as Moon, SignOutIcon as SignOut, SunIcon as Sun, UserCircleIcon as UserCircle } from "@phosphor-icons/react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { openShortcutSheet } from "../lib/shortcuts";
 import { lastSignIn } from "../lib/signedIn";

@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { Funnel as IconFilter, X as IconX } from "@phosphor-icons/react";
+import { FunnelIcon as IconFilter, XIcon as IconX } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "./button";
 import { ICON_SIZE } from "./icon";

@@ -3,7 +3,7 @@ import { Badge } from "./ui/badge";
 import { ActionMenu } from "./ui/action-menu";
 import { useEffect, useState } from "react";
 import { FilterTiles } from "./blocks";
-import { CircleDashed as Unconnected, Code, Copy, FileX as FileAlert, LinkBreak as LinkOff, ArrowsClockwise as Refresh, Stethoscope, StackSimple as Versions } from "@phosphor-icons/react";
+import { CircleDashedIcon as Unconnected, CodeIcon as Code, CopyIcon as Copy, FileXIcon as FileAlert, LinkBreakIcon as LinkOff, ArrowsClockwiseIcon as Refresh, StethoscopeIcon as Stethoscope, StackSimpleIcon as Versions } from "@phosphor-icons/react";
 import { applySharedHealthAction, getSharedWorkspaceHealth, SharedApiError } from "../lib/sharedApi";
 import type { HealthAction, HealthDetector, HealthEvidence, HealthFinding, WorkspaceHealth } from "../types";
 import { Button } from "./ui/button";

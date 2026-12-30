@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { WarningCircle as IconAlertCircle, Warning as IconAlertTriangle, CheckCircle as IconCircleCheck, Info as IconInfoCircle, X as IconX } from "@phosphor-icons/react";
+import { WarningCircleIcon as IconAlertCircle, WarningIcon as IconAlertTriangle, CheckCircleIcon as IconCircleCheck, InfoIcon as IconInfoCircle, XIcon as IconX } from "@phosphor-icons/react";
 import { ICON_SIZE } from "./icon";
 
 export type ToastKind = "error" | "success" | "warning" | "info";

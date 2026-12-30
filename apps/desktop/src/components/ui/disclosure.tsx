@@ -1,4 +1,4 @@
-import { CaretRight as IconCaret } from "@phosphor-icons/react";
+import { CaretRightIcon as IconCaret } from "@phosphor-icons/react";
 import { useId, useState, type ReactNode } from "react";
 import { readAccount, writeAccount } from "../../lib/accountStorage";
 import { Collapse } from "./collapse";

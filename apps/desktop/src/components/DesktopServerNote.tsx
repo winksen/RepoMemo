@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { HardDrives as Server } from "@phosphor-icons/react";
+import { HardDrivesIcon as Server } from "@phosphor-icons/react";
 import { sharedApiUrl } from "../lib/sharedApi";
 import { appUpdates, desktopServer, desktopSettings, localServer } from "../lib/desktop";
 import { readUpdateChoice, writeUpdateChoice } from "../lib/updateChoice";

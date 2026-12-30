@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ArrowsClockwise, LockKey, Plugs, Warning, WifiSlash, type Icon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon as ArrowsClockwise, LockKeyIcon as LockKey, PlugsIcon as Plugs, WarningIcon as Warning, WifiSlashIcon as WifiSlash, type Icon } from "@phosphor-icons/react";
 
 /** What can go wrong while someone is using the app, each with its drawing. */
 export type ProblemKind = "offline" | "server" | "session" | "updated" | "crash";

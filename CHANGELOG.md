@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.248 (2026-12-30)
+
+Linters hold the code to the referential
+
+### Added
+- ESLint for the web client (`npm run lint`), with the strict TypeScript rules, React's, TanStack Query's and a limit on complexity.
+- `npm run clippy:check`: the Rust rules the code already broke, counted by file in production code. Those nothing breaks are errors in `Cargo.toml`.
+- Both backlogs may only shrink, and CI checks both.
+
+### Changed
+- Each exception to a Rust rule says why. Four that hid unused code are gone, with two functions nothing called.
+- Icons are imported by their current names, and about 190 unused imports and variables, two made-up chart curves nothing drew and a request nothing read are gone.
+
+### Checks
+- Clippy with `-D warnings`, both backlogs, the type check and all tests pass here. **Not seen yet**: a run of CI.
+
 ## V0.14.247 (2026-12-30)
 
 Every test passes

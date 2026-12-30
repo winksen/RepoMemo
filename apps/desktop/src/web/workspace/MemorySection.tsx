@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Checkbox } from "../../components/ui/checkbox";
 import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { Toolbar } from "../../components/ui/toolbar";
-import { MagnifyingGlass as Search, LockKey as Shield } from "@phosphor-icons/react";
+import { LockKeyIcon as Shield } from "@phosphor-icons/react";
 import { createSharedMemoryCard, searchSharedMemoryCards } from "../../lib/sharedApi";
 import { type MemoryCardSummary } from "../../types";
 import { Badge } from "../../components/ui/badge";

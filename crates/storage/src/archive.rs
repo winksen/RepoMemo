@@ -174,7 +174,7 @@ impl StorageEngine {
         if settings.version == 0 {
             return Ok(None);
         }
-        let mut reference = |model: CairnModel| ArchiveModelRef {
+        let reference = |model: CairnModel| ArchiveModelRef {
             model: model.model_id,
             purpose: model.purpose,
         };
@@ -185,7 +185,7 @@ impl StorageEngine {
             }
         }
         let default = match &settings.policy.default_model_id {
-            Some(id) => self.get_cairn_model(id).await.ok().map(&mut reference),
+            Some(id) => self.get_cairn_model(id).await.ok().map(reference),
             None => None,
         };
         Ok(Some(ArchiveCairn {

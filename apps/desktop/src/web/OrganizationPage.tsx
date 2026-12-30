@@ -1,4 +1,4 @@
-import { Pulse as Activity, Brain, Files, ListChecks, SquaresFour as Dashboard, Gear as Settings, Stack as Layers, Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { PulseIcon as Activity, BrainIcon as Brain, FilesIcon as Files, ListChecksIcon as ListChecks, SquaresFourIcon as Dashboard, GearIcon as Settings, StackIcon as Layers, UsersIcon as Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { Button } from "../components/ui/button";
 import { PanelHeading } from "../components/ui/panel-heading";
 import { Skeleton } from "../components/ui/skeleton";
@@ -54,7 +54,6 @@ export function OrganizationOverviewTab({ accessToken, figures, figuresLoading =
     key: accountKeys.organizationOverview(organization.id), fetch: () => getSharedOrganizationOverview(accessToken, organization.id), initial: null, staleTime: 15_000,
   });
   const loading = overview === null && query.isLoading;
-  const figure = (value: number | undefined) => loading || value === undefined ? <Skeleton height={22} width={48} /> : formatNumber(value);
   const hasActivity = Boolean(overview?.activity_by_day.length);
   const cards = figures && workspaces?.length ? { figures, workspaces } : null;
   return <section aria-busy={loading} className="shared-organization-overview" aria-label="Organization overview">

@@ -1,4 +1,4 @@
-import { Buildings } from "@phosphor-icons/react";
+import { BuildingsIcon as Buildings } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { navigate } from "../web/router";
 import { ICON_SIZE } from "./ui/icon";

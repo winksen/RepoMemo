@@ -1,6 +1,6 @@
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { useRef, useState } from "react";
-import { Warning as AlertTriangle, FileText } from "@phosphor-icons/react";
+import { WarningIcon as AlertTriangle, FileTextIcon as FileText } from "@phosphor-icons/react";
 import type { KnowledgeMap } from "../../types";
 import { Table } from "../../components/ui/table";
 import { PanelHeading } from "../../components/ui/panel-heading";

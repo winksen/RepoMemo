@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { MagnifyingGlassIcon as MagnifyingGlass } from "@phosphor-icons/react";
 import { createSharedCollaborationTask, getSharedSearchHealth } from "../lib/sharedApi";
 import type { SearchGap, SearchHealth } from "../types";
 import { apiMessage } from "../web/format";

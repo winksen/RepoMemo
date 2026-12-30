@@ -1,4 +1,4 @@
-import { Brain } from "@phosphor-icons/react";
+import { BrainIcon as Brain } from "@phosphor-icons/react";
 import { getCairnMemory } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { Badge } from "../../components/ui/badge";

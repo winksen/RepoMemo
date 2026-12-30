@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { WarningCircle as AlertCircle, Warning as AlertTriangle, ArrowRight, CheckCircle as CircleCheck, Info as InfoCircle, ArrowsClockwise as Refresh } from "@phosphor-icons/react";
+import { WarningCircleIcon as AlertCircle, WarningIcon as AlertTriangle, ArrowRightIcon as ArrowRight, CheckCircleIcon as CircleCheck, InfoIcon as InfoCircle, ArrowsClockwiseIcon as Refresh } from "@phosphor-icons/react";
 import { getSetupChecks } from "../../lib/sharedApi";
 import type { SetupCheck } from "../../types";
 import { Button } from "../../components/ui/button";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pulse as Activity, ChartBar, Database, Users } from "@phosphor-icons/react";
+import { PulseIcon as Activity, ChartBarIcon as ChartBar, DatabaseIcon as Database, UsersIcon as Users } from "@phosphor-icons/react";
 import { getSystemUsage } from "../../lib/sharedApi";
 import type { SystemUsage } from "../../types";
 import { Table } from "../../components/ui/table";

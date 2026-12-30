@@ -94,7 +94,7 @@ impl StorageEngine {
 
     /// Saves the next version of a template. `version` must be exactly one more than the newest saved (1 for a new
     /// template), and the id must be new or already this organization's, both checked in the transaction that writes.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "CPLX-4: the columns of the row")]
     pub async fn save_organization_template(
         &self,
         organization_id: &str,

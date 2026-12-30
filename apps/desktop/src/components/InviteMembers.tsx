@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { Link as LinkIcon, EnvelopeSimple as MailForward, Trash } from "@phosphor-icons/react";
+import { LinkIcon, EnvelopeSimpleIcon as MailForward, TrashIcon as Trash } from "@phosphor-icons/react";
 import { createSharedInvitation, listSharedInvitations, revokeSharedInvitation } from "../lib/sharedApi";
 import type { InvitationTarget } from "../lib/sharedApi";
 import type { Invitation } from "../types";

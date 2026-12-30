@@ -1,7 +1,7 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Buildings as Building, Plus, Stack as Layers } from "@phosphor-icons/react";
+import { BuildingsIcon as Building, PlusIcon as Plus, StackIcon as Layers } from "@phosphor-icons/react";
 import { openNewOrganization, openNewWorkspace } from "../lib/newWorkspaceBridge";
-import { currentPathname, navigate, parseRoute } from "../web/router";
+import { currentPathname, parseRoute } from "../web/router";
 import { IconButton } from "./ui/icon-button";
 import { ICON_SIZE } from "./ui/icon";
 

@@ -1,4 +1,4 @@
-import { At, Bell, CheckSquare, ChatCircle, Clock, Key, MagnifyingGlass, Robot, SealCheck, type Icon } from "@phosphor-icons/react";
+import { AtIcon as At, BellIcon as Bell, CheckSquareIcon as CheckSquare, ChatCircleIcon as ChatCircle, ClockIcon as Clock, KeyIcon as Key, MagnifyingGlassIcon as MagnifyingGlass, RobotIcon as Robot, SealCheckIcon as SealCheck, type Icon } from "@phosphor-icons/react";
 
 /** The kind of line a notification or a piece of work is, so a reader can tell them apart before reading. */
 export type NotificationKind = "task" | "due" | "review" | "approval" | "mention" | "comment" | "security" | "assistant" | "other";

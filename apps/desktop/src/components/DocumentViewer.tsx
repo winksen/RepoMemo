@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { DownloadSimple as Download, ArrowSquareOut as ExternalLink, CircleNotch as Loader, Paperclip } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as Download, ArrowSquareOutIcon as ExternalLink, CircleNotchIcon as Loader, PaperclipIcon as Paperclip } from "@phosphor-icons/react";
 import { createSharedFileLink, downloadSharedArtifactFile, downloadSharedRenderedPreview, getSharedDocumentPreview, getSharedRenderStatus, sharedApiUrl } from "../lib/sharedApi";
 import { canOpenInApp, columnLetters, documentKindOf, OPEN_IN_APP } from "../lib/documents";
 import { platform } from "../lib/platform";

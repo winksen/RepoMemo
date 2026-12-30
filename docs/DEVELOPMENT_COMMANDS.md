@@ -306,6 +306,8 @@ npm run test:web          # Vitest + Testing Library (apps/desktop/src/test)
 npm run types:generate    # rewrite apps/desktop/src/generated/domain.ts from crates/domain
 npm run types:check       # fail when that file is out of date (CI runs this)
 npm run styles:check      # stylesheet size and order, and no new bare element style, raw colour, raw layer, raw control height, width over 480 px, bare nowrap or raw spacing (CI runs this)
+npm run lint              # ESLint on the web client (docs/CODE_QUALITY.md); what is owed is in apps/desktop/eslint-suppressions.json
+npm run clippy:check      # the Rust rules with a backlog, in production code; what is owed is in scripts/clippy-baseline.json
 npm run words:check       # help text of at most 120 characters, no narrating toast, no sparkle icon; what is owed is in scripts/words-owed.json
 npm run words:test        # the tests of that check
 npm run a11y:check        # accessibility rules, toolbars, the dialogs' skip link, button sizes and colour contrast, reading files only (CI runs this)
@@ -331,7 +333,8 @@ types that match; only types the client shapes differently are written by hand.
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
 request: the version check, Rust tests on Linux and Windows (the desktop crate
 is left out), the web type check, the web client tests, the accessibility check, the generated-types check, `npm audit --omit=dev`, `cargo deny`
-(policy in `deny.toml`), `cargo fmt --all --check` and clippy with `-D warnings`.
+(policy in `deny.toml`), `cargo fmt --all --check`, clippy with `-D warnings`, and the two
+linters whose backlog may only shrink: ESLint and `clippy:check`.
 Licenses and banned crates are checked as well; duplicate versions only warn.
 Two jobs try the container for real: one writes a `.env` with throwaway secrets, runs
 `docker compose up --build --detach --wait` and asks `/health/ready` through the proxy, and one builds the

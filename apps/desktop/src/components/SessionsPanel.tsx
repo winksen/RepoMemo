@@ -1,7 +1,7 @@
 import { accountKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
-import { Devices } from "@phosphor-icons/react";
+import { DevicesIcon as Devices } from "@phosphor-icons/react";
 import { useState } from "react";
 import { endSharedSession, listSharedSessions, type SignedInSession } from "../lib/sharedApi";
 import { apiMessage, formatTime } from "../web/format";

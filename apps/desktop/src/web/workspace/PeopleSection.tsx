@@ -1,7 +1,7 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { useConfirm } from "../../components/ui/confirm-dialog";
 import { DataTable, Tabs, useAddressTab } from "../../components/blocks";
-import { ChartLineUp as Timeline, Users } from "@phosphor-icons/react";
+import { ChartLineUpIcon as Timeline, UsersIcon as Users } from "@phosphor-icons/react";
 import { SharedApiError, transferSharedWorkspaceOwnership, removeSharedWorkspaceMember, upsertSharedWorkspaceMember } from "../../lib/sharedApi";
 import { type WorkspaceMember, type WorkspaceRole } from "../../types";
 import { UserAvatar } from "../../components/UserAvatar";

@@ -8,9 +8,7 @@
 export const APP_AREAS = ["spaces", "workspaces", "dashboard", "orgs", "cairn", "profile", "notifications", "system"] as const;
 const MAX_PATH_CHARS = 2048;
 
-// eslint-disable-next-line no-control-regex
 const CONTROL_OR_BACKSLASH = /[\u0000-\u001f\u007f-\u009f\\]/;
-// eslint-disable-next-line no-control-regex
 const FOLDER_OR_CONTROL = /[/\\\u0000-\u001f\u007f-\u009f]/;
 
 /** Whether this is a path of the client, with an optional query and fragment, and nothing that leaves it. */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Cloud, HardDrives, PencilSimple, Plugs, Plus, Trash } from "@phosphor-icons/react";
+import { CloudIcon as Cloud, HardDrivesIcon as HardDrives, PencilSimpleIcon as PencilSimple, PlugsIcon as Plugs, PlusIcon as Plus, TrashIcon as Trash } from "@phosphor-icons/react";
 import { createCairnConnection, deleteCairnConnection, listCairnConnections, setCairnConnectionAcknowledgement, testCairnConnection, updateCairnConnection } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import type { CairnConnection } from "../../types";

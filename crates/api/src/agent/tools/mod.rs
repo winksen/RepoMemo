@@ -12,8 +12,6 @@ use serde_json::{json, Value};
 
 use crate::RepoMemoCore;
 
-// The loop reads the atoms from V0.9.40; until then only their tests do.
-#[allow(dead_code)]
 pub(in crate::agent) mod atoms;
 mod change;
 mod compare;
@@ -75,7 +73,6 @@ pub(in crate::agent) struct CairnTool {
     /// What the model reads about the tool, in four parts (V0.9.139); the routing classifier reads the same `when`.
     pub guide: ToolGuide,
     /// JSON Schema of the arguments, for the loop (V0.9.40) and the MCP surface.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub parameters: fn() -> Value,
     pub effect: ToolEffect,
     pub requires_ai: bool,

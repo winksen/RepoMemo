@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { EyeSlash } from "@phosphor-icons/react";
+import { EyeSlashIcon as EyeSlash } from "@phosphor-icons/react";
 import { getIndexExclusions, saveIndexExclusions } from "../lib/sharedApi";
 import { apiMessage } from "../web/format";
 import { Button } from "./ui/button";

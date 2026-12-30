@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CalendarCheck, Pause, Play } from "@phosphor-icons/react";
+import { CalendarCheckIcon as CalendarCheck, PauseIcon as Pause, PlayIcon as Play } from "@phosphor-icons/react";
 import { getCairnRoutines, pauseCairnRoutine, resumeCairnRoutine } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { ActionMenu } from "../../components/ui/action-menu";

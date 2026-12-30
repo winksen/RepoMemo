@@ -1,5 +1,4 @@
 import { formatDateTimeValue, formatDateValue, formatDayMonth } from "../lib/locale";
-import { Code, MarkdownLogo as Markdown, Note } from "@phosphor-icons/react";
 import { errorText, withRequestReference } from "../lib/errorText";
 import { type ArtifactSummary, type ArtifactType, type Citation, type CollaborationTask, type WorkspaceActivityEvent } from "../types";
 import { DOCUMENT_KIND_LABEL, documentKindOf } from "../lib/documents";

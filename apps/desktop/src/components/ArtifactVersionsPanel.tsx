@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ClockCounterClockwise as History, CircleNotch as Loader } from "@phosphor-icons/react";
+import { ClockCounterClockwiseIcon as History, CircleNotchIcon as Loader } from "@phosphor-icons/react";
 import { compareSharedArtifactVersions, getSharedArtifactVersionText, listSharedArtifactVersions, restoreSharedArtifactVersion } from "../lib/sharedApi";
 import type { ArtifactVersion, ArtifactVersionText, VersionComparison } from "../types";
 import { apiMessage, formatBytes, formatTime } from "../web/format";

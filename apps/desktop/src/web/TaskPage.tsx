@@ -8,12 +8,11 @@ import { SaveBar } from "../components/ui/save-bar";
 import { PropertyList } from "../components/ui/property-list";
 import { Button } from "../components/ui/button";
 import { CopyButton } from "../components/ui/copy-button";
-import { Dropdown } from "../components/ui/dropdown";
 import { EmptyState } from "../components/ui/empty-state";
 import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
-import { LinkSimple, ListChecks, Trash } from "@phosphor-icons/react";
+import { LinkSimpleIcon as LinkSimple, ListChecksIcon as ListChecks, TrashIcon as Trash } from "@phosphor-icons/react";
 import { showToast } from "../components/ui/toast";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { invalidateKeys, workspaceInvalidation, workspaceKeys } from "../lib/queryClient";
@@ -128,7 +127,7 @@ export function SharedTaskPage({ accessToken, apiAvailable, onBack, onOpenArtifa
       setForm(formOf(task));
       setBase(task);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- REACT-3: the form follows the task's version, not what is being typed
   }, [task?.id, task?.version, needsForm, Boolean(conflict)]);
 
   const assigneeName = (id: string) => members.find((member) => member.user.id === id)?.user.display_name ?? (task?.assignee?.id === id ? task.assignee.display_name : "a member");

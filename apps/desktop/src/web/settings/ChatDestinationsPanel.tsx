@@ -1,4 +1,4 @@
-import { ChatCircle } from "@phosphor-icons/react";
+import { ChatCircleIcon as ChatCircle } from "@phosphor-icons/react";
 import { useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Checkbox } from "../../components/ui/checkbox";

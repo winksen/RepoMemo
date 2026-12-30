@@ -1,7 +1,7 @@
 import { readAccount, writeAccount } from "../lib/accountStorage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { CaretRight as Prompt, Eraser, CircleNotch as Loader } from "@phosphor-icons/react";
+import { CaretRightIcon as Prompt, EraserIcon as Eraser, CircleNotchIcon as Loader } from "@phosphor-icons/react";
 import { getConsoleWelcome, runConsoleCommand, SharedApiError } from "../lib/sharedApi";
 import type { ConsoleResponse, ConsoleWelcome } from "../types";
 import { Badge } from "./ui/badge";

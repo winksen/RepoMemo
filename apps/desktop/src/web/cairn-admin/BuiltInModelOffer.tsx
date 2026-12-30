@@ -1,6 +1,6 @@
 // The embedding model that runs in the server (V0.14.107), for workspaces that have no other.
 import { useState } from "react";
-import { DownloadSimple } from "@phosphor-icons/react";
+import { DownloadSimpleIcon as DownloadSimple } from "@phosphor-icons/react";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";
 import { showToast } from "../../components/ui/toast";

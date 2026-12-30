@@ -1,4 +1,4 @@
-import { ChatCircle as MessageCircle, PencilSimple as Pencil, Trash } from "@phosphor-icons/react";
+import { ChatCircleIcon as MessageCircle, PencilSimpleIcon as Pencil, TrashIcon as Trash } from "@phosphor-icons/react";
 import { type FormEvent, useState } from "react";
 import { MentionTextarea } from "../components/MentionTextarea";
 import { Button } from "../components/ui/button";

@@ -1,4 +1,4 @@
-import { Warning as AlertTriangle, ArrowRight, Hourglass, MagnifyingGlass as Search, Stack as Layers } from "@phosphor-icons/react";
+import { WarningIcon as AlertTriangle, ArrowRightIcon as ArrowRight, HourglassIcon as Hourglass, MagnifyingGlassIcon as Search, StackIcon as Layers } from "@phosphor-icons/react";
 import type { KnowledgeMap } from "../../types";
 import { Button } from "../../components/ui/button";
 import { PanelHeading } from "../../components/ui/panel-heading";

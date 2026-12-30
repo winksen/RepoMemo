@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ListChecks } from "@phosphor-icons/react";
+import { ListChecksIcon as ListChecks } from "@phosphor-icons/react";
 import { CairnBriefReview } from "../../components/CairnBriefReview";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";

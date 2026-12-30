@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Pulse as Activity, Database, HardDrives as Server, ShieldCheck, Layout as Template, Users, Globe as World, Warning } from "@phosphor-icons/react";
+import { PulseIcon as Activity, DatabaseIcon as Database, HardDrivesIcon as Server, ShieldCheckIcon as ShieldCheck, LayoutIcon as Template, GlobeIcon as World, WarningIcon as Warning } from "@phosphor-icons/react";
 import { getSupportBundle, getSystemOverview } from "../../lib/sharedApi";
 import { saveBlob } from "../../lib/saveBlob";
 import type { MaintenanceStatus, SystemOverview, SystemTemplateFiles } from "../../types";

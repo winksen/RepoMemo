@@ -1,4 +1,4 @@
-import { LockKey } from "@phosphor-icons/react";
+import { LockKeyIcon as LockKey } from "@phosphor-icons/react";
 import type { Folder } from "../../types";
 import { Checkbox } from "../../components/ui/checkbox";
 import { PanelHeading } from "../../components/ui/panel-heading";

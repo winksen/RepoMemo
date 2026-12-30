@@ -1,4 +1,4 @@
-import { CircleNotch as IconLoader2 } from "@phosphor-icons/react";
+import { CircleNotchIcon as IconLoader2 } from "@phosphor-icons/react";
 import { cn } from "../../lib/utils";
 import { ICON_SIZE } from "./icon";
 

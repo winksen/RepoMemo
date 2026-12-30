@@ -8,7 +8,7 @@ import { Field } from "../components/ui/field";
 import { Input } from "../components/ui/input";
 import { SkeletonDocument, SkeletonList } from "../components/ui/skeleton";
 import { Tabs, useAddressTab } from "../components/blocks";
-import { Flag } from "@phosphor-icons/react";
+import { FlagIcon as Flag } from "@phosphor-icons/react";
 import { Textarea } from "../components/ui/textarea";
 import { showToast } from "../components/ui/toast";
 import { invalidateKeys, workspaceKeys } from "../lib/queryClient";

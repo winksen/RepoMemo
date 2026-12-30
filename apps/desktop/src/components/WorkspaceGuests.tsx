@@ -3,7 +3,7 @@ import { workspaceKeys } from "../lib/queryClient";
 import { useErrorToast } from "../lib/useErrorToast";
 import { useServerState } from "../lib/useServerState";
 import { useState } from "react";
-import { Clock } from "@phosphor-icons/react";
+import { ClockIcon as Clock } from "@phosphor-icons/react";
 import { request } from "../lib/sharedApi";
 import { apiMessage, formatTime } from "../web/format";
 import { Button } from "./ui/button";

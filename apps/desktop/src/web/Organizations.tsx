@@ -1,4 +1,4 @@
-import { Buildings as Building, CaretRight as ChevronRight, Plus } from "@phosphor-icons/react";
+import { BuildingsIcon as Building, CaretRightIcon as ChevronRight } from "@phosphor-icons/react";
 import { SharedLayout } from "../components/SharedLayout";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";

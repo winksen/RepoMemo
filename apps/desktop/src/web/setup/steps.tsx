@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Building, FileText, Flag, Key, HardDrives as Server, LockKey as ShieldLock, IdentificationBadge as UserShield } from "@phosphor-icons/react";
+import { BuildingIcon as Building, FileTextIcon as FileText, FlagIcon as Flag, KeyIcon as Key, HardDrivesIcon as Server, LockKeyIcon as ShieldLock, IdentificationBadgeIcon as UserShield } from "@phosphor-icons/react";
 
 export type StepKey = "welcome" | "admin" | "checks" | "access" | "logging" | "organization" | "finish";
 
