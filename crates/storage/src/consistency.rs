@@ -9,12 +9,13 @@ const FILES_AT_ONCE: i64 = 1_000;
 /// Records that name something gone: what they are called, and the rows. Most tables have a constraint; these name one of
 /// several kinds, which no constraint can follow.
 const REFERENCES_TO_NOTHING: &[(&str, &str)] = &[
+    // A citation of a memory card may name a file that was deleted: the card says so itself.
     (
-        "citation(s) of memory cards",
+        "link(s) of files and memory cards",
         "links WHERE (from_type = 'memory_card' AND from_id NOT IN (SELECT id FROM memory_cards)) \
-         OR (to_type = 'artifact' AND to_id NOT IN (SELECT id FROM artifacts)) \
-         OR (to_type = 'memory_card' AND to_id NOT IN (SELECT id FROM memory_cards)) \
-         OR (to_type = 'chunk' AND to_id NOT IN (SELECT id FROM chunks))",
+         OR (relation_type <> 'cites' AND (to_type = 'artifact' AND to_id NOT IN (SELECT id FROM artifacts) \
+         OR to_type = 'memory_card' AND to_id NOT IN (SELECT id FROM memory_cards) \
+         OR to_type = 'chunk' AND to_id NOT IN (SELECT id FROM chunks)))",
     ),
     (
         "reference(s) of tasks",
@@ -211,7 +212,7 @@ mod tests {
 
             for statement in [
                 "INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, created_by, created_at) \
-                 SELECT 'l', workspace_id, id, 'memory_card', 'gone', 'artifact', 'cites', 'user', '' FROM memory_cards",
+                 SELECT 'l', workspace_id, id, 'memory_card', 'gone', 'artifact', 'relates_to', 'user', '' FROM memory_cards",
                 "UPDATE artifacts SET folder_id = 'gone'",
             ] {
                 storage.db.write(statement).execute().await.unwrap();
@@ -219,7 +220,7 @@ mod tests {
             tokio::fs::remove_file(storage.blob_path(&crate::StorageEngine::content_hash(b"guide.md"))).await.unwrap();
             let found = storage.check_consistency().await.unwrap();
             assert_eq!(found.len(), 3, "{found:?}");
-            assert!(found[0].starts_with("1 citation(s)") && found[1].contains("at the top now"), "{found:?}");
+            assert!(found[0].starts_with("1 link(s)") && found[1].contains("at the top now"), "{found:?}");
             assert!(found[2].contains("restore them from a backup"), "{found:?}");
             assert_eq!(storage.check_consistency().await.unwrap().len(), 2, "the folder was put right");
         }

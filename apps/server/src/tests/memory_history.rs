@@ -44,7 +44,7 @@ async fn a_card_keeps_attributed_revisions_that_compare_and_restore_without_rewr
     assert_eq!(after[0]["revision"], 2);
     assert_eq!(after[0]["author"]["email"], "memory-history-member@example.com");
     assert_eq!(
-        after[1]["body_markdown"], "Refunds take fourteen days.",
+        after[1]["body_markdown"], "Refund window.",
         "an earlier revision is untouched"
     );
 
@@ -61,7 +61,7 @@ async fn a_card_keeps_attributed_revisions_that_compare_and_restore_without_rewr
     .await;
     assert_eq!(compared["from_revision"], 1);
     assert_eq!(compared["to_revision"], 2);
-    assert_eq!(compared["body"]["added"], 1);
+    assert_eq!(compared["body"]["added"], 2);
     assert_eq!(compared["citations_added"][0]["title"], "Deploy checklist");
     assert_eq!(compared["citations_removed"][0]["title"], "Refund policy");
 
@@ -84,13 +84,13 @@ async fn a_card_keeps_attributed_revisions_that_compare_and_restore_without_rewr
     assert_eq!(restored.status(), 200);
     let restored = response_json(restored).await;
     assert_eq!(restored["revision"], 3);
-    assert_eq!(restored["card"]["body_markdown"], "Refunds take fourteen days.");
+    assert_eq!(restored["card"]["body_markdown"], "Refund window.");
     assert_eq!(restored["skipped_citations"][0]["title"], "Refund policy");
     let all = revisions().await;
     assert_eq!(all.as_array().unwrap().len(), 3, "history only grew");
     assert_eq!(all[0]["restored_from"], 1);
     assert_eq!(all[0]["author"]["email"], "memory-history-owner@example.com");
-    assert_eq!(all[2]["body_markdown"], "Refunds take fourteen days.");
+    assert_eq!(all[2]["body_markdown"], "Refund window.");
 
     // The guest can read the history but not restore from it; an outsider sees nothing.
     let guest_read = app

@@ -183,24 +183,12 @@ impl StorageEngine {
         Ok(())
     }
 
-    /// Deletes a source with all of its artifacts, chunks and memory links.
+    /// Deletes a source with all of its artifacts and chunks. Memory cards keep naming what they cited.
     pub async fn delete_source(&self, source_id: &str) -> Result<()> {
         let source = self.get_source(source_id).await?;
         let mut tx = self.db.begin().await?;
-        tx.query(
-            r#"
-            DELETE FROM links
-            WHERE workspace_id = ?1
-              AND (to_id IN (SELECT id FROM artifacts WHERE source_id = ?2)
-                OR (to_type = 'chunk' AND to_id IN (
-                  SELECT chunks.id FROM chunks JOIN artifacts ON artifacts.id = chunks.artifact_id
-                  WHERE artifacts.source_id = ?2)))
-            "#,
-        )
-        .bind(&source.workspace_id)
-        .bind(source_id)
-        .execute()
-        .await?;
+        let files = "SELECT id FROM artifacts WHERE source_id = ?2";
+        crate::artifacts::drop_links_to_files(&mut tx, &source.workspace_id, files, source_id).await?;
         tx.query("DELETE FROM sources WHERE id = ?1")
             .bind(source_id)
             .execute()
@@ -725,7 +713,7 @@ impl StorageEngine {
     /// the first sync, then updated in place so its comments, lifecycle and
     /// memory links stay attached. New content is queued for indexing. The
     /// content blob must already be stored. Returns the artifact id.
-    #[allow(clippy::too_many_arguments)]
+    #[expect(clippy::too_many_arguments, reason = "CPLX-4: the columns of the row")]
     pub async fn write_repo_overview_artifact(
         &self,
         workspace_id: &str,
@@ -852,7 +840,10 @@ impl StorageEngine {
 /// Changes a file's lifecycle on behalf of a repository sync (no user acts),
 /// but only from one of the `from` statuses, so a reviewer's decision is not
 /// overwritten. Files without a lifecycle row count as active.
-#[allow(clippy::too_many_arguments)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "CPLX-4: the change and the history line it writes"
+)]
 pub(super) async fn set_system_lifecycle(
     tx: &mut db::Tx,
     artifact_id: &str,

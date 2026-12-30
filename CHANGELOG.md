@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.237 (2026-12-30)
+
+Memory cards still say when their source is gone
+
+### Fixed
+- Deleting a file also deleted every citation of it, so a memory card that relied on it looked fine and never asked for review, which V0.6.9 had promised. A card now keeps naming the file, and says that its source is gone. Restoring the file from the trash gives the exact passage back.
+- The history of a card whose cited file was deleted answered *not found* and could not be opened.
+- A file that does not exist and one held back by a quarantine now give the same answer.
+
+### Checks
+- The storage tests pass on SQLite and PostgreSQL 15, and so do the server tests of citations, history and trash, which had never run.
+
 ## V0.14.236 (2026-12-30)
 
 Organization settings never show another organization

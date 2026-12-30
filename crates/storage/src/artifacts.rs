@@ -28,6 +28,23 @@ pub(crate) async fn check_folder_name(
     Ok(())
 }
 
+/// Takes out what points to files about to be deleted, except what memory cards cite: a card keeps naming the file, a passage of
+/// it as the whole file, and so says that its source is gone. `files` is the SQL that names the files, with `key` as its `?2`.
+pub(crate) async fn drop_links_to_files(tx: &mut db::Tx, workspace_id: &str, files: &str, key: &str) -> Result<()> {
+    let passages = format!("to_type = 'chunk' AND to_id IN (SELECT id FROM chunks WHERE artifact_id IN ({files}))");
+    let cited = "from_type = 'memory_card' AND relation_type = 'cites'";
+    for statement in [
+        format!(
+            "UPDATE links SET to_type = 'artifact', to_id = (SELECT artifact_id FROM chunks WHERE chunks.id = links.to_id) \
+             WHERE workspace_id = ?1 AND {cited} AND {passages}"
+        ),
+        format!("DELETE FROM links WHERE workspace_id = ?1 AND NOT ({cited}) AND (to_id IN ({files}) OR ({passages}))"),
+    ] {
+        tx.query(statement).bind(workspace_id).bind(key).execute().await?;
+    }
+    Ok(())
+}
+
 impl StorageEngine {
     pub async fn create_or_get_source(
         &self,
@@ -611,7 +628,7 @@ impl StorageEngine {
     }
 
     pub async fn get_artifact_summary(&self, artifact_id: &str) -> Result<ArtifactSummary> {
-        let row = self
+        let found = self
             .db
             .read(
                 r#"
@@ -636,8 +653,11 @@ impl StorageEngine {
             "#,
             )
             .bind(artifact_id)
-            .fetch_one_as::<ArtifactSummaryRow>()
+            .fetch_optional_as::<ArtifactSummaryRow>()
             .await?;
+        let Some(row) = found else {
+            repomemo_domain::bail_not_found!("File was not found.");
+        };
         // Every read of a file by its id (the file itself, its passages, versions, comments and previews) starts here, so a
         // connector held back by a quarantine is not readable by guessing an id (V0.8.15).
         if self.artifact_is_quarantined(artifact_id).await? {
@@ -674,13 +694,7 @@ impl StorageEngine {
         let summary = self.get_artifact_summary(artifact_id).await?;
         let mut tx = self.db.begin().await?;
         crate::trash::trash_artifact(&mut tx, artifact_id, deleted_by).await?;
-        tx.query(
-            "DELETE FROM links WHERE workspace_id = ?1 AND (to_id = ?2 OR (to_type = 'chunk' AND to_id IN (SELECT id FROM chunks WHERE artifact_id = ?2)))",
-        )
-        .bind(&summary.workspace_id)
-        .bind(artifact_id)
-        .execute()
-        .await?;
+        drop_links_to_files(&mut tx, &summary.workspace_id, "?2", artifact_id).await?;
         tx.query("DELETE FROM artifacts WHERE id = ?1")
             .bind(artifact_id)
             .execute()

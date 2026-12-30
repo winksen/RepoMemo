@@ -227,7 +227,7 @@ pub(crate) async fn trash_artifact(tx: &mut db::Tx, artifact_id: &str, deleted_b
     .await
 }
 
-#[allow(clippy::too_many_arguments)]
+#[expect(clippy::too_many_arguments, reason = "CPLX-4: the columns of the row")]
 async fn put_in_trash(
     tx: &mut db::Tx,
     workspace_id: &str,
@@ -400,8 +400,8 @@ impl StorageEngine {
         Ok(restore)
     }
 
-    /// Places one citation of a restored file, as a passage when it can be found again and as the whole file when not.
-    /// Returns false when the card is gone or already cites the target.
+    /// Places one citation of a restored file, as a passage when it can be found again and as the whole file when not (a card
+    /// names the whole file while it is gone). Returns false when the card is gone or already cites the target.
     pub async fn relink_restored_citation(
         &self,
         workspace_id: &str,
@@ -435,6 +435,21 @@ impl StorageEngine {
             > 0;
         if present {
             return Ok(false);
+        }
+        let narrowed = self
+            .db
+            .write(
+                "UPDATE links SET to_type = ?3, to_id = ?4 WHERE id = (SELECT id FROM links WHERE from_type = 'memory_card' \
+                 AND from_id = ?1 AND relation_type = 'cites' AND to_id = ?2 ORDER BY created_at, id LIMIT 1)",
+            )
+            .bind(card_id)
+            .bind(artifact_id)
+            .bind(kind)
+            .bind(target)
+            .execute()
+            .await?;
+        if narrowed > 0 {
+            return Ok(true);
         }
         self.db.write(
             r#"INSERT INTO links (id, workspace_id, from_id, from_type, to_id, to_type, relation_type, confidence, created_by, metadata_json, created_at)
@@ -763,11 +778,19 @@ mod tests {
             assert_eq!((back.item_id.as_str(), back.citations.len()), (file.as_str(), 0));
             assert_eq!(storage.get_artifact(&file).await.unwrap().summary.title, "guide.md");
             storage.relink_restored_citation(&workspace, "card", &file, None, Some(0.5)).await.unwrap();
+            crate::tests_postgres::add_passage(storage, &workspace, &file, "Guide", "How it works").await;
+            let passage = storage.list_chunks_for_artifact(&file).await.unwrap().remove(0).id;
+            assert!(storage.relink_restored_citation(&workspace, "card", &file, Some(&passage), None).await.unwrap());
             storage.delete_artifact_by(&file, None).await.unwrap();
+            // The card says that what it cites is gone, until the file is back.
+            let doubted = storage.memory_cards_needing_review(&workspace).await.unwrap();
+            assert_eq!((doubted[0].0.id.as_str(), doubted[0].1[0].kind.as_str()), ("card", "missing"));
             let item = storage.list_trash(&workspace).await.unwrap().remove(0);
             assert!(item.deleted_by.is_none());
             let back = storage.restore_from_trash(&workspace, &item.id).await.unwrap();
             assert_eq!((back.citations[0].card_id.as_str(), back.citations[0].confidence), ("card", Some(0.5)));
+            let doubted = storage.memory_cards_needing_review(&workspace).await.unwrap();
+            assert!(doubted.iter().all(|(_, why)| why.iter().all(|reason| reason.kind != "missing")));
             storage.delete_artifact(&file).await.unwrap();
             let item = storage.list_trash(&workspace).await.unwrap().remove(0);
             storage.purge_trash_item(&workspace, &item.id).await.unwrap();

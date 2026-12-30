@@ -149,7 +149,10 @@ async fn a_workspace_leaves_and_returns_with_its_history_policy_and_template_and
     // The first archive says what it does not carry, and carries the rest.
     let first = archive_of(&app, &fixture.owner, &workspace).await;
     let first_data = workspace_json(&first);
-    assert_eq!(first_data["trash_left_out"], 1);
+    assert_eq!(
+        first_data["trash_left_out"], 2,
+        "the card above and the fixture's deleted file"
+    );
     assert_eq!(first_data["workspace"]["settings"]["independent_review"], true);
 
     // Imported into the same organization: history, recorded content and review come back, the template stays, an approval

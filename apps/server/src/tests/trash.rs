@@ -106,10 +106,10 @@ async fn a_deleted_card_and_file_come_back_with_their_history_and_citations_and_
         204
     );
     let cited = read(format!("/v1/memory-cards/{card}"), fixture.owner.clone()).await;
+    assert_eq!(cited["evidence"].as_array().unwrap().len(), 1);
     assert_eq!(
-        cited["evidence"].as_array().unwrap().len(),
-        0,
-        "the citation went with the file"
+        cited["evidence"][0]["exists"], false,
+        "the card says that its source is gone"
     );
     let trash = read(format!("/v1/workspaces/{workspace}/trash"), fixture.owner.clone()).await;
     let file = trash
@@ -149,7 +149,8 @@ async fn a_deleted_card_and_file_come_back_with_their_history_and_citations_and_
     .await;
     assert_eq!(restored.status(), 200);
     let cited = read(format!("/v1/memory-cards/{card}"), fixture.owner.clone()).await;
-    assert_eq!(cited["evidence"].as_array().unwrap().len(), 1, "the citation is back");
+    assert_eq!(cited["evidence"].as_array().unwrap().len(), 1);
+    assert_eq!(cited["evidence"][0]["exists"], true, "the source is back");
     let again = call(
         "POST",
         format!("/v1/workspaces/{workspace}/trash/{file_id}/restore"),
