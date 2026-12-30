@@ -832,13 +832,22 @@ async fn clear_leftovers(root: &Path) {
     }
 }
 
+/// Deletes a backup, and first what sealing it again may have left aside: alone, that would be put back later as the backup.
+async fn remove_backup(root: &Path, name: &str) -> std::io::Result<()> {
+    let aside = root.join(format!("{name}{SET_ASIDE_SUFFIX}"));
+    if aside.exists() {
+        tokio::fs::remove_dir_all(&aside).await?;
+    }
+    tokio::fs::remove_dir_all(root.join(name)).await
+}
+
 /// Deletes the oldest backups beyond the number to keep, and leftovers of
 /// backups that did not finish.
 async fn prune(state: &AppState, root: &Path) {
     clear_leftovers(root).await;
     let keep = state.settings().backup_keep.max(1) as usize;
     for old in list_backups(root).into_iter().skip(keep) {
-        if let Err(error) = tokio::fs::remove_dir_all(root.join(&old.name)).await {
+        if let Err(error) = remove_backup(root, &old.name).await {
             tracing::warn!(backup = %old.name, error = %error, "An old backup could not be deleted");
         }
     }
@@ -1420,6 +1429,7 @@ async fn reseal_backup(state: &AppState, name: &str) -> anyhow::Result<String> {
         };
         sign_manifest(&mut resealed, &new, digest);
         tokio::fs::write(staging.join(MANIFEST_FILE), serde_json::to_vec_pretty(&resealed)?).await?;
+        crate::backup_copy::sync_files(staging.clone()).await?;
         anyhow::Ok(files)
     }
     .await;
@@ -1497,8 +1507,8 @@ pub(crate) fn start_restore(
 
 /// Deletes one backup.
 pub(crate) async fn delete_backup(state: &AppState, name: &str) -> Result<(), ApiError> {
-    let folder = backups_root(state).join(name);
-    if !valid_backup_name(name) || !folder.is_dir() {
+    let root = backups_root(state);
+    if !valid_backup_name(name) || !root.join(name).is_dir() {
         return Err(ApiError::not_found("There is no backup with that name."));
     }
     if state.backup_status.lock().is_ok_and(|status| status.running) {
@@ -1506,7 +1516,7 @@ pub(crate) async fn delete_backup(state: &AppState, name: &str) -> Result<(), Ap
             "A backup or restore is running; try again when it is done.",
         ));
     }
-    tokio::fs::remove_dir_all(&folder).await.map_err(ApiError::internal)
+    remove_backup(&root, name).await.map_err(ApiError::internal)
 }
 
 /// Everything the page and the console show.
@@ -1844,6 +1854,12 @@ mod tests {
         clear_leftovers(&root).await;
         assert_eq!(held("b").as_deref(), Some("new"));
         assert!(!aside.exists());
+
+        // A backup that is deleted does not come back from what was set aside.
+        made("b.set-aside", "old");
+        remove_backup(&root, "b").await.unwrap();
+        clear_leftovers(&root).await;
+        assert!(!current.exists() && !aside.exists());
         let _ = std::fs::remove_dir_all(root);
     }
 

@@ -61,6 +61,24 @@ pub(crate) fn backup_files(folder: &Path) -> Result<Vec<String>> {
     Ok(found)
 }
 
+/// Makes sure that every file of a backup folder is on the disk itself, and not only in the system's memory, before what it
+/// replaces is deleted. Opened for writing, which Windows asks for.
+pub(crate) async fn sync_files(folder: PathBuf) -> Result<()> {
+    tokio::task::spawn_blocking(move || {
+        for relative in backup_files(&folder)?.iter().map(String::as_str).chain([MANIFEST_FILE]) {
+            let path = folder.join(relative);
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&path)
+                .and_then(|file| file.sync_all())
+                .with_context(|| format!("{} could not be written to the disk", path.display()))?;
+        }
+        Ok(())
+    })
+    .await
+    .context("the files could not be written to the disk")?
+}
+
 /// How many files a backup folder holds (the manifest excepted) and their
 /// total size: what its manifest records, and what a copy must add up to.
 pub(crate) fn folder_totals(folder: &Path) -> Result<(u64, u64)> {

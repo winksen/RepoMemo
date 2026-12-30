@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.14.254 (2026-12-30)
+
+A backup sealed again is on the disk before the old one goes
+
+### Fixed
+- Sealing a backup again (V0.14.234) deleted the old one while the new files could still be only in the memory of the system. They are now written to the disk first.
+- If the old copy could not be deleted after a sealing, deleting the backup later let the next backup put that copy back, under the old key. Deleting a backup deletes that copy first.
+
+### Checks
+- The backup tests pass, one with the second case. **Not tested**: a real power cut.
+
 ## V0.14.253 (2026-12-30)
 
 CI no longer fails on its own mistakes
