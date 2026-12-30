@@ -69,6 +69,7 @@ pub(crate) fn parse_command(words: &[String]) -> Result<ServiceCommand, String> 
 
 /// The settings of an env file: `NAME=value` lines; blank lines and `#` comments are skipped; the value is the rest of the
 /// line (spaces inside are kept, a pair of quotes around it is dropped).
+#[cfg(any(windows, test))]
 pub(crate) fn parse_env_file(text: &str) -> Vec<(String, String)> {
     text.lines()
         .filter_map(|line| {

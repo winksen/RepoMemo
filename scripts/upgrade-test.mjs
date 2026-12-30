@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 const [phase, rawBase, third, fourth] = process.argv.slice(2);
 const base = (rawBase ?? "").replace(/\/$/, "");
 const email = "upgrade-test@example.com";
-const password = "a-long-enough-upgrade-password-1";
+const password = "a-long-enough-password-1";
 const needle = "quokka protocol";
 if (!["seed", "verify"].includes(phase) || !base) {
   console.error("usage: upgrade-test.mjs seed <base> <setup code> <state file> | verify <base> <state file>");
@@ -76,7 +76,7 @@ if (phase === "seed") {
   check("the new release signs the same administrator in", login.status === 200 && Boolean(login.json?.access_token), `status ${login.status}`);
   const token = login.json?.access_token;
   const workspaces = await call("/v1/workspaces", { token });
-  check("the workspace is still there", Array.isArray(workspaces.json) && workspaces.json.some((item) => item.id === state.workspaceId), `status ${workspaces.status}`);
+  check("the workspace is still there", Array.isArray(workspaces.json) && workspaces.json.some((item) => item.workspace?.id === state.workspaceId), `status ${workspaces.status}`);
   const artifacts = await call(`/v1/workspaces/${state.workspaceId}/artifacts?limit=20&offset=0`, { token });
   check("the uploaded note is still there", artifacts.status === 200 && artifacts.text.includes("upgrade-note.md"), `status ${artifacts.status}`);
   if (state.artifactId) {

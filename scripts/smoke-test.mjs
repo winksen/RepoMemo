@@ -42,7 +42,7 @@ const jsonHeaders = { "content-type": "application/json" };
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 if (setupCode) {
   process.env.REPOMEMO_SMOKE_EMAIL ??= "smoke-admin@example.com";
-  process.env.REPOMEMO_SMOKE_PASSWORD ??= "a-long-enough-smoke-password-1";
+  process.env.REPOMEMO_SMOKE_PASSWORD ??= "a-long-enough-password-1";
 }
 
 const health = await call("/health");

@@ -244,7 +244,7 @@ jobs:
           NODE_TLS_REJECT_UNAUTHORIZED: "0"
           REPOMEMO_API_URL: https://localhost
           REPOMEMO_ADMIN_EMAIL: smoke-admin@example.com
-          REPOMEMO_ADMIN_PASSWORD: a-long-enough-smoke-password-1
+          REPOMEMO_ADMIN_PASSWORD: a-long-enough-password-1
           REPOMEMO_MAIL_CATCHER_KEY: e2e/api-checks/.catcher/key.pem
           REPOMEMO_MAIL_CATCHER_CERT: e2e/api-checks/.catcher/cert.pem
           REPOMEMO_FIXTURE_REPO: /run/fixture-repo
@@ -910,7 +910,8 @@ jobs:
         run: |
           sh deploy/backup-volumes.sh --project repomemo-a --out "$RUNNER_TEMP/copies" --all
           test -f "$RUNNER_TEMP/copies/backup.txt"
-          curl --fail --silent http://127.0.0.1:8080/health/ready
+          # The web container was started a moment ago: its port is open before Caddy listens on it.
+          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health/ready
       - name: A second copy into the same folder is refused
         run: if sh deploy/backup-volumes.sh --project repomemo-a --out "$RUNNER_TEMP/copies" --all; then echo "it should have refused" >&2; exit 1; fi
       - name: Stop the first stack and restore into a second

@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 
 const EMAIL = "journeys@example.com";
-const PASSWORD = "a-long-enough-journey-password-1";
+const PASSWORD = "a-long-enough-password-1";
 const SETUP_CODE = process.env.REPOMEMO_E2E_SETUP_CODE ?? "";
 const NOTE = "# Decisions\n\nA booking that is not confirmed within 24 hours is released.\n";
 

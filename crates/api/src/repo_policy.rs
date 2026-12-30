@@ -215,7 +215,10 @@ mod tests {
 
     #[test]
     fn restricted_policy_keeps_links_inside_the_roots() {
-        let base = std::env::temp_dir().join(format!("repomemo-roots-{}", uuid_like()));
+        // By its full name: a Windows runner's temporary folder is given by its short one (`RUNNER~1`), which is refused on purpose.
+        let base = std::fs::canonicalize(std::env::temp_dir())
+            .unwrap()
+            .join(format!("repomemo-roots-{}", uuid_like()));
         let allowed = base.join("allowed");
         let other = base.join("other");
         std::fs::create_dir_all(allowed.join("repo")).unwrap();

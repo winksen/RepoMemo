@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 
 const EMAIL = "journeys@example.com";
-const PASSWORD = "a-long-enough-journey-password-1";
+const PASSWORD = "a-long-enough-password-1";
 const DAY = "2026-12-10";
 
 async function api(request) {
