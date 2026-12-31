@@ -2,7 +2,11 @@
 //! download is not the same in every webview (some save nothing, some save without asking), so the client hands the bytes to the
 //! shell instead. The shell writes nowhere the person did not point at, and takes the name only as a suggestion.
 
-use std::fs;
+use std::{
+    fs,
+    io::{self, Write},
+    path::Path,
+};
 
 use tauri::{
     ipc::{InvokeBody, Request},
@@ -14,6 +18,18 @@ use tauri_plugin_dialog::DialogExt;
 const NAME_HEADER: &str = "x-file-name";
 const FALLBACK_NAME: &str = "download";
 const MAX_NAME_CHARS: usize = 120;
+
+/// Writes a file the app reads back, whole or not at all: beside it first, then moved over it, so a cut in the middle
+/// leaves what was there.
+pub(crate) fn write_whole(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut beside = path.as_os_str().to_owned();
+    beside.push(".new");
+    let mut file = fs::File::create(&beside)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(&beside, path)
+}
 
 /// Reads `%XX` escapes as UTF-8; `None` for a bad escape or bytes that are not UTF-8.
 pub(crate) fn percent_decode(text: &str) -> Option<String> {
@@ -85,6 +101,18 @@ pub async fn save_file(app: AppHandle, request: Request<'_>) -> Result<Option<St
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_settings_file_is_replaced_whole() {
+        let folder = std::env::temp_dir().join(format!("repomemo-whole-{}", uuid::Uuid::new_v4()));
+        fs::create_dir_all(&folder).unwrap();
+        let file = folder.join("local.json");
+        write_whole(&file, b"first").unwrap();
+        write_whole(&file, b"second").unwrap();
+        assert_eq!(fs::read(&file).unwrap(), b"second");
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 1, "nothing is left beside it");
+        fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn the_name_arrives_percent_encoded_and_a_bad_escape_is_refused() {
