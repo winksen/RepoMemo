@@ -148,10 +148,22 @@ LABEL org.opencontainers.image.title="repomemo-converter" \
 ENTRYPOINT ["repomemo-soffice-listener"]
 
 # ---------------------------------------------------------------------------
+# Caddy, built with the Go and the libraries that fix what the image scan finds in its own release (V0.15.19).
+# shortcut: only while Caddy 2.11.9 is the newest release; when a later one scans clean, take this stage and its two COPYs out.
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS caddy
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+RUN go install github.com/caddyserver/xcaddy/cmd/xcaddy@v0.4.7 \
+    && xcaddy build v2.11.9 --output /caddy \
+        --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
+        --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2 \
+    && /caddy version
+
+# ---------------------------------------------------------------------------
 # The edge (V0.4.18): TLS and nothing else, optional, in front of the web image. Caddy gets a certificate for a
 # public name, makes its own for localhost, or uses the ones mounted at /certs (docker/edge-entrypoint.sh).
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS edge
 RUN apk upgrade --no-cache
+COPY --from=caddy /caddy /usr/bin/caddy
 COPY docker/Caddyfile.edge /etc/caddy/Caddyfile
 COPY --chmod=0755 docker/edge-entrypoint.sh /usr/local/bin/repomemo-edge-entrypoint
 EXPOSE 80 443 443/udp
@@ -172,14 +184,12 @@ ENTRYPOINT ["repomemo-edge-entrypoint"]
 # ---------------------------------------------------------------------------
 # The web client on its own (V0.4.15): the built app behind a small static server, over plain HTTP on 8080, with
 # no API and no TLS. A front door brings the certificate; REPOMEMO_WEB_API_URL and REPOMEMO_PRODUCT_NAME say
-# what the app is told when it starts (/config.json). Caddy's file capability is taken off so that the image
-# also runs with every capability dropped.
+# what the app is told when it starts (/config.json). The Caddy copied in has no file capability, so the image also
+# runs with every capability dropped.
 FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 AS webapp
 RUN apk upgrade --no-cache \
-    && adduser -S -D -H -u 10001 -h /nonexistent repomemo \
-    && apk add --no-cache libcap-setcap \
-    && (setcap -r /usr/bin/caddy || true) \
-    && apk del libcap-setcap
+    && adduser -S -D -H -u 10001 -h /nonexistent repomemo
+COPY --from=caddy /caddy /usr/bin/caddy
 COPY --from=web /build/apps/desktop/dist /srv/web
 COPY deny.toml THIRD_PARTY_NOTICES.m[d] /usr/share/doc/repomemo/
 COPY docker/Caddyfile.web /etc/caddy/Caddyfile
