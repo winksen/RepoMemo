@@ -10,6 +10,12 @@ test("the feed names the version, the notes and, per platform, the file and its 
   assert.deepEqual(feed, { version: "1.2.3", notes: "What changed.", pub_date: "2026-10-26T00:00:00.000Z", platforms: { "windows-x86_64": { signature: "dW50cnVzdGVk", url: file.url } } });
 });
 
+test("a Linux file is listed under the kind it was installed from", () => {
+  const files = ["appimage", "deb", "rpm"].map((kind) => ({ ...file, platform: `linux-x86_64-${kind}` }));
+  assert.deepEqual(Object.keys(buildFeed({ version: "1.2.3", files }).platforms), ["linux-x86_64-appimage", "linux-x86_64-deb", "linux-x86_64-rpm"]);
+  assert.throws(() => buildFeed({ version: "1.2.3", files: [{ ...file, platform: "linux-x86_64-snap" }] }), /not one of/);
+});
+
 test("a file with no signature, a plain-http address or an unknown platform is refused", () => {
   assert.throws(() => buildFeed({ version: "1.2.3", files: [{ ...file, signature: "  " }] }), /signature of windows-x86_64 is empty/);
   assert.throws(() => buildFeed({ version: "1.2.3", files: [{ ...file, url: file.url.replace("https", "http") }] }), /must be https/);

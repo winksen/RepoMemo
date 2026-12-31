@@ -105,7 +105,8 @@ titled RepoMemo, and checks that the package registers `repomemo://` links.
 - **The personal edition** (V0.15.21) is the `personal` job of the same workflow: the server is built first and packed beside the app
   (`tauri.personal.conf.json`), the files are named `RepoMemo-Personal_*` and kept as `desktop-linux-personal-x64`. CI opens it on Ubuntu, tries
   its server with `node scripts/try-personal.mjs <server program>`, and installs and removes the packages in Debian and Fedora containers.
-- **Not yet.** Linux arm64, and signed updates for Linux (the feed carries Windows only; a Linux app is updated by installing again).
+- **Not yet.** Linux arm64. (Updates: the feeds list the AppImage, the `.deb` and the `.rpm` since V0.15.23; a package is installed with the person's
+  password.)
 
 ## The Desktop App On macOS
 

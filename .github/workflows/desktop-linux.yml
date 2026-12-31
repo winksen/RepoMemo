@@ -6,6 +6,11 @@ name: Desktop Linux
 on:
   # On a tag, release.yml calls this (V0.11.267).
   workflow_call:
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: false
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: false
   pull_request:
     paths:
       - "apps/desktop/**"
@@ -36,6 +41,10 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    env:
+      # Updates are signed only when the repository has the signing key; the app carries the matching public key.
+      HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      REPOMEMO_UPDATE_PUBKEY: ${{ vars.REPOMEMO_UPDATE_PUBKEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -118,6 +127,18 @@ jobs:
             kill -0 "$pid" || { echo "the installed app exited"; exit 1; }
             kill "$pid"
           '
+      # After the tries, so that what is signed is what was tried. The version is part of the signature (requireSignedVersion).
+      - name: Sign them for the update feed (only when the repository has the key)
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for file in dist-desktop-ci/*.AppImage dist-desktop-ci/*.deb dist-desktop-ci/*.rpm; do
+            npx tauri signer sign --app-version "$version" "$file"
+            test -s "$file.sig"
+          done
       # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it.
       - name: Attest the files
         if: github.ref_type == 'tag'
@@ -149,6 +170,9 @@ jobs:
       contents: read
       id-token: write
       attestations: write
+    env:
+      HAS_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      REPOMEMO_UPDATE_PUBKEY: ${{ vars.REPOMEMO_UPDATE_PUBKEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -226,6 +250,18 @@ jobs:
             sh /work/scripts/try-personal-package.sh /work/dist-personal-ci
           docker run --rm -v "$PWD:/work:ro" fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 \
             sh /work/scripts/try-personal-package.sh /work/dist-personal-ci
+      # After the tries, so that what is signed is what was tried. The version is part of the signature (requireSignedVersion).
+      - name: Sign them for the update feed (only when the repository has the key)
+        if: env.HAS_SIGNING_KEY == 'true'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          for file in dist-personal-ci/*.AppImage dist-personal-ci/*.deb dist-personal-ci/*.rpm; do
+            npx tauri signer sign --app-version "$version" "$file"
+            test -s "$file.sig"
+          done
       - name: Attest the files
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

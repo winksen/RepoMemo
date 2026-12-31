@@ -80,7 +80,9 @@ When your team has a RepoMemo server and you have an account on it, open the wor
 
 Turn on **Check for updates** in the account menu. When a newer release exists, RepoMemo shows what is new; **Install and restart**
 downloads it, checks its signature, and replaces the app and its server together. Your work is not touched. A portable copy is not
-updated this way: unzip the newer one over it. On Linux, install the newer file over the old one.
+updated this way: unzip the newer one over it.
+
+On Linux the AppImage replaces itself; for the `.deb` and the `.rpm` your system asks for your password. **Check for updates** is there only in a release made with the update key; without it, install the newer file over the old one.
 
 ## What is not included
 
