@@ -164,7 +164,23 @@ if (converterBlock) {
 // and waits for the server to be healthy, asks `/health/ready` through the edge, and a job on an arm64 runner that
 // builds the stages the compose file builds for that platform.
 const ci = workflows.find(([name]) => name === "ci.yml")?.[1] ?? "";
-if (!/docker compose up\b[^\n]*--build[^\n]*--wait\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job that builds the stack and waits for it (docker compose up --build --wait)");
+if (!/docker compose up\b[^\n]*--no-build[^\n]*--wait\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job that starts the stack and waits for it (docker compose up --no-build --wait)");
+// The images of the commit are built once and handed to the jobs that run them (V0.15.32): a job that names one without taking
+// them would pull a released image, or build the server again for ten minutes.
+{
+  const jobs = [...ci.slice(ci.search(/^jobs:/m)).matchAll(/^  ([\w-]+):\n((?:(?:    .*)?\n)*)/gm)].map(([, name, body]) => [name, body]);
+  const images = jobs.find(([name]) => name === "images")?.[1] ?? "";
+  for (const [name, target] of [["server", "server"], ["web", "webapp"], ["edge", "edge"]]) {
+    if (!new RegExp(`docker build[^\\n]*--target ${target}\\b[^\\n]*--tag repomemo-${name}:local`).test(images)) problems.push(`the images job of ci.yml does not build the ${name} image`);
+  }
+  const builders = ["images", "images-arm64", "upgrade-script"];
+  for (const [name, body] of jobs) {
+    if (builders.includes(name)) continue;
+    const runsThem = /up --no-build|repomemo-(?:server|web|edge):/.test(body);
+    if (runsThem && !(/needs: (?:images\b|\[[^\]]*\bimages\b)/.test(body) && /docker load/.test(body))) problems.push(`the ${name} job of ci.yml runs the images without taking them from the images job`);
+    if (/up --build|docker build[^\n]*--target (?:server|webapp|edge)\b[^\n]* \.$/m.test(body)) problems.push(`the ${name} job of ci.yml builds images that the images job already made`);
+  }
+}
 if (!/curl[^\n]*https:\/\/localhost\/health\/ready/.test(ci)) problems.push(".github/workflows/ci.yml does not ask /health/ready through the edge");
 if (!/docker compose down\b/.test(ci)) problems.push(".github/workflows/ci.yml does not take the stack down again");
 if (!/runs-on:\s*ubuntu-24\.04-arm\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job on an arm64 runner");
@@ -1004,9 +1020,7 @@ for (const pattern of [".git", ".env", "workspace-data", "target"]) {
   else {
     if (!/TRIVY_IMAGE:\s*\S+@sha256:[0-9a-f]{64}\b/.test(job)) problems.push("the image-scan job's scanner is not pinned by digest");
     if (!/--severity HIGH,CRITICAL/.test(job) || !/--exit-code 1/.test(job)) problems.push("the image-scan job does not fail on a high or critical finding");
-    for (const [name, target] of [["server", "server"], ["converter", "converter"], ["edge", "edge"], ["web", "webapp"]]) {
-      if (!new RegExp(String.raw`--target ${target}\b[^\n]*--tag repomemo-${name}:scan`).test(job)) problems.push(`the image-scan job does not build the ${name} image`);
-    }
+    if (!/for name in server converter edge web; do/.test(job) || !/"repomemo-\$name:local"/.test(job)) problems.push("the image-scan job does not read the four images");
     if (!/upload-artifact@/.test(job)) problems.push("the image-scan job does not keep its reports");
   }
   if (!existsSync(".trivyignore")) problems.push(".trivyignore is missing (it may be empty)");

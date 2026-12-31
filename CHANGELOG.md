@@ -2,6 +2,21 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.32 (2026-12-31)
+
+Images are built once
+
+### Changed
+- CI builds the server, web and proxy images of a commit in one job and hands them to the 13 jobs that run them. Each of those built them again, 7 to 15 minutes for checks that often take seconds.
+- Three kinds of build stay apart because they are different builds: the images for arm64, the two versions the upgrade script moves between (the version is compiled in) and the previous release.
+
+### Added
+- The arm64 job lists who listens when its stack does not start. Port 443 was taken on the runner once, on 2026-12-31, by something the log does not name.
+
+### Checks
+- The container check passes, and refuses a job that runs the images without taking them or builds them again (tried on two broken copies). The workflow's syntax passes.
+- Not run: the workflow.
+
 ## V0.15.31 (2026-12-31)
 
 Nothing is tested twice
@@ -95,7 +110,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.105).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.106).
 
 ## V0.15.23 (2026-12-31)
 
