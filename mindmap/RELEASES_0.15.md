@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.26` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.27` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -52,7 +52,7 @@
 | **V0.15.24** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Server package for Debian and Ubuntu | Build a `.deb` of the server with its service and configuration | `apt install` gives a running service |
 | **V0.15.25** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Images for both processors tested | Run the container tests on arm64 as on x64 | Both pass the first hour |
 | **V0.15.26** | 🧪 2026-12-31 | FP. Built by CI, every time | ✨ | Website told of a release | Have repomemo.com rebuild itself when a release is published, and offer every Windows and Linux file of the personal edition | A published release is on the download page without a hand |
-| **V0.15.27** | 🔜 | FU. Closing | 📘 | Install guides per system | Write one page per system with pictures, verification and removal | A person who never saw RepoMemo installs it from the page |
+| **V0.15.27** | 🧪 2026-12-31 | FU. Closing | 📘 | Install guides per system | Write one page per system with pictures, verification and removal | A person who never saw RepoMemo installs it from the page |
 | **V0.15.28** | 🔜 | FU. Closing | 📘 | Where the line stands | Record what the first release still needs and what was not checked | The list is short enough to act on |
 | **V0.15.29** | 🔜 | FF. Addresses and identity | ✨ | Feed address can move | Let the app follow one signed redirect of its feed to a new address | A test feed moves and the app keeps updating |
 | **V0.15.30** | 🔜 | FF. Addresses and identity | 📘 | First published pre-release | Tag and publish a pre-release from the workflow and download it back | Every file of the page matches `SHA256SUMS` and its attestation |

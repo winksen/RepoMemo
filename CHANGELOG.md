@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.27 (2026-12-31)
+
+Install guides per system
+
+### Changed
+- The install guide has a section for Windows, for Debian and Ubuntu, for Fedora, for another Linux and for Docker: how to check, install, start, update and remove RepoMemo, for one person and for a team.
+
+### Checks
+- The commands were read from the packages' own names and scripts; none was run. Pictures are left out until there are published files to take them of, and it stays one page instead of one per system.
+
 ## V0.15.26 (2026-12-31)
 
 Website told of a release
