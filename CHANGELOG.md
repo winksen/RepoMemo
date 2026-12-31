@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.29 (2026-12-31)
+
+Checks reach their scripted model
+
+### Fixed
+- The browser journeys and the CAIRN checks could not set up their model: the server calls only the AI hosts its operator names, and neither stack of CI named the scripted one.
+
+### Checks
+- Found in the CI run of V0.15.28, in the browser journeys' log. The CAIRN checks have the same gap and are fixed with it, before their job had reported. The journeys after the first have not run yet.
+
 ## V0.15.28 (2026-12-31)
 
 Where the line stands
@@ -57,7 +67,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.102).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.103).
 
 ## V0.15.23 (2026-12-31)
 
