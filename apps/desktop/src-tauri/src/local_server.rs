@@ -239,6 +239,10 @@ impl Running {
             .current_dir(home)
             .stdout(output)
             .stderr(errors)
+            // The app holds the other end: the server stops when it closes, however the app ended (macOS and Linux have
+            // no job object for that).
+            .stdin(Stdio::piped())
+            .env("REPOMEMO_EXIT_WITH_APP", "1")
             .env("REPOMEMO_BACKUP_DIR", local_backups::folder(home))
             .env("REPOMEMO_BACKUP_KEY", local_backups::key()?);
         self.proof_key = new_secret();

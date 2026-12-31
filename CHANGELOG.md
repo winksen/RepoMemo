@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.3 (2026-12-31)
+
+Server ends with the app on macOS
+
+### Fixed
+- The server the desktop app starts stops when the app ends in any way on macOS and Linux too: the app holds the server's input, and the server stops when it closes. Windows keeps its job object as well.
+
+### Checks
+- `cargo check --tests` passes for the server and the desktop app, and `cargo fmt`. **Not run**: the tests, and killing the app on macOS or Linux.
+
 ## V0.15.2 (2026-12-31)
 
 One place for the addresses
