@@ -77,11 +77,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
           rm -rf node_modules apps/desktop/node_modules
-      - name: Build it (and, for a published release, push it under a tag of its own architecture)
-        env:
-          PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
-          GITHUB_ACTOR_NAME: ${{ github.actor }}
-          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build it
         run: |
           version="$(node -p "require('./package.json').version")"
           owner="${GITHUB_REPOSITORY_OWNER,,}"
@@ -91,9 +87,35 @@ jobs:
             --build-arg "REPOMEMO_BUILD_DATE=$(git log -1 --format=%cI)" \
             --build-arg "REPOMEMO_IMAGE_TAG=${version}" \
             --tag "${reference}" .
+          echo "REFERENCE=${reference}" >> "$GITHUB_ENV"
+      # On the processor it was built for (V0.15.25): an image that does not start is never pushed.
+      - name: It starts and is ready
+        run: |
+          options=()
+          case "${{ matrix.image.name }}" in
+            server)
+              options=(--env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)")
+              ready="repomemo-server --health" ;;
+            web) ready="wget -q -O /dev/null http://127.0.0.1:8080/healthz" ;;
+            converter) ready="test -S /run/soffice/convert.sock" ;;
+            edge) ready="grep -Eqi ':01BB [0-9A-F:]+ 0A ' /proc/net/tcp /proc/net/tcp6" ;;
+          esac
+          docker run --detach --name tried "${options[@]}" "${REFERENCE}"
+          for attempt in $(seq 1 60); do
+            if docker exec tried sh -c "$ready"; then docker rm --force tried; exit 0; fi
+            sleep 1
+          done
+          docker logs --tail 80 tried
+          exit 1
+      - name: Push it under a tag of its own architecture (only for a published release)
+        env:
+          PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}
+          GITHUB_ACTOR_NAME: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
           if [ "${PUSH}" = "true" ]; then
             printf '%s' "${REGISTRY_TOKEN}" | docker login "${REGISTRY}" --username "${GITHUB_ACTOR_NAME}" --password-stdin
-            docker push "${reference}"
+            docker push "${REFERENCE}"
           fi
       - name: Build evidence
         if: always()

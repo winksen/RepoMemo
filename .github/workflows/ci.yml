@@ -1291,27 +1291,47 @@ jobs:
           if grep 'Compiling ' second.log | grep -v 'Compiling repomemo-'; then echo "dependencies were compiled again" >&2; exit 1; fi
 
   # The images for arm64 (roadmap O7b, V0.3.23): built natively on an arm64 runner, so nothing is emulated, and
-  # looked at once: the server's binary and git are arm64 builds. Nothing is pushed anywhere.
+  # looked at once: the server's binary and git are arm64 builds. Since V0.15.25 the stack is started from them and goes through
+  # the same first hour as on x64. Nothing is pushed anywhere.
   images-arm64:
     name: Images for arm64
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 60
+    timeout-minutes: 75
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build the server image
-        run: docker build --platform linux/arm64 --target server --tag repomemo-server:arm64 .
+        run: docker build --platform linux/arm64 --target server --tag repomemo-server:local .
       - name: Build the web image
-        run: docker build --platform linux/arm64 --target webapp --tag repomemo-web:arm64 .
+        run: docker build --platform linux/arm64 --target webapp --tag repomemo-web:local .
       - name: Build the edge image
-        run: docker build --platform linux/arm64 --target edge --tag repomemo-edge:arm64 .
+        run: docker build --platform linux/arm64 --target edge --tag repomemo-edge:local .
       - name: Both images are arm64 ones, and the server image has its git
         run: |
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-server:arm64)" = "arm64"
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-web:arm64)" = "arm64"
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-edge:arm64)" = "arm64"
-          docker run --rm --entrypoint git repomemo-server:arm64 --version
+          test "$(docker image inspect --format '{{.Architecture}}' repomemo-server:local)" = "arm64"
+          test "$(docker image inspect --format '{{.Architecture}}' repomemo-web:local)" = "arm64"
+          test "$(docker image inspect --format '{{.Architecture}}' repomemo-edge:local)" = "arm64"
+          docker run --rm --entrypoint git repomemo-server:local --version
+      - name: The stack starts from them
+        run: |
+          {
+            echo "REPOMEMO_HOST=localhost"
+            echo "COMPOSE_PROFILES=edge"
+            echo "REPOMEMO_SETUP_CODE=SMOKETEST2345"
+            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
+            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
+          } > .env
+          docker compose up --no-build --detach --wait --wait-timeout 300
+      - name: The first hour, through the proxy and the containers
+        run: REPOMEMO_SMOKE_SETUP_CODE=SMOKETEST2345 node scripts/smoke-test.mjs https://localhost
+        env:
+          NODE_TLS_REJECT_UNAUTHORIZED: "0"
+      - name: What the stack logged
+        if: failure()
+        run: docker compose logs --no-color --tail 200
 
   # An environment folder made by 0.2.0 (its schema, rows and files) is opened by the current code and
   # migrated in place with its data intact (roadmap R9). The same test also runs in the job below; it has

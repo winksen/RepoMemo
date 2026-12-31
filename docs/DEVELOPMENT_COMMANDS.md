@@ -345,8 +345,8 @@ linters whose backlog may only shrink: ESLint and `clippy:check`.
 Licenses and banned crates are checked as well; duplicate versions only warn.
 Two jobs try the container for real: one writes a `.env` with throwaway secrets, runs
 `docker compose up --build --detach --wait` and asks `/health/ready` through the proxy, and one builds the
-server and proxy images for `linux/arm64` on an arm64 runner and checks their architecture (nothing is
-published). Both build the Rust server in the image, so they take a while.
+server, web and proxy images for `linux/arm64` on an arm64 runner, checks their architecture, starts the stack from them and runs the
+same first hour (`scripts/smoke-test.mjs`) (nothing is published). Both build the Rust server in the image, so they take a while.
 
 ## Check A Running Server
 

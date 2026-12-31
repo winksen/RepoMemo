@@ -368,6 +368,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     for (const image of ["{ name: server, target: server }", "{ name: converter, target: converter }", "{ name: edge, target: edge }", "{ name: web, target: webapp }"]) {
       if (!release.includes(image)) problems.push(`the release images workflow does not build ${image}`);
     }
+    if (!/docker run --detach --name tried[\s\S]*docker push/.test(release)) problems.push("the release images are pushed without having been started");
     if (!release.includes('--tag "${name}:${version}" --tag "${name}:${minor}" --tag "${name}:latest"')) problems.push("the release images are not named X.Y.Z, X.Y and latest");
     if (!release.includes("PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}") || !release.includes('if [ "${PUSH}" = "true" ]') || !/^  manifest:\n[\s\S]*?if: github\.event_name == 'release' && !github\.event\.release\.prerelease/m.test(release)) problems.push("only a published release may push an image or name it");
     if (/^permissions:\s*\n\s+(contents|packages):\s*write/m.test(release) || (release.match(/packages: write/g) ?? []).length !== 2) problems.push("only the build and manifest jobs may write packages");

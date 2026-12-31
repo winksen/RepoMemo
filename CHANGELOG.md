@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.25 (2026-12-31)
+
+Images for both processors tested
+
+### Changed
+- Each release image is started on the processor it was built for, x64 and arm64, and must be ready before it can be pushed.
+- CI starts the stack from the arm64 images and takes it through the same first hour as on x64: setup, a workspace, an upload, search, a backup, an export and an import.
+
+### Checks
+- The workflows pass a syntax check. Neither job has run with these steps; no image was built here.
+
 ## V0.15.24 (2026-12-31)
 
 Server package for Debian and Ubuntu
