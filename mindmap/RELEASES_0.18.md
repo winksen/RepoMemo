@@ -10,7 +10,7 @@
 
 **Tracks:** GN. Talk where the work is (V0.18.1 to V0.18.16) · GO. Who is here (V0.18.17 to V0.18.23) · GP. Write together (V0.18.24 to V0.18.33) · GQ. Plan the work (V0.18.34 to V0.18.53) · GR. Projects people can follow (V0.18.54 to V0.18.63) · GS. Told once, at the right time (V0.18.64 to V0.18.74) · GT. Slack, Teams, Discord and mail (V0.18.75 to V0.18.87) · GU. Connected to the tools a team has (V0.18.88 to V0.18.145) · GV. Know what we know (V0.18.146 to V0.18.159) · GW. Sharing with care (V0.18.160 to V0.18.167) · GX. CAIRN for the team (V0.18.168 to V0.18.178) · GY. Rules that do the repeating (V0.18.179 to V0.18.185) · GZ. Ready for each kind of team (V0.18.186 to V0.18.195) · HA. Closing (V0.18.196 to V0.18.199).
 
-**Entry:** The 0.15 line has closed, since live updates between people need its event work.
+**Entry:** The 0.16 line has closed, since live updates between people need its event work.
 
 **Exit:** A team of five runs a two-week iteration in RepoMemo with its own repository, tracker and chat connected, and records what it had to do elsewhere.
 

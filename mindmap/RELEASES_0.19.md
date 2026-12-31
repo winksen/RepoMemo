@@ -10,7 +10,7 @@
 
 **Tracks:** HB. Single sign-on (V0.19.1 to V0.19.12) · HC. Tried with each provider (V0.19.13 to V0.19.20) · HD. Accounts from the directory (V0.19.21 to V0.19.31) · HE. Passkeys and strong sign-in (V0.19.32 to V0.19.39) · HF. Who may do what (V0.19.40 to V0.19.50) · HG. One policy, many organizations (V0.19.51 to V0.19.66) · HH. Keep and destroy (V0.19.67 to V0.19.75) · HI. Proof of what happened (V0.19.76 to V0.19.85) · HJ. Encryption and keys (V0.19.86 to V0.19.96) · HK. Content that must not leak (V0.19.97 to V0.19.104) · HL. Where data lives (V0.19.105 to V0.19.109) · HM. Administration for thousands (V0.19.110 to V0.19.121) · HN. Several companies on one server (V0.19.122 to V0.19.128) · HO. At the size of a company (V0.19.129 to V0.19.138) · HP. AI under control (V0.19.139 to V0.19.148) · HQ. Moving in from large systems (V0.19.149 to V0.19.154) · HR. Years of running (V0.19.155 to V0.19.160) · HS. On your own ground (V0.19.161 to V0.19.169) · HT. For their own programs (V0.19.170 to V0.19.173) · HU. Answers for a security team (V0.19.174 to V0.19.188) · HV. Tables an auditor asks for (V0.19.189 to V0.19.195) · HW. Closing (V0.19.196 to V0.19.199).
 
-**Entry:** PostgreSQL is proven (0.12) and several servers run together (0.15).
+**Entry:** PostgreSQL is proven (0.12) and several servers run together (0.16).
 
 **Exit:** An administrator who has never seen RepoMemo connects a test identity provider, provisions 5,000 people, applies a policy, places a hold, exports the audit log and restores a backup from the guides alone.
 
@@ -152,16 +152,16 @@
 | **V0.19.126** | 🔜 | HN. Several companies on one server | 🔧 | End of an organization | Export, hold, wait and destroy an organization with two confirmations | Nothing is left and the record says when |
 | **V0.19.127** | 🔜 | HN. Several companies on one server | 🔧 | Fair share between organizations | Bound the work, storage and AI of one so the rest stay quick | A load test on one leaves the others within budget |
 | **V0.19.128** | 🔜 | HN. Several companies on one server | 🔧 | Who runs the server | Show organizations who operates it and what the operator can reach | The page matches the real roles |
-| **V0.19.129** | 🔜 | HO. At the size of a company | 🔧 | At size: ten thousand people in pickers and lists | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.130** | 🔜 | HO. At the size of a company | 🔧 | At size: a thousand workspaces in lists and search | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.131** | 🔜 | HO. At the size of a company | 🔧 | At size: five hundred groups across folders | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.132** | 🔜 | HO. At the size of a company | 🔧 | At size: a hundred million audit entries | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.133** | 🔜 | HO. At the size of a company | 🔧 | At size: ten thousand folder rules in one workspace | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.134** | 🔜 | HO. At the size of a company | 🔧 | At size: five years of versions | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.135** | 🔜 | HO. At the size of a company | 🔧 | At size: two thousand people signing in at nine | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.136** | 🔜 | HO. At the size of a company | 🔧 | At size: a full directory sync at night | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.137** | 🔜 | HO. At the size of a company | 🔧 | At size: fifty connectors of one organization | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
-| **V0.19.138** | 🔜 | HO. At the size of a company | 🔧 | At size: an export of one terabyte | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.15 and stays usable |
+| **V0.19.129** | 🔜 | HO. At the size of a company | 🔧 | At size: ten thousand people in pickers and lists | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.130** | 🔜 | HO. At the size of a company | 🔧 | At size: a thousand workspaces in lists and search | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.131** | 🔜 | HO. At the size of a company | 🔧 | At size: five hundred groups across folders | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.132** | 🔜 | HO. At the size of a company | 🔧 | At size: a hundred million audit entries | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.133** | 🔜 | HO. At the size of a company | 🔧 | At size: ten thousand folder rules in one workspace | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.134** | 🔜 | HO. At the size of a company | 🔧 | At size: five years of versions | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.135** | 🔜 | HO. At the size of a company | 🔧 | At size: two thousand people signing in at nine | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.136** | 🔜 | HO. At the size of a company | 🔧 | At size: a full directory sync at night | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.137** | 🔜 | HO. At the size of a company | 🔧 | At size: fifty connectors of one organization | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
+| **V0.19.138** | 🔜 | HO. At the size of a company | 🔧 | At size: an export of one terabyte | Create it, find what is slow or unreadable and fix it | The page or job meets the budget of 0.16 and stays usable |
 | **V0.19.139** | 🔜 | HP. AI under control | ✨ | Register of AI use | List every ability with its purpose, model, data and owner | It is made from the settings and exports for an audit |
 | **V0.19.140** | 🔜 | HP. AI under control | ✨ | Models approved before use | Ask for a yes, with the evaluation shown, before a model can be chosen | An unapproved model cannot be used by any route |
 | **V0.19.141** | 🔜 | HP. AI under control | 🔧 | Risk by ability | Give abilities a level that decides who may use them and what is asked first | The strictest level always asks a person |

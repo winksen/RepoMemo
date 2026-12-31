@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.0 (2026-12-31)
+
+Installs come before speed
+
+### Changed
+- The plan: the installs for one person and for teams are now the 0.15 line, before speed and scale, which becomes 0.16 with its rows and numbers unchanged after the dot. Windows and Linux come first; macOS keeps its app and its other rows come after.
+- The rows of 0.15 are numbered in the order they are built, and `mindmap/RELEASES_0.15.md` lists the choices made without the maintainer.
+
+### Checks
+- The version and documentation checks pass. Nothing of the product changes.
+
 ## V0.14.264 (2026-12-30)
 
 The code quality review after a second look

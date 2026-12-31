@@ -14,7 +14,7 @@
 
 **Exit:** A fresh team server runs on PostgreSQL from setup to restore, every storage test passes on both databases in CI, every list route is paged, and `npm run` checks are green on `main`.
 
-**Scope control:** No new screen except the setup page and figures a row names. `pgvector` stays out, and several servers come in 0.15.
+**Scope control:** No new screen except the setup page and figures a row names. `pgvector` stays out, and several servers come in 0.16.
 
 **Type:** ✨ Feature · 🔧 Enhancement · 🐞 Fix · 🔒 Security · 📘 Update (docs, process, evidence, release).
 **Status:** ✅ shipped (with date) · 🧪 built, not validated · 🔄 in progress · 🔜 planned.
