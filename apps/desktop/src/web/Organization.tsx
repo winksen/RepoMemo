@@ -20,7 +20,7 @@ import { OrganizationIconPicker } from "../components/WorkspaceLookPickers";
 import { Toast, showToast } from "../components/ui/toast";
 import { InviteMembers } from "../components/InviteMembers";
 import { OrganizationTemplatesPanel } from "../components/OrganizationTemplatesPanel";
-import { DataTable, SectionedSettings, Tabs, type TabItem } from "../components/blocks";
+import { DataTable, SectionedSettings, Tabs, type TabItem, useAddressTab } from "../components/blocks";
 import { Dialog, DialogCancel } from "../components/ui/dialog";
 import { OrganizationIcon, organizationIconKey } from "./organizationIcons";
 import { arrangeSections } from "./templateSections";
@@ -335,27 +335,42 @@ export function WorkspaceTopbar({
   };
   const openGroup = workspaceGroupOf(activeSection);
   const openSections = groups.find((group) => group.key === openGroup)?.sections ?? [];
+  // People & activity opens a row of its own too: its two screens, chosen by `?tab=`.
+  const [peopleTab, choosePeopleTab] = useAddressTab(["people", "activity"]);
+  const inPeople = isWorkspaceAdmin && activeSection === "people";
   // A line drops from the open group's tab into the row of its sections (V0.11.473); it is drawn at once, only the sections fade in.
-  const sub = openSections.length > 1 ? openSections.map(tab) : null;
+  const sub: TabItem[] | null = inPeople
+    ? [{ key: "people", label: "People", name: "People" }, { key: "activity", label: "Activity", name: "Activity" }]
+    : openSections.length > 1 ? openSections.map(tab) : null;
+  // The administrators' tabs sit at the end of the row, behind the word that says whose they are.
+  const adminTab = (section: WorkspaceSection): TabItem => ({
+    ...tab(section),
+    apart: "Admin",
+    label: <>{nameOf(section)}{section === "people" ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
+    name: nameOf(section),
+  });
   const nav = useRef<HTMLDivElement>(null);
-  const [center, setCenter] = useState(0);
+  // Where the open tab's centre is, from the left of the row and from its right.
+  const [center, setCenter] = useState({ left: 0, right: 0 });
   useLayoutEffect(() => {
     const element = nav.current;
     if (!element) return;
     const measure = () => {
-      const tab = element.querySelector<HTMLElement>(`[data-tab-key="${openGroup}"]`);
-      if (tab) setCenter(Math.round(tab.offsetLeft + tab.offsetWidth / 2 - (tab.parentElement?.scrollLeft ?? 0)));
+      const open = element.querySelector<HTMLElement>(`[data-tab-key="${openGroup ?? activeSection}"]`);
+      if (!open?.parentElement) return;
+      const left = Math.round(open.offsetLeft + open.offsetWidth / 2 - open.parentElement.scrollLeft);
+      setCenter({ left, right: open.parentElement.clientWidth - left });
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const resize = new ResizeObserver(measure);
     resize.observe(element);
     return () => resize.disconnect();
-  }, [openGroup, groups.length]);
-  return <div className="shared-workspace-nav" ref={nav} style={{ "--sub-center": `${center}px` } as CSSProperties}><Tabs
+  }, [openGroup, activeSection, groups.length]);
+  return <div className="shared-workspace-nav" ref={nav} style={{ "--sub-center": `${center.left}px`, "--sub-end": `${center.right}px` } as CSSProperties}><Tabs
     active={openGroup ?? activeSection}
     // Administrators only reach these, so the row does not mark them *Admin*.
-    items={[...groups.filter((group) => !isLesser(group)).map(groupTab), ...(isWorkspaceAdmin ? ADMIN_TABS.map((section) => ({ ...tab(section), label: nameOf(section), name: nameOf(section) })) : [])]}
+    items={[...groups.filter((group) => !isLesser(group)).map(groupTab), ...(isWorkspaceAdmin ? ADMIN_TABS.map(adminTab) : [])]}
     label="Workspace sections"
     more={groups.filter(isLesser).map(groupTab)}
     onSelect={onNavigate ? (key) => {
@@ -366,6 +381,6 @@ export function WorkspaceTopbar({
     } : undefined}
   />
   {/* The open group's sections in a smaller row under it (V0.11.341), so every section is two clicks from any other. */}
-  {sub ? <div className="shared-workspace-sub"><span aria-hidden="true" className="shared-workspace-branch" /><Tabs active={activeSection} className="is-sub" items={sub} key={openGroup ?? ""} label={`${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections`} onSelect={onNavigate ? (key) => onNavigate(key as WorkspaceSection) : undefined} /></div> : null}
+  {sub ? <div className={inPeople ? "shared-workspace-sub is-end" : "shared-workspace-sub"}><span aria-hidden="true" className="shared-workspace-branch" /><Tabs active={inPeople ? peopleTab : activeSection} className="is-sub" items={sub} key={openGroup ?? activeSection} label={inPeople ? "People and activity" : `${WORKSPACE_GROUPS.find((group) => group.key === openGroup)?.label ?? ""} sections`} onSelect={onNavigate ? (key) => inPeople ? choosePeopleTab(key) : onNavigate(key as WorkspaceSection) : undefined} /></div> : null}
   </div>;
 }

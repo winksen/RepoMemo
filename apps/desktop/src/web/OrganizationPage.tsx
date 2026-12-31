@@ -32,7 +32,7 @@ export function OrganizationTopbar({ activeSection, onNavigate, organization }: 
   // The shared tab row, as a workspace's (V0.11.383).
   return <Tabs active={activeSection} items={organizationSections(organization).map((section) => {
     const Icon = TABS[section].icon;
-    return { icon: (open: boolean) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />, key: section, label: TABS[section].label, name: TABS[section].label };
+    return { icon: (open: boolean) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />, key: section, label: TABS[section].label, name: TABS[section].label, apart: section === "administration" ? "Admin" : undefined };
   })} label="Organization sections" onSelect={(key) => onNavigate(key as OrganizationSection)} />;
 }
 

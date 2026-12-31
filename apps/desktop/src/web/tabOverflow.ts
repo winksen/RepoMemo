@@ -57,7 +57,11 @@ export function useOverflowTabs(ref: RefObject<HTMLElement>, keys: string[], act
     if (visible !== null) return;
     const row = ref.current;
     if (!row) return;
-    row.querySelectorAll<HTMLElement>("[data-tab-key]").forEach((tab) => widths.current.set(tab.dataset.tabKey ?? "", tab.offsetWidth));
+    row.querySelectorAll<HTMLElement>("[data-tab-key]").forEach((tab) => {
+      // The word before the first tab of the end group takes room with it.
+      const word = tab.previousElementSibling as HTMLElement | null;
+      widths.current.set(tab.dataset.tabKey ?? "", tab.offsetWidth + (word?.classList.contains("shared-workspace-tabs-apart") ? word.offsetWidth : 0));
+    });
     const next = compute();
     if (next) setVisible(next);
   });

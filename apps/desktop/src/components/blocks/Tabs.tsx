@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Tooltip } from "../ui/tooltip";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
@@ -19,6 +19,8 @@ export interface TabItem {
   prefetch?: string;
   /** A tooltip, such as the usual name of a renamed tab. */
   title?: string;
+  /** Sends the tab to the end of the row, behind this word ("Admin"); tabs that share it sit together. */
+  apart?: string;
 }
 
 /**
@@ -39,13 +41,15 @@ export function Tabs({ active, className, items, label, more = [], onSelect }: {
   const visible = useOverflowTabs(ref, items.map((item) => item.key), active, more.length > 0);
   const shown = visible ? items.filter((item) => visible.has(item.key)) : items;
   const behind = [...(visible ? items.filter((item) => !visible.has(item.key)) : []), ...more];
+  const firstApart = shown.find((item) => item.apart)?.key;
   return <nav aria-label={label} className={cn("shared-workspace-topbar", className)}>
     <div className="shared-workspace-tabs" ref={ref}>
       {shown.map((item) => {
         const open = item.key === active;
-        const tab = <Button aria-current={open ? "page" : undefined} className={open ? "active" : ""} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-key={item.key} disabled={!onSelect} key={item.key} onClick={() => onSelect?.(item.key)} type="button" variant="secondary">{item.icon?.(open)}<span className="shared-workspace-tab-label">{item.label}</span></Button>;
+        const tab = <Button aria-current={open ? "page" : undefined} className={open ? "active" : ""} data-prefetch={onSelect ? item.prefetch : undefined} data-tab-key={item.key} disabled={!onSelect} onClick={() => onSelect?.(item.key)} type="button" variant="secondary">{item.icon?.(open)}<span className="shared-workspace-tab-label">{item.label}</span></Button>;
         // A renamed tab keeps its usual name in a tooltip (V0.11.400: no `title` explains a control).
-        return item.title ? <Tooltip content={item.title} key={item.key}>{tab}</Tooltip> : tab;
+        const named = item.title ? <Tooltip content={item.title}>{tab}</Tooltip> : tab;
+        return <Fragment key={item.key}>{item.key === firstApart ? <span className="shared-workspace-tabs-apart">{item.apart}</span> : null}{named}</Fragment>;
       })}
       {onSelect ? <WorkspaceMoreMenu items={behind.map((item) => ({ icon: item.icon?.(false), label: item.name, onSelect: () => onSelect(item.key), section: item.key }))} /> : null}
       {indicator}

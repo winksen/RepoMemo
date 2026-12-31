@@ -1,6 +1,6 @@
 import { type FormEvent, useMemo, useState } from "react";
 import { useConfirm } from "../../components/ui/confirm-dialog";
-import { DataTable, Tabs, useAddressTab } from "../../components/blocks";
+import { DataTable, useAddressTab } from "../../components/blocks";
 import { ChartLineUpIcon as Timeline, UsersIcon as Users } from "@phosphor-icons/react";
 import { SharedApiError, transferSharedWorkspaceOwnership, removeSharedWorkspaceMember, upsertSharedWorkspaceMember } from "../../lib/sharedApi";
 import { type WorkspaceMember, type WorkspaceRole } from "../../types";
@@ -28,7 +28,8 @@ import { CairnIcon } from "../../components/CairnIcon";
 
 export function PeopleSection({ page }: { page: WorkspacePage }) {
   const confirm = useConfirm();
-  const [tab, chooseTab] = useAddressTab(["people", "activity"]);
+  // People and Activity are two screens of one section, chosen in the row under the workspace tabs; the open one is in the address.
+  const [tab] = useAddressTab(["people", "activity"]);
   const { accessToken, workspace, workspaceId, session, canWrite, canManageMembers, canAssignAdmin, canManageWorkspace, organizationName, isSubmitting, setIsSubmitting, setError, load } = page;
   const useS = sectionState(page.store, "people");
   const [handingTo, setHandingTo] = useState<WorkspaceMember | null>(null);
@@ -83,8 +84,6 @@ export function PeopleSection({ page }: { page: WorkspacePage }) {
 
   return (
 <>
-            {/* People and Activity are two tabs, each one subject (V0.11.371); the open one is in the address. */}
-            <Tabs active={tab} className="is-sub" items={[{ key: "people", label: "People", name: "People" }, { key: "activity", label: "Activity", name: "Activity" }]} label="People and activity" onSelect={chooseTab} />
             {tab === "people" ? <div className="shared-members-section">
               <PanelHeading description={members.length} icon={Users} title="Workspace team" />
               <p className="shared-muted-copy">{canManageMembers ? "Add people and manage their access to this workspace." : "Your workspace role does not allow membership changes."}</p>

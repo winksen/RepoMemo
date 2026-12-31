@@ -204,6 +204,7 @@ describe("the workspace tabs", () => {
     expect(settings.getAttribute("aria-current")).toBe("page");
     expect(screen.getAllByRole("button").slice(-2)).toEqual([screen.getByRole("button", { name: "People & activity" }), settings]);
     expect(screen.getAllByRole("button", { name: "Settings" })).toHaveLength(1);
+    expect(screen.getAllByText("Admin")).toHaveLength(1);
     fireEvent.click(settings);
     expect(onNavigate).toHaveBeenCalledWith("settings");
     cleanup();
