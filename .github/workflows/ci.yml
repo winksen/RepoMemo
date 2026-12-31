@@ -1,13 +1,14 @@
-# What is checked, and when (V0.15.34; the tables are in docs/DEVELOPMENT_COMMANDS.md).
+# What is checked, and when (V0.15.44; the tables are in docs/DEVELOPMENT_COMMANDS.md).
 #
-#   Every push: a pull request, and main. The rules of the repository, the web client, Rust on Linux, and one build of the images
-#   that the stack, the API checks and the browser journeys share. About a quarter of an hour.
-#   Everything: a pull request with the label `full-check`, each night that main has changed (nightly.yml), a release tag
-#   (release.yml) or by hand ("Run workflow"). Adds Windows, PostgreSQL, arm64, the installers, the server's packages,
-#   upgrades, restores and the image scan.
+#   Every push: a pull request, and main.
+#     1. Backend: format, clippy, advisories, compilation, every Rust test on Linux, the desktop shell.
+#     2. Frontend: types, lint, tests and build of the web client, and the rules of the repository.
+#   A pull request with the label `full-check`, or by hand ("Run workflow"): these too.
+#     3. Windows: the solo app, the team app and the server's installer.
+#     4. Linux: the same, and the Docker images with the stack, the API as every role and the browser journeys.
+#   Each night that main has changed (nightly.yml) and a release tag (release.yml): all four, and extended.yml.
 #
-# A job that is only in the full check carries `if: needs.level.outputs.full == 'true'`.
-# Advisory (reported, not blocking): the browser journeys, and duplicate crate versions.
+# A job of the last two carries `if: needs.level.outputs.full == 'true'`. No check is advisory but duplicate crate versions.
 #
 # Every action is pinned to a commit (the release it is, in the comment), and Dependabot proposes the next one
 # (.github/dependabot.yml); `npm run container:check` refuses an action that names a tag or branch.
@@ -34,8 +35,6 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
-  # The compose file pulls the released images (V0.4.40); the build file names those of this commit, which the images job made.
-  COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
 
 jobs:
   level:
@@ -49,97 +48,79 @@ jobs:
           FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.pull_request.labels.*.name, 'full-check') }}
         run: |
           echo "full=$FULL" >> "$GITHUB_OUTPUT"
-          if [ "$FULL" = "true" ]; then echo "Everything is checked." ; else echo "The checks of every push. Add the label full-check to the pull request for everything." ; fi | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$FULL" = "true" ]; then echo "The four checks." ; else echo "Backend and frontend. Add the label full-check to the pull request for Windows, Linux and Docker." ; fi | tee -a "$GITHUB_STEP_SUMMARY"
 
-  versions:
-    name: Repository rules
+  # The shell is left out of the workspace's own clippy and tests, which need none of its system libraries.
+  backend:
+    name: Backend
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: 1.100.1
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: rustfmt
+        run: cargo fmt --all --check
+      - name: clippy
+        if: success() || failure()
+        run: cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        name: Licences, bans and advisories (whole workspace)
+        if: success() || failure()
+        with:
+          command: check bans licenses advisories sources
+      - name: The system libraries the shell builds against
+        if: success() || failure()
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config libssl-dev libgtk-3-dev librsvg2-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
+      - run: npm ci
+        if: success() || failure()
+      # The shell embeds the built web client.
+      - run: npm run build
+        if: success() || failure()
+      - name: Desktop shell tests
+        if: success() || failure()
+        run: cargo test -p repomemo-desktop --locked
+
+  rust-tests:
+    name: Backend tests
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # Every crate is tried: without it a failure in one hides the crates after it.
+      - run: cargo test --workspace --exclude repomemo-desktop --locked --no-fail-fast
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       # The whole history, so a changed template can be compared with the file before it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - run: node scripts/set-version.mjs --check
-        if: success() || failure()
-      - name: Container files agree
-        if: success() || failure()
-        run: node scripts/check-container.mjs
-      - name: Released migrations are unchanged
-        if: success() || failure()
-        run: node scripts/check-migrations.mjs
-      - name: Documentation matches the code
-        if: success() || failure()
-        run: node scripts/check-docs.mjs
-      - name: Every release address is the publisher's
-        run: node scripts/check-addresses.mjs
-      - name: The address check refuses what it should
-        run: node --test scripts/check-addresses.test.mjs
-      - name: Every route is called by a screen or listed
-        if: success() || failure()
-        run: node scripts/check-routes.mjs
-      - name: The route check refuses what it should
-        if: success() || failure()
-        run: node --test scripts/check-routes.test.mjs
-      - name: Templates are valid, and a changed one has a new version
-        if: success() || failure()
-        run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
-      - name: Neither linter is owed more than before
-        if: success() || failure()
-        run: node scripts/check-lint-backlog.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
-      - name: The backlog check refuses what it should
-        if: success() || failure()
-        run: node --test scripts/check-lint-backlog.test.mjs
-      - name: The template checker refuses what it should
-        if: success() || failure()
-        run: node --test scripts/check-templates.test.mjs
-      - name: The release page is written from the changelog
-        if: success() || failure()
-        run: node --test scripts/release-notes.test.mjs
-      - name: The pinning rules refuse what they should
-        if: success() || failure()
-        run: node --test scripts/pins.test.mjs
-      - name: Every error of a start and the first-run setup is in the troubleshooting page
-        if: success() || failure()
-        run: node scripts/check-troubleshooting.mjs
-      - name: The troubleshooting check finds what it should
-        if: success() || failure()
-        run: node --test scripts/check-troubleshooting.test.mjs
-      - name: The desktop app is still the web client (nothing for the desktop alone is unlisted)
-        if: success() || failure()
-        run: node scripts/check-desktop.mjs
-      - name: The parity check refuses what it should
-        if: success() || failure()
-        run: node --test scripts/check-desktop.test.mjs
-      - name: The update feed refuses what is not signed
-        if: success() || failure()
-        run: node --test scripts/update-feed.test.mjs
-      - name: The desktop packaging command checks what it is given
-        if: success() || failure()
-        run: node --test scripts/package-desktop.test.mjs
-      - name: The server packager checks what it is given
-        if: success() || failure()
-        run: npm run package:test
-      - name: The packages, for the licences of what is shipped
-        if: success() || failure()
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: The licence check refuses what it should
-        if: success() || failure()
-        run: node --test scripts/third-party-notices.test.mjs
-      - name: Every shipped component has an allowed licence
-        if: success() || failure()
-        run: node scripts/third-party-notices.mjs --check
-
-  web:
-    name: Web client
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -191,158 +172,131 @@ jobs:
       - name: Audit production dependencies
         if: success() || failure()
         run: npm audit --omit=dev --audit-level=high
+      # The rules of the repository.
+      - run: node scripts/set-version.mjs --check
+        if: success() || failure()
+      - name: Container files agree
+        if: success() || failure()
+        run: node scripts/check-container.mjs
+      - name: Released migrations are unchanged
+        if: success() || failure()
+        run: node scripts/check-migrations.mjs
+      - name: Documentation matches the code
+        if: success() || failure()
+        run: node scripts/check-docs.mjs
+      - name: Every release address is the publisher's
+        if: success() || failure()
+        run: node scripts/check-addresses.mjs
+      - name: The address check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-addresses.test.mjs
+      - name: Every route is called by a screen or listed
+        if: success() || failure()
+        run: node scripts/check-routes.mjs
+      - name: The route check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-routes.test.mjs
+      - name: Templates are valid, and a changed one has a new version
+        if: success() || failure()
+        run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
+      - name: Neither linter is owed more than before
+        if: success() || failure()
+        run: node scripts/check-lint-backlog.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
+      - name: The backlog check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-lint-backlog.test.mjs
+      - name: The template checker refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-templates.test.mjs
+      - name: The release page is written from the changelog
+        if: success() || failure()
+        run: node --test scripts/release-notes.test.mjs
+      - name: The pinning rules refuse what they should
+        if: success() || failure()
+        run: node --test scripts/pins.test.mjs
+      - name: Every error of a start and the first-run setup is in the troubleshooting page
+        if: success() || failure()
+        run: node scripts/check-troubleshooting.mjs
+      - name: The troubleshooting check finds what it should
+        if: success() || failure()
+        run: node --test scripts/check-troubleshooting.test.mjs
+      - name: The desktop app is still the web client (nothing for the desktop alone is unlisted)
+        if: success() || failure()
+        run: node scripts/check-desktop.mjs
+      - name: The parity check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/check-desktop.test.mjs
+      - name: The update feed refuses what is not signed
+        if: success() || failure()
+        run: node --test scripts/update-feed.test.mjs
+      - name: The desktop packaging command checks what it is given
+        if: success() || failure()
+        run: node --test scripts/package-desktop.test.mjs
+      - name: The server packager checks what it is given
+        if: success() || failure()
+        run: npm run package:test
+      - name: The licence check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/third-party-notices.test.mjs
+      - name: Every shipped component has an allowed licence
+        if: success() || failure()
+        run: node scripts/third-party-notices.mjs --check
 
-  # The server, web and proxy images of this commit, built once and handed to every job that runs them (V0.15.32). Fourteen jobs
-  # built the same server image, 7 to 15 minutes each, for checks that take seconds. Two jobs still build their own: the upgrade
-  # script, whose two versions are compiled in, and the images for arm64. The previous release is another commit.
-  images:
-    name: Images
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the server image
-        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target server --tag repomemo-server:local .
-      - name: Build the web image
-        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target webapp --tag repomemo-web:local .
-      - name: Build the edge image
-        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target edge --tag repomemo-edge:local .
-      - name: Pack them
-        run: |
-          set -o pipefail
-          docker save repomemo-server:local repomemo-web:local repomemo-edge:local | zstd -T0 -3 --stdout > images.tar.zst
-          ls -lh images.tar.zst
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: images
-          path: images.tar.zst
-          if-no-files-found: error
-          # Packed already, and of no use once the run is over; a few days so that a failed job can be run again.
-          compression-level: 0
-          retention-days: 3
+  # The files a release holds, built, installed and tried. On a tag release.yml calls these itself, with the signing keys, and keeps
+  # what they make. The two permissions are for the attestations, which only a tag writes.
+  windows-apps:
+    name: Windows apps
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/desktop-windows.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
 
-  # The files an operator starts from, with nothing built or started (one job since V0.15.34): the init scripts in shell and in
-  # PowerShell make a .env that Compose accepts and refuse to overwrite one (V0.4.23); the compose file alone names released images
-  # (V0.4.40); the quick start fetches, checks and unpacks a release (V0.4.41); Caddy and nginx accept the samples (V0.4.34).
-  container-files:
-    name: Container files
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      COMPOSE_FILE: docker-compose.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: The shell script makes a .env
-        if: success() || failure()
-        run: |
-          sh deploy/init.sh --host memo.example.com --output sh.env
-          grep -q '^REPOMEMO_HOST=memo.example.com$' sh.env
-          grep -q '^COMPOSE_PROFILES=edge,postgres$' sh.env
-          grep -Eq '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' sh.env
-          grep -q '^REPOMEMO_DB_DIR=$' sh.env
-          grep -Eq '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' sh.env
-          grep -Eq '^REPOMEMO_SECRET_KEY=[0-9a-f]{64}$' sh.env
-          test "$(stat -c %a sh.env)" = "600"
-          docker compose --env-file sh.env config --quiet
-      - name: It refuses to overwrite, and says why
-        if: success() || failure()
-        run: |
-          if sh deploy/init.sh --output sh.env; then echo "the second run should have been refused" >&2; exit 1; fi
-      - name: Two runs do not share secrets
-        if: success() || failure()
-        run: |
-          sh deploy/init.sh --no-edge --output other.env
-          test "$(grep '^REPOMEMO_JWT_SECRET=' sh.env)" != "$(grep '^REPOMEMO_JWT_SECRET=' other.env)"
-          grep -q '^COMPOSE_PROFILES=postgres$' other.env
-      - name: SQLite is one option away
-        if: success() || failure()
-        run: |
-          sh deploy/init.sh --sqlite --no-edge --output sqlite.env
-          grep -q '^COMPOSE_PROFILES=$' sqlite.env
-          grep -q '^REPOMEMO_DATABASE_URL=$' sqlite.env
-          docker compose --env-file sqlite.env config --format json | grep -q '"REPOMEMO_DB_DIR": "/var/lib/repomemo-db"'
-      - name: The PowerShell script makes the same
-        if: success() || failure()
-        shell: pwsh
-        run: |
-          ./deploy/init.ps1 -HostName memo.example.com -Output ps.env
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' -Quiet)) { throw "no strong JWT secret" }
-          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge,postgres$' -Quiet)) { throw "no edge and postgres profiles" }
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' -Quiet)) { throw "no database address" }
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DB_DIR=$' -Quiet)) { throw "the SQLite folder is not emptied" }
-          $failed = $false
-          try { ./deploy/init.ps1 -Output ps.env } catch { $failed = $true }
-          if (-not $failed) { throw "the second run should have been refused" }
-      - name: The PowerShell file is one Docker Compose accepts
-        if: success() || failure()
-        run: docker compose --env-file ps.env config --quiet
-      - name: A .env, as the init script makes it
-        if: success() || failure()
-        run: sh deploy/init.sh --no-edge
-      - name: The compose file names the released images and builds nothing
-        if: success() || failure()
-        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
-      - name: Another registry is one setting
-        if: success() || failure()
-        run: REPOMEMO_VERSION=9.9.9 REPOMEMO_REGISTRY=registry.example.com/acme docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 registry.example.com/acme
-      - name: The build file is what adds a build
-        if: success() || failure()
-        run: REPOMEMO_VERSION=9.9.9 docker compose -f docker-compose.yml -f docker-compose.build.yml --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs built 9.9.9
-      - name: A release page with the container files and their sums
-        if: success() || failure()
-        run: |
-          mkdir -p "$RUNNER_TEMP/site/v9.9.9"
-          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/site/v9.9.9"
-          (cd "$RUNNER_TEMP/site/v9.9.9" && sha256sum repomemo-compose-9.9.9.tar.gz > SHA256SUMS)
-          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/again"
-          cmp "$RUNNER_TEMP/again/repomemo-compose-9.9.9.tar.gz" "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
-      - name: Fetch, check and unpack
-        if: success() || failure()
-        run: |
-          sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/repomemo"
-          test -f "$RUNNER_TEMP/repomemo/docker-compose.yml"
-          grep -q '^REPOMEMO_VERSION=9.9.9$' "$RUNNER_TEMP/repomemo/.env.example"
-      - name: The init makes a .env, and the stack is the released one
-        if: success() || failure()
-        working-directory: ${{ runner.temp }}/repomemo
-        run: |
-          sh deploy/init.sh --no-edge
-          grep -q '^REPOMEMO_VERSION=9.9.9$' .env
-          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/winksen
-      - name: A download that does not match its sums unpacks nothing
-        if: success() || failure()
-        run: |
-          echo tampered > "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
-          if sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/refused"; then echo "it should have refused" >&2; exit 1; fi
-          test ! -e "$RUNNER_TEMP/refused"
-      - name: Caddy accepts the Caddyfile
-        if: success() || failure()
-        run: |
-          docker run --rm --volume "$PWD/deploy/direct/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-      - name: nginx accepts the configuration
-        if: success() || failure()
-        run: |
-          mkdir -p certs
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=memo.example.com" -keyout certs/privkey.pem -out certs/fullchain.pem
-          docker run --rm --volume "$PWD/deploy/direct/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
-            --volume "$PWD/certs:/etc/letsencrypt/live/memo.example.com:ro" \
-            nginx:1.31.7-alpine@sha256:892bb2152464f0c5d8972593a5f5afaf8054552580b699d95f8ff4af08c2d33d nginx -t
+  windows-server:
+    name: Windows server
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/server-archives.yml
+    with:
+      os: '["windows"]'
+      arch: '["x64"]'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
 
-  # The compose file as a person runs it (roadmap O7b, V0.3.23): the stack is brought up with
-  # throwaway secrets, the server must turn healthy and answer `/health/ready` through the proxy, which has
-  # a certificate of its own for `localhost`.
-  compose:
-    name: The stack, its first hour and the API as every role
-    needs: images
+  linux-apps:
+    name: Linux apps
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/desktop-linux.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  linux-server:
+    name: Linux server
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/server-archives.yml
+    with:
+      os: '["linux"]'
+      arch: '["x64"]'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  # The images of this commit, and what runs on them: the compose file as a person starts it (V0.3.23), the first hour and the API as
+  # every role; then, on a new stack with a scripted AI provider, the browser journeys (V0.11.65), which block since V0.15.44. Windows
+  # runs these same Linux images through Docker Desktop, so there is nothing else to build for it.
+  docker:
+    name: Docker
+    needs: level
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -352,11 +306,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
+          node-version: 22
+      - name: Build the server image
+        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target server --tag repomemo-server:local .
+      - name: Build the web image
+        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target webapp --tag repomemo-web:local .
+      - name: Build the edge image
+        id: images
+        run: docker build --build-arg REPOMEMO_IMAGE_TAG=local --target edge --tag repomemo-edge:local .
       - name: A .env with throwaway secrets
         run: |
           {
@@ -467,30 +426,8 @@ jobs:
         run: |
           docker rm --force personal || true
           docker compose down --volumes
-
-  # Browser journeys (V0.11.65): Playwright walks the web app of this commit against the server image, with a scripted AI
-  # provider on the stack's network. Advisory until it has been seen to pass: the journeys were written without being run.
-  browser-journeys:
-    name: Browser journeys (advisory)
-    needs: images
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    continue-on-error: true
-    env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml:e2e/edge-on-loopback.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: A .env with throwaway secrets
+      - name: Another .env, for the journeys
+        if: ${{ !cancelled() && steps.images.outcome == 'success' }}
         run: |
           {
             echo "REPOMEMO_HOST=localhost"
@@ -500,13 +437,19 @@ jobs:
             echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
           } > .env
       - name: Start the stack with the scripted provider
+        id: journeys
+        if: ${{ !cancelled() && steps.images.outcome == 'success' }}
         run: docker compose up --no-build --detach --wait --wait-timeout 900
+        env:
+          COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml:e2e/edge-on-loopback.yml
       - name: Install Playwright
+        if: ${{ !cancelled() && steps.journeys.outcome == 'success' }}
         working-directory: e2e
         run: |
           npm ci
           npx playwright install --with-deps chromium
-      - name: Walk the journeys
+      - name: Walk the browser journeys
+        if: ${{ !cancelled() && steps.journeys.outcome == 'success' }}
         working-directory: e2e
         run: npm run journeys
         env:
@@ -521,781 +464,28 @@ jobs:
             e2e/playwright-report
             e2e/test-results
           retention-days: 14
-      - name: What the stack logged
+      - name: What the stack of the journeys logged
         if: failure()
         run: docker compose logs --no-color --tail 200
-      - name: Stop the stack
-        if: always()
-        run: docker compose down --volumes
-
-  # The images are scanned (V0.4.13): the server, the converter and the proxy are built and read by Trivy, a container
-  # pinned by digest, for known vulnerabilities in the operating system and in the Rust and npm packages they carry.
-  # A high or critical finding that has a fix fails the job after all three are read; the reports are kept.
-  # `.trivyignore` lists what is accepted, each with a reason.
-  image-scan:
-    name: Image scan
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      TRIVY_IMAGE: ghcr.io/aquasecurity/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: Build the converter image, which no stack here runs
-        run: docker build --target converter --tag repomemo-converter:local .
-      - name: Read each image
-        run: |
-          mkdir -p scan-reports
-          failed=0
-          for name in server converter edge web; do
-            docker run --rm \
-              --volume /var/run/docker.sock:/var/run/docker.sock \
-              --volume "$PWD:/work" --workdir /work \
-              "$TRIVY_IMAGE" image \
-              --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
-              --ignorefile /work/.trivyignore \
-              --format json --output "/work/scan-reports/$name.json" \
-              "repomemo-$name:local" || failed=1
-            docker run --rm \
-              --volume /var/run/docker.sock:/var/run/docker.sock \
-              --volume "$PWD:/work" --workdir /work \
-              "$TRIVY_IMAGE" image \
-              --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /work/.trivyignore \
-              --format table --output "/work/scan-reports/$name.txt" \
-              "repomemo-$name:local" || true
-          done
-          exit "$failed"
-      - name: Keep the reports
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: image-scan-reports
-          path: scan-reports
-          if-no-files-found: warn
-
-  # The web client on its own (V0.4.15): the image runs without the API, read-only and with every capability dropped,
-  # and serves the app with the right headers, the single-page fallback, the runtime configuration and its health route.
-  web-image:
-    name: Web image
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: Start it alone
-        run: |
-          docker run --detach --name web-ci --publish 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
-            --security-opt no-new-privileges:true \
-            --env REPOMEMO_WEB_API_URL=https://api.example.com --env "REPOMEMO_PRODUCT_NAME=Acme Memo" repomemo-web:local
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:8080/healthz > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          docker logs web-ci >&2
-          exit 1
-      - name: The app, the fallback and the headers
-        run: |
-          curl --fail --silent --dump-header page.headers --output page.html http://127.0.0.1:8080/
-          grep -qi '<div id="root">' page.html
-          grep -qi '^cache-control: no-cache' page.headers
-          grep -qi "^content-security-policy: .*connect-src 'self' https://api.example.com[ ;]" page.headers
-          ! grep -qi 'http-equiv="Content-Security-Policy"' page.html
-          grep -qi '^x-content-type-options: nosniff' page.headers
-          grep -qi '^x-frame-options: DENY' page.headers
-          ! grep -qi '^server: ' page.headers
-          curl --fail --silent http://127.0.0.1:8080/workspaces/anything/here | grep -qi '<div id="root">'
-      - name: Hashed files are cached for a year
-        run: |
-          asset=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
-          test -n "$asset"
-          curl --fail --silent --dump-header asset.headers --output /dev/null "http://127.0.0.1:8080$asset"
-          grep -qi '^cache-control: public, max-age=31536000, immutable' asset.headers
-      - name: It tells the app its server and name from the environment
-        run: |
-          test "$(curl --fail --silent http://127.0.0.1:8080/config.json)" = '{"apiUrl":"https://api.example.com","productName":"Acme Memo"}'
-      # A script, not the page: without its policy line the page is under 512 bytes, which Caddy rightly sends as it is.
-      - name: Compression
-        run: |
-          asset=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
-          curl --fail --silent --header 'Accept-Encoding: gzip' --dump-header gz.headers --output /dev/null "http://127.0.0.1:8080$asset" && grep -qi '^content-encoding: ' gz.headers
-      - name: A product name that could break the page's configuration is refused at start (V0.4.65)
-        run: |
-          for name in 'a"b' 'a{env.HOME}b' 'a$b'; do
-            status=0
-            timeout 30 docker run --rm --env "REPOMEMO_PRODUCT_NAME=$name" repomemo-web:local || status=$?
-            test "$status" = "1" || { echo "the web image did not refuse the name $name (exit $status)" >&2; exit 1; }
-          done
-      - name: What the web image logged
-        if: failure()
-        run: docker logs web-ci
-      - name: Clean up
-        if: always()
-        run: docker rm --force web-ci || true
-
-  # The two images together, with nothing between them (V0.4.16): the web image forwards /v1 and /health to the API, so
-  # one address serves the app and the API.
-  same-origin:
-    name: Web and API, same origin
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: Start the API and the web image on one network
-        run: |
-          docker network create repomemo-ci
-          docker run --detach --name api --network repomemo-ci --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main \
-            --env REPOMEMO_ALLOW_INSECURE_HTTP=true --env REPOMEMO_ALLOWED_ORIGIN=http://127.0.0.1:8080 \
-            --env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)" repomemo-server:local
-          docker run --detach --name web --network repomemo-ci --publish 127.0.0.1:8080:8080 --read-only --tmpfs /tmp --cap-drop ALL \
-            --env REPOMEMO_API_UPSTREAM=api:3020 repomemo-web:local
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:8080/health/ready > /dev/null; then exit 0; fi
-            sleep 2
-          done
-          docker logs api >&2
-          docker logs web >&2
-          exit 1
-      - name: The app, the API and its refusals through the web image alone
-        run: |
-          test "$(curl --fail --silent http://127.0.0.1:8080/health/ready)" = '{"status":"ready","database":"ok"}'
-          curl --fail --silent http://127.0.0.1:8080/health | grep -q '"status":"ok"'
-          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8080/v1/workspaces)" = "401"
-          curl --fail --silent http://127.0.0.1:8080/ | grep -qi '<div id="root">'
-      - name: What both logged
-        if: failure()
-        run: |
-          docker logs api
-          docker logs web
-      - name: Clean up
-        if: always()
-        run: |
-          docker rm --force api web || true
-          docker network rm repomemo-ci || true
-
-  # The web app on one address and the API on another (V0.4.17): the server runs with the web app's origin allowed
-  # and a cookie that may cross sites; the requests a browser makes from the web origin and from a third one are made
-  # by script, and the third is refused.
-  cross-origin:
-    name: Two origins
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Start the API with another address for the web app
-        run: |
-          docker run --detach --name api --publish 127.0.0.1:3020:3020 --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main \
-            --env REPOMEMO_ALLOW_INSECURE_HTTP=true --env REPOMEMO_ALLOWED_ORIGIN=http://app.localtest.me:8080 --env REPOMEMO_COOKIE_SAMESITE=lax --env REPOMEMO_SETUP_CODE=ORIGINTEST2345 \
-            --env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)" repomemo-server:local
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then exit 0; fi
-            sleep 2
-          done
-          docker logs api >&2
-          exit 1
-      - name: Sign in, refresh and stream from the web origin, and be refused from a third
-        run: node scripts/cross-origin-test.mjs http://127.0.0.1:3020 http://app.localtest.me:8080 http://evil.localtest.me ORIGINTEST2345
-      - name: What the API logged
-        if: failure()
-        run: docker logs api
-      - name: Clean up
-        if: always()
-        run: docker rm --force api || true
-
-  # The converter image on its own (V0.4.12): built and tagged without the rest, it must run as the unprivileged
-  # user, listen on its socket with no network and a read-only root, and say which LibreOffice it carries.
-  converter-image:
-    name: Converter image
-    needs: level
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the converter image
-        run: docker build --target converter --tag repomemo-converter:ci .
-      - name: It runs as the unprivileged user and starts the listener
-        run: |
-          test "$(docker image inspect --format '{{.Config.User}}' repomemo-converter:ci)" = "repomemo"
-          docker image inspect --format '{{json .Config.Entrypoint}}' repomemo-converter:ci | grep -q repomemo-soffice-listener
-      - name: It listens on its socket with no network and a read-only root
-        run: |
-          docker run --detach --name converter-ci --network none --read-only --tmpfs /tmp --cap-drop ALL \
-            --security-opt no-new-privileges:true --volume converter-ci-socket:/run/soffice repomemo-converter:ci
-          for attempt in $(seq 1 30); do
-            if docker exec converter-ci test -S /run/soffice/convert.sock; then exit 0; fi
-            sleep 1
-          done
-          docker logs converter-ci >&2
-          echo "the converter never opened its socket" >&2
-          exit 1
-      - name: Which LibreOffice it carries
-        run: |
-          version=$(docker run --rm --network none --entrypoint soffice repomemo-converter:ci --headless --version || true)
-          echo "The converter image carries: $version" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Clean up
-        if: always()
-        run: |
-          docker rm --force converter-ci || true
-          docker volume rm converter-ci-socket || true
-
-  # The monitoring example (V0.4.30): Prometheus scrapes the server's metrics with a system-scope token and shows its figures.
-  monitoring:
-    name: Prometheus example
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      # The images are tagged local; the .env that init.sh makes names the release.
-      REPOMEMO_VERSION: local
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A new stack without the monitoring profile
-        run: |
-          sh deploy/init.sh --no-edge
-          echo "REPOMEMO_SETUP_CODE=METRICSTEST2345" >> .env
-          docker compose up --no-build --detach --wait --wait-timeout 900 server web
-          test -z "$(docker compose ps --services | grep -x prometheus || true)"
-      - name: An administrator and a token of the system scope
-        run: |
-          session=$(curl --fail --silent --request POST --header 'content-type: application/json' \
-            --data '{"code":"METRICSTEST2345","email":"metrics@example.com","display_name":"Metrics","password":"a-long-enough-password-1"}' \
-            http://127.0.0.1:8080/v1/setup/admin)
-          access=$(echo "$session" | sed -E 's/.*"access_token":"([^"]+)".*/\1/')
-          created=$(curl --fail --silent --request POST --header "authorization: Bearer $access" --header 'content-type: application/json' \
-            --data '{"name":"prometheus","scope":"system","expires_in_days":7,"current_password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/profile/tokens)
-          echo "$created" | sed -E 's/.*"secret":"([^"]+)".*/\1/' | tr -d '\n' > deploy/monitoring/metrics-token
-          test -s deploy/monitoring/metrics-token
-      - name: Start Prometheus with the profile
-        run: docker compose --profile monitoring up --detach --wait --wait-timeout 300 prometheus
-      - name: It shows the server's figures
-        run: |
-          for attempt in $(seq 1 40); do
-            answer=$(curl --silent 'http://127.0.0.1:9090/api/v1/query?query=repomemo_users')
-            if echo "$answer" | grep -q '"result":\[{'; then echo "$answer"; exit 0; fi
-            sleep 3
-          done
-          curl --silent 'http://127.0.0.1:9090/api/v1/targets' >&2 || true
-          echo "Prometheus never showed repomemo_users" >&2
-          exit 1
-      - name: The dashboard is there and reads them, and the alert rules are valid
-        run: |
-          docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yml
-          docker compose --profile monitoring up --detach --wait --wait-timeout 300 grafana
-          curl --fail --silent http://127.0.0.1:3000/api/dashboards/uid/repomemo | grep -q '"title":"RepoMemo"'
-          curl --fail --silent 'http://127.0.0.1:3000/api/datasources/proxy/uid/repomemo-prometheus/api/v1/query?query=repomemo_users' | grep -q '"result":\[{'
-      - name: What the stack logged
-        if: failure()
-        run: docker compose --profile monitoring logs --no-color --tail 100
-      - name: Clean up
-        if: always()
-        run: docker compose --profile monitoring down --volumes || true
-
-  # The data of the previous release survives this one (V0.4.27): the previous release (deploy/upgrade-from.txt) is built and
-  # run on a single volume, makes an administrator, a workspace and an indexed note; its volume is moved into the three of
-  # this release (V0.4.22), the compose stack starts on them, and the same administrator signs in, finds the workspace and
-  # the note, reads its file back and finds its text by search. A migration that loses data fails the job.
-  upgrade-from-previous:
-    name: Upgrade from the previous release
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: Which release is the previous one
-        run: echo "PREVIOUS_SHA=$(grep -v '^#' deploy/upgrade-from.txt | awk 'NR==1 {print $1}')" >> "$GITHUB_ENV"
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: ${{ env.PREVIOUS_SHA }}
-          path: previous
-      - name: Build the previous release's server image
-        run: docker build --target server --tag repomemo-server:previous previous
-      - name: Secrets, shared by both releases
-        run: |
-          {
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SETUP_CODE=UPGRADETEST2345"
-          } > .env
-      - name: The previous release makes its data on a single volume
-        run: |
-          set -a; . ./.env; set +a
-          docker volume create repomemo_repomemo-data
-          docker run --detach --name previous --publish 127.0.0.1:3020:3020 --volume repomemo_repomemo-data:/var/lib/repomemo \
-            --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main --env REPOMEMO_ALLOW_INSECURE_HTTP=true \
-            --env REPOMEMO_JWT_SECRET --env REPOMEMO_SECRET_KEY --env REPOMEMO_SETUP_CODE repomemo-server:previous
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
-            sleep 2
-          done
-          node scripts/upgrade-test.mjs seed http://127.0.0.1:3020 "$REPOMEMO_SETUP_CODE" "$RUNNER_TEMP/state.json"
-          docker stop previous
-          docker rm previous
-      - name: Move its volume into the three of this release and start this release
-        run: |
-          sh deploy/migrate-volumes.sh repomemo
-          docker compose up --no-build --detach --wait --wait-timeout 900
-      - name: Nothing was lost
-        run: node scripts/upgrade-test.mjs verify http://127.0.0.1:8080 "$RUNNER_TEMP/state.json"
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
-      - name: Clean up
-        if: always()
-        run: docker compose down --volumes || true
-
-  # Backups and restores in containers (V0.4.25): a stack makes data, its volumes are copied with the stack stopped, the
-  # copy is restored into the volumes of a second stack, and the second stack has the data.
-  volume-restore:
-    name: Restore into a second stack
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    env:
-      # The images are tagged local; the .env that init.sh makes names the release.
-      REPOMEMO_VERSION: local
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A first stack with an account
-        run: |
-          sh deploy/init.sh --no-edge
-          echo "REPOMEMO_SETUP_CODE=RESTORETEST2345" >> .env
-          docker compose --project-name repomemo-a up --no-build --detach --wait --wait-timeout 900
-          curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"code":"RESTORETEST2345","email":"restored@example.com","display_name":"Restored","password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/setup/admin
-      - name: Copy its volumes off (the stack is stopped for the database and the files, then started again)
-        run: |
-          sh deploy/backup-volumes.sh --project repomemo-a --out "$RUNNER_TEMP/copies" --all
-          test -f "$RUNNER_TEMP/copies/backup.txt"
-          # The web container was started a moment ago: its port is open before Caddy listens on it.
-          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/health/ready
-      - name: A second copy into the same folder is refused
-        run: if sh deploy/backup-volumes.sh --project repomemo-a --out "$RUNNER_TEMP/copies" --all; then echo "it should have refused" >&2; exit 1; fi
-      - name: Stop the first stack and restore into a second
-        run: |
-          docker compose --project-name repomemo-a down
-          sh deploy/restore-volumes.sh --from "$RUNNER_TEMP/copies" --project repomemo-b
-          docker compose --project-name repomemo-b up --no-build --detach --wait --wait-timeout 900
-      - name: The second stack has the account
-        run: |
-          curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"email":"restored@example.com","password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/auth/login
-      - name: A restore over a filled volume is refused
-        run: |
-          docker compose --project-name repomemo-b down
-          if sh deploy/restore-volumes.sh --from "$RUNNER_TEMP/copies" --project repomemo-b; then echo "it should have refused" >&2; exit 1; fi
-      - name: What the stacks logged
-        if: failure()
-        run: |
-          docker compose --project-name repomemo-a logs --no-color --tail 100 || true
-          docker compose --project-name repomemo-b logs --no-color --tail 100 || true
-      - name: Clean up
-        if: always()
-        run: |
-          docker compose --project-name repomemo-a down --volumes || true
-          docker compose --project-name repomemo-b down --volumes || true
-
-  # The upgrade script (V0.4.24): a good tag is run, a broken one ends on the old version, running.
-  upgrade-script:
-    name: Upgrade script
-    needs: level
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: An install on version ci1
-        run: |
-          sh deploy/init.sh --no-edge
-          echo "REPOMEMO_VERSION=ci1" >> .env
-          docker compose up --build --detach --wait --wait-timeout 900
-          curl --fail --silent http://127.0.0.1:8080/health | grep -q '"image":"ci1"'
-      - name: A tag that does not exist ends on the old version, running
-        run: |
-          if sh deploy/upgrade.sh --version broken --no-build --no-backup --timeout 120; then echo "the broken tag should have failed" >&2; exit 1; fi
-          grep -q '^REPOMEMO_VERSION=ci1$' .env
-          curl --fail --silent http://127.0.0.1:8080/health | grep -q '"image":"ci1"'
-      - name: A good tag is run
-        run: |
-          sh deploy/upgrade.sh --version ci2 --no-backup
-          grep -q '^REPOMEMO_VERSION=ci2$' .env
-          curl --fail --silent http://127.0.0.1:8080/health | grep -q '"image":"ci2"'
-      - name: Without a token or --no-backup it stops before touching anything
-        run: |
-          if sh deploy/upgrade.sh --version ci3; then echo "it should have asked for a backup" >&2; exit 1; fi
-          grep -q '^REPOMEMO_VERSION=ci2$' .env
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
-      - name: Stop the stack
-        if: always()
-        run: docker compose down --volumes
-
-  # A 0.3.x layout is moved into the three volumes (V0.4.22): the server runs once on the single volume the way 0.3.x
-  # ran it and an account is made; the stack is stopped, deploy/migrate-volumes.sh moves the data, the compose stack starts
-  # on the new volumes and the same account signs in. (V0.4.27 repeats this with the real 0.3.27 images.)
-  volume-migration:
-    name: Move the single volume into three
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A .env with throwaway secrets
-        run: |
-          {
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SETUP_CODE=MOVETEST2345"
-          } > .env
-      - name: Run it on one volume, the old way, and make an account
-        run: |
-          set -a; . ./.env; set +a
-          docker volume create repomemo_repomemo-data
-          docker run --detach --name old --publish 127.0.0.1:3020:3020 --volume repomemo_repomemo-data:/var/lib/repomemo \
-            --env REPOMEMO_SERVER_ADDR=0.0.0.0:3020 --env REPOMEMO_SERVER_DATA_DIR=main --env REPOMEMO_ALLOW_INSECURE_HTTP=true \
-            --env REPOMEMO_JWT_SECRET --env REPOMEMO_SECRET_KEY --env REPOMEMO_SETUP_CODE repomemo-server:local
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
-            sleep 2
-          done
-          curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"code":"MOVETEST2345","email":"moved@example.com","display_name":"Moved","password":"a-long-enough-password-1"}' http://127.0.0.1:3020/v1/setup/admin
-          docker stop old
-          docker rm old
-      - name: Move the data
-        run: sh deploy/migrate-volumes.sh repomemo
-      - name: Start the stack on the new volumes
-        run: docker compose up --no-build --detach --wait --wait-timeout 900
-      - name: The same account signs in, and the data is in the new volumes
-        run: |
-          curl --fail --silent --output /dev/null --request POST --header 'content-type: application/json' \
-            --data '{"email":"moved@example.com","password":"a-long-enough-password-1"}' http://127.0.0.1:8080/v1/auth/login
-          docker run --rm --volume repomemo_repomemo-db:/db:ro alpine test -f /db/repomemo.sqlite
-      - name: A second run refuses to mix
-        run: |
-          docker compose down
-          if sh deploy/migrate-volumes.sh repomemo; then echo "the second run should have been refused" >&2; exit 1; fi
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
-      - name: Clean up
-        if: always()
-        run: docker compose down --volumes || true
-
-  # The stack without the edge, behind a proxy of one's own (V0.4.18): with no profile, the server and the web image run,
-  # and the web image answers the app and the API on its loopback port, in plain HTTP.
-  compose-no-edge:
-    name: docker compose without the edge
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A .env with throwaway secrets and no profile
-        run: |
-          {
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-          } > .env
-      - name: Start the stack
-        run: docker compose up --no-build --detach --wait --wait-timeout 900
-      - name: The web image answers the app and the API in plain HTTP
-        run: |
-          curl --fail --silent http://127.0.0.1:8080/health/ready
-          curl --fail --silent http://127.0.0.1:8080/ | grep -qi '<div id="root">'
-      - name: No edge runs
-        run: test -z "$(docker compose ps --services | grep -x edge || true)"
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
-      - name: Stop the stack
-        if: always()
-        run: docker compose down --volumes
-
-  # The edge with certificates of the operator's own (V0.4.18): the certificate in deploy/certs is the one served.
-  edge-certificates:
-    name: Edge with supplied certificates
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/edge-on-loopback.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A certificate of our own for localhost
-        run: |
-          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost/O=Supplied Certificate Test" \
-            -addext "subjectAltName=DNS:localhost" -keyout deploy/certs/tls.key -out deploy/certs/tls.crt
-          # The edge runs with every capability dropped, so it reads the key only if the file lets it.
-          chmod 644 deploy/certs/tls.key
-      - name: A .env with throwaway secrets
-        run: |
-          {
-            echo "REPOMEMO_HOST=localhost"
-            echo "COMPOSE_PROFILES=edge"
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-          } > .env
-      - name: Start the stack
-        run: docker compose up --no-build --detach --wait --wait-timeout 900
-      - name: The edge serves our certificate
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent --insecure --resolve localhost:443:127.0.0.1 https://localhost/health/ready; then break; fi
-            sleep 3
-          done
-          echo | openssl s_client -connect 127.0.0.1:443 -servername localhost 2>/dev/null | openssl x509 -noout -subject | tee subject.txt
-          grep -q "Supplied Certificate Test" subject.txt
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
-      - name: Stop the stack
-        if: always()
-        run: docker compose down --volumes
-
-  # The API on its own (V0.4.11): deploy/api.yml starts the server and its volume with no web client and no proxy,
-  # and it must turn healthy and answer `/health/ready` on its published port.
-  api-only:
-    name: API alone
-    needs: [level, images]
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: The images of this commit
-        run: zstd --decompress --stdout images.tar.zst | docker load
-      - name: A .env with throwaway secrets
-        run: |
-          {
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-          } > .env
-      - name: Start the API
-        run: docker compose -f deploy/api.yml --env-file .env up --no-build --detach --wait --wait-timeout 900
-      - name: The API answers ready on its own port
-        run: curl --fail --silent --show-error http://127.0.0.1:3020/health/ready
-      - name: Nothing else runs
-        run: test "$(docker compose -f deploy/api.yml --env-file .env ps --services | tr '\n' ' ')" = "server "
-      - name: What the API logged
-        if: failure()
-        run: docker compose -f deploy/api.yml --env-file .env logs --no-color --tail 200
-      - name: Stop the API
-        if: always()
-        run: docker compose -f deploy/api.yml --env-file .env down --volumes
-
-  # The images for arm64 (roadmap O7b, V0.3.23): built natively on an arm64 runner, so nothing is emulated, and
-  # looked at once: the server's binary and git are arm64 builds. Since V0.15.25 the stack is started from them and goes through
-  # the same first hour as on x64. Nothing is pushed anywhere.
-  images-arm64:
-    name: Images for arm64
-    needs: level
-    if: needs.level.outputs.full == 'true'
-    runs-on: ubuntu-24.04-arm
-    timeout-minutes: 75
-    env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/edge-on-loopback.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the server image
-        run: docker build --platform linux/arm64 --target server --tag repomemo-server:local .
-      - name: Build the web image
-        run: docker build --platform linux/arm64 --target webapp --tag repomemo-web:local .
-      - name: Build the edge image
-        run: docker build --platform linux/arm64 --target edge --tag repomemo-edge:local .
-      - name: Both images are arm64 ones, and the server image has its git
-        run: |
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-server:local)" = "arm64"
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-web:local)" = "arm64"
-          test "$(docker image inspect --format '{{.Architecture}}' repomemo-edge:local)" = "arm64"
-          docker run --rm --entrypoint git repomemo-server:local --version
-      - name: The stack starts from them
-        run: |
-          {
-            echo "REPOMEMO_HOST=localhost"
-            echo "COMPOSE_PROFILES=edge"
-            echo "REPOMEMO_SETUP_CODE=SMOKETEST2345"
-            echo "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)"
-            echo "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)"
-          } > .env
-          docker compose up --no-build --detach --wait --wait-timeout 300
-      - name: The first hour, through the proxy and the containers
-        run: REPOMEMO_SMOKE_SETUP_CODE=SMOKETEST2345 node scripts/smoke-test.mjs https://localhost
         env:
-          NODE_TLS_REJECT_UNAUTHORIZED: "0"
-      - name: What the stack logged
-        if: failure()
-        run: docker compose logs --no-color --tail 200
+          COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml:e2e/edge-on-loopback.yml
+      - name: Stop the stack of the journeys
+        if: always()
+        run: docker compose down --volumes
+        env:
+          COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml:e2e/edge-on-loopback.yml
 
-  rust-tests:
-    name: Rust tests (${{ matrix.os }})
-    needs: level
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-          components: clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # Every crate is tried: without it a failure in one hides the crates after it.
-      - run: cargo test --workspace --exclude repomemo-desktop --locked --no-fail-fast
-      - name: Clippy rules with a backlog, counted on Windows (V0.14.257)
-        if: matrix.os == 'windows-latest' && (success() || failure())
-        run: node scripts/check-clippy-baseline.mjs
-
-  # The storage tests against the oldest supported PostgreSQL (V0.11.482, all of them since V0.12.103). The few that need SQLite
-  # itself say why in crates/storage/src/tests.rs.
-  postgres-tests:
-    name: Storage and server on PostgreSQL 15
+  # The files an operator starts from, with nothing built or started (one job since V0.15.34): the init scripts in shell and in
+  # PowerShell make a .env that Compose accepts and refuse to overwrite one (V0.4.23); the compose file alone names released images
+  # (V0.4.40); the quick start fetches, checks and unpacks a release (V0.4.41); Caddy and nginx accept the samples (V0.4.34).
+  container-files:
+    name: Docker files
     needs: level
     if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:15-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1
-        env:
-          POSTGRES_PASSWORD: throwaway-test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    timeout-minutes: 20
     env:
-      REPOMEMO_TEST_DATABASE_URL: postgres://postgres:throwaway-test@127.0.0.1:5432/postgres
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: cargo test -p repomemo-storage --locked
-      # Each server of the suite opens on a schema of its own; the tests of backups and of several environments stay on SQLite.
-      - run: cargo test -p repomemo-server --locked
-      # Search keeps its recorded floors here too; the workspace tests hold those of SQLite (V0.14.4).
-      - run: cargo test -p repomemo-api --test retrieval_eval --locked
-
-  # The desktop shell is left out of the workspace's tests, which run on runners without its system libraries.
-  shell-tests:
-    name: Desktop shell tests (${{ matrix.os }})
-    needs: level
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-22.04", "windows-latest"]' || '["ubuntu-22.04"]') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+      COMPOSE_FILE: docker-compose.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1303,121 +493,121 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: The system libraries the shell builds against
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config libssl-dev libgtk-3-dev librsvg2-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev libxdo-dev
-      - run: npm ci
-      # The shell embeds the built web client.
-      - run: npm run build
-      - run: cargo test -p repomemo-desktop --locked
-
-  rust-lint:
-    name: rustfmt and clippy
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: rustfmt
-        run: cargo fmt --all --check
-      - name: clippy
+      - name: The shell script makes a .env
         if: success() || failure()
-        run: cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings
+        run: |
+          sh deploy/init.sh --host memo.example.com --output sh.env
+          grep -q '^REPOMEMO_HOST=memo.example.com$' sh.env
+          grep -q '^COMPOSE_PROFILES=edge,postgres$' sh.env
+          grep -Eq '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' sh.env
+          grep -q '^REPOMEMO_DB_DIR=$' sh.env
+          grep -Eq '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' sh.env
+          grep -Eq '^REPOMEMO_SECRET_KEY=[0-9a-f]{64}$' sh.env
+          test "$(stat -c %a sh.env)" = "600"
+          docker compose --env-file sh.env config --quiet
+      - name: It refuses to overwrite, and says why
+        if: success() || failure()
+        run: |
+          if sh deploy/init.sh --output sh.env; then echo "the second run should have been refused" >&2; exit 1; fi
+      - name: Two runs do not share secrets
+        if: success() || failure()
+        run: |
+          sh deploy/init.sh --no-edge --output other.env
+          test "$(grep '^REPOMEMO_JWT_SECRET=' sh.env)" != "$(grep '^REPOMEMO_JWT_SECRET=' other.env)"
+          grep -q '^COMPOSE_PROFILES=postgres$' other.env
+      - name: SQLite is one option away
+        if: success() || failure()
+        run: |
+          sh deploy/init.sh --sqlite --no-edge --output sqlite.env
+          grep -q '^COMPOSE_PROFILES=$' sqlite.env
+          grep -q '^REPOMEMO_DATABASE_URL=$' sqlite.env
+          docker compose --env-file sqlite.env config --format json | grep -q '"REPOMEMO_DB_DIR": "/var/lib/repomemo-db"'
+      - name: The PowerShell script makes the same
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          ./deploy/init.ps1 -HostName memo.example.com -Output ps.env
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' -Quiet)) { throw "no strong JWT secret" }
+          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge,postgres$' -Quiet)) { throw "no edge and postgres profiles" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' -Quiet)) { throw "no database address" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DB_DIR=$' -Quiet)) { throw "the SQLite folder is not emptied" }
+          $failed = $false
+          try { ./deploy/init.ps1 -Output ps.env } catch { $failed = $true }
+          if (-not $failed) { throw "the second run should have been refused" }
+      - name: The PowerShell file is one Docker Compose accepts
+        if: success() || failure()
+        run: docker compose --env-file ps.env config --quiet
+      - name: A .env, as the init script makes it
+        if: success() || failure()
+        run: sh deploy/init.sh --no-edge
+      - name: The compose file names the released images and builds nothing
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
+      - name: Another registry is one setting
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 REPOMEMO_REGISTRY=registry.example.com/acme docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 registry.example.com/acme
+      - name: The build file is what adds a build
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 docker compose -f docker-compose.yml -f docker-compose.build.yml --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs built 9.9.9
+      - name: A release page with the container files and their sums
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/v9.9.9"
+          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/site/v9.9.9"
+          (cd "$RUNNER_TEMP/site/v9.9.9" && sha256sum repomemo-compose-9.9.9.tar.gz > SHA256SUMS)
+          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/again"
+          cmp "$RUNNER_TEMP/again/repomemo-compose-9.9.9.tar.gz" "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
+      - name: Fetch, check and unpack
+        if: success() || failure()
+        run: |
+          sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/repomemo"
+          test -f "$RUNNER_TEMP/repomemo/docker-compose.yml"
+          grep -q '^REPOMEMO_VERSION=9.9.9$' "$RUNNER_TEMP/repomemo/.env.example"
+      - name: The init makes a .env, and the stack is the released one
+        if: success() || failure()
+        working-directory: ${{ runner.temp }}/repomemo
+        run: |
+          sh deploy/init.sh --no-edge
+          grep -q '^REPOMEMO_VERSION=9.9.9$' .env
+          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/winksen
+      - name: A download that does not match its sums unpacks nothing
+        if: success() || failure()
+        run: |
+          echo tampered > "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
+          if sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/refused"; then echo "it should have refused" >&2; exit 1; fi
+          test ! -e "$RUNNER_TEMP/refused"
+      - name: Caddy accepts the Caddyfile
+        if: success() || failure()
+        run: |
+          docker run --rm --volume "$PWD/deploy/direct/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: nginx accepts the configuration
+        if: success() || failure()
+        run: |
+          mkdir -p certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=memo.example.com" -keyout certs/privkey.pem -out certs/fullchain.pem
+          docker run --rm --volume "$PWD/deploy/direct/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            --volume "$PWD/certs:/etc/letsencrypt/live/memo.example.com:ro" \
+            nginx:1.31.7-alpine@sha256:892bb2152464f0c5d8972593a5f5afaf8054552580b699d95f8ff4af08c2d33d nginx -t
 
-  rust-policy:
-    name: Licenses, bans and advisories (whole workspace)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
-        with:
-          command: check bans licenses advisories sources
-
-  # The files a release holds, built, installed and tried. On a tag release.yml calls these itself, with the signing keys, and keeps
-  # what they make. The two permissions are for the attestations, which only a tag writes.
-  server-packages:
-    name: Server
-    needs: level
-    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
-    uses: ./.github/workflows/server-archives.yml
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-
-  desktop-windows:
-    name: Windows apps
-    needs: level
-    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
-    uses: ./.github/workflows/desktop-windows.yml
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-
-  desktop-linux:
-    name: Linux apps
-    needs: level
-    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
-    uses: ./.github/workflows/desktop-linux.yml
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-
-  # The one result `main` asks for (V0.15.35), whichever level ran. A job that the level leaves out is skipped, and that is fine; one
-  # that was skipped because another failed is caught by the one that failed. `always()`: a job that is itself skipped would count
-  # as passed. The browser journeys are not in the list while they are advisory; `npm run container:check` refuses any other gap.
+  # The one result `main` asks for (V0.15.35). A job that the level leaves out is skipped, and that is fine; one that was skipped
+  # because another failed is caught by the one that failed. `always()`: a job that is itself skipped would count as passed.
+  # `npm run container:check` refuses a job that is not in the list.
   all-checks:
     name: All checks
     if: always()
     needs:
       - level
-      - versions
-      - web
-      - images
-      - container-files
-      - compose
-      - image-scan
-      - web-image
-      - same-origin
-      - cross-origin
-      - converter-image
-      - monitoring
-      - upgrade-from-previous
-      - volume-restore
-      - upgrade-script
-      - volume-migration
-      - compose-no-edge
-      - edge-certificates
-      - api-only
-      - images-arm64
+      - backend
       - rust-tests
-      - postgres-tests
-      - shell-tests
-      - rust-lint
-      - rust-policy
-      - server-packages
-      - desktop-windows
-      - desktop-linux
+      - frontend
+      - windows-apps
+      - windows-server
+      - linux-apps
+      - linux-server
+      - docker
+      - container-files
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

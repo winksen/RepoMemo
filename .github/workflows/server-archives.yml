@@ -1,10 +1,17 @@
 # The server as release archives (V0.4.35): built natively for Linux x64, Linux arm64 and Windows x64, packed by
-# scripts/package-server.mjs, tried as services and kept as artifacts. A full check of ci.yml calls this. On a tag, release.yml calls this and puts them in the draft release with
-# one SHA256SUMS (V0.11.267). This workflow publishes nothing.
+# scripts/package-server.mjs, tried as services and kept as artifacts. A full check of ci.yml calls this for Windows and
+# for Linux x64, and extended.yml for arm64. On a tag, release.yml calls this and puts them in the draft release with one SHA256SUMS
+# (V0.11.267). This workflow publishes nothing.
 name: Server archives
 
 on:
   workflow_call:
+    inputs:
+      # JSON lists, for a caller that wants some of the three; all of them without.
+      os:
+        type: string
+      arch:
+        type: string
     secrets:
       WINDOWS_CERTIFICATE:
         required: false
@@ -25,14 +32,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # Ubuntu 22.04 has the oldest C library the server has to run with (Debian 12, Ubuntu 22.04): a program built on a
-          # newer one asks for a newer one.
-          - { os: linux, arch: x64, runner: ubuntu-22.04, binary: repomemo-server }
-          - { os: linux, arch: arm64, runner: ubuntu-22.04-arm, binary: repomemo-server }
-          - { os: windows, arch: x64, runner: windows-latest, binary: repomemo-server.exe }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 90
+        os: ${{ fromJSON(inputs.os || '["linux", "windows"]') }}
+        arch: ${{ fromJSON(inputs.arch || '["x64", "arm64"]') }}
+        exclude:
+          - { os: windows, arch: arm64 }
+    # Ubuntu 22.04 has the oldest C library the server has to run with (Debian 12, Ubuntu 22.04): a program built on a newer one
+    # asks for a newer one.
+    runs-on: ${{ matrix.os == 'windows' && 'windows-latest' || matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04' }}
+    timeout-minutes: 45
     permissions:
       contents: read
       id-token: write
@@ -78,7 +85,7 @@ jobs:
         shell: bash
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/package-server.mjs \
-            --binary "target/release/${{ matrix.binary }}" --web apps/desktop/dist \
+            --binary "target/release/repomemo-server${{ matrix.os == 'windows' && '.exe' || '' }}" --web apps/desktop/dist \
             --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --out dist-server --notices THIRD_PARTY_NOTICES.md
       # The console on its own, for an administrator who does not install the server.
       - name: The console as a download of its own
@@ -93,7 +100,7 @@ jobs:
       - name: The binary is for this platform
         shell: bash
         run: |
-          file="target/release/${{ matrix.binary }}"
+          file="target/release/repomemo-server${{ matrix.os == 'windows' && '.exe' || '' }}"
           case "${{ matrix.os }}-${{ matrix.arch }}" in
             linux-x64) file "$file" | grep -q "x86-64" ;;
             linux-arm64) file "$file" | grep -q "aarch64" ;;
@@ -216,18 +223,32 @@ jobs:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
         run: ./scripts/sign-windows.ps1 -Path (Get-Item "dist-server/repomemo-server-*.msi").FullName
-      - name: The installer installs a server that answers, and removing it keeps the data
+      # One step for each, with a limit (V0.15.44): on 2026-12-31 this hung twice, the machine answered nothing and no log was left.
+      # GitHub still says which step such a machine was in. Each takes seconds.
+      - name: The installer installs the server
         if: matrix.os == 'windows'
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
           $run = Start-Process msiexec -ArgumentList "/i", "`"$msi`"", "/qn", "/l*v", "install.log" -Wait -PassThru
           if ($run.ExitCode -ne 0) { Get-Content install.log -Tail 80; throw "msiexec exited with code $($run.ExitCode)" }
+      - name: The installed server answers
+        if: matrix.os == 'windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
           $healthy = $false
           foreach ($attempt in 1..60) {
             try { Invoke-WebRequest http://127.0.0.1:3020/health -UseBasicParsing | Out-Null; $healthy = $true; break } catch { Start-Sleep -Seconds 2 }
           }
           if (-not $healthy) { throw "the installed server did not answer" }
+      - name: Removing the server keeps the data
+        if: matrix.os == 'windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
           $run = Start-Process msiexec -ArgumentList "/x", "`"$msi`"", "/qn" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
@@ -235,6 +256,7 @@ jobs:
       # shortcut: the same program under the number 0.0.1, as for the .deb.
       - name: An older installer is upgraded, and the new server answers on the same settings
         if: matrix.os == 'windows'
+        timeout-minutes: 10
         shell: pwsh
         run: |
           $version = node -p "require('./package.json').version"
@@ -263,6 +285,7 @@ jobs:
       # SW-1 and SW-3 of the sweep of 2026-12-10 (V0.11.447): each must be refused, or the job fails.
       - name: The installers refuse what a standard user planted, and a PORT that is not a number
         if: matrix.os == 'windows'
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
@@ -306,6 +329,16 @@ jobs:
             net user rmcheck /delete | Out-Null
             Remove-Item -Recurse -Force $planted, $owned -ErrorAction SilentlyContinue
           }
+      - name: What the installers and the server logged
+        if: failure() && matrix.os == 'windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          foreach ($log in Get-Item install.log, upgrade.log, port.log -ErrorAction SilentlyContinue) { "== $($log.Name)"; Get-Content $log.FullName -Tail 80 }
+          Get-CimInstance Win32_Process -Filter "Name = 'msiexec.exe' OR Name = 'powershell.exe' OR Name = 'repomemo-server.exe'" | Format-List ProcessId, ParentProcessId, CreationDate, CommandLine
+          Get-Service RepoMemo -ErrorAction SilentlyContinue | Format-List
+          Get-ChildItem "$env:ProgramData\RepoMemo" -Recurse -Filter *.jsonl -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
       # Which workflow, commit and tag built each file, signed by GitHub: `gh attestation verify` checks it (V0.11.266).
       - name: Attest the files
         if: github.ref_type == 'tag'
@@ -334,6 +367,7 @@ jobs:
   service-linux:
     name: The archive as a service (Linux)
     needs: build
+    if: contains(inputs.os || 'linux', 'linux') && contains(inputs.arch || 'x64', 'x64')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -437,6 +471,7 @@ jobs:
   service-windows:
     name: The archive as a service (Windows)
     needs: build
+    if: contains(inputs.os || 'windows', 'windows')
     runs-on: windows-latest
     timeout-minutes: 30
     steps:

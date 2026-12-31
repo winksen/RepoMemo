@@ -21,6 +21,14 @@ jobs:
       id-token: write
       attestations: write
 
+  extended:
+    name: Extended checks
+    uses: ./.github/workflows/extended.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
   server:
     name: Server
     uses: ./.github/workflows/server-archives.yml
@@ -100,7 +108,7 @@ jobs:
 
   draft:
     name: Draft the release
-    needs: [checks, server, windows, linux, images, sbom]
+    needs: [checks, extended, server, windows, linux, images, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The only job that writes to the repository.

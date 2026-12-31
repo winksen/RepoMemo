@@ -269,7 +269,7 @@ Check the tag, then push it. `release.yml` builds everything and leaves a **draf
 which also pushes the container images.
 
 ```powershell
-npm run tag:check -- v1.0.0-rc.1
+npm run tag:check -- v1.0.0
 ```
 
 The draft holds the server archives and Windows installer, the desktop and personal apps, the container files, one `SHA256SUMS`, the
@@ -328,53 +328,54 @@ types that match; only types the client shapes differently are written by hand.
 
 ## What CI Checks, And When
 
-| When | What runs | Workflow |
-| --- | --- | --- |
-| Every push to a pull request or to `main` | The checks of every push, below | `ci.yml` |
-| A pull request with the label `full-check`, on adding the label and on each push while it is there | Everything | `ci.yml` |
-| Each night that `main` has changed | Everything, and the release images for both processors | `nightly.yml` |
-| A `v*` tag | Everything, beside the builds of the release; the draft waits for all of it | `release.yml` |
-| By hand, on any branch | Everything | *Actions*, *CI*, *Run workflow* |
-| Weekly | Whether the image reuses its built dependencies; the [security sweep](SECURITY_SWEEPS.md) | `image-cache.yml`, `security-sweep.yml` |
+| When | Backend, Frontend | Windows, Linux | Extended | Workflow |
+| --- | --- | --- | --- | --- |
+| Every push to a pull request or to `main` | yes | | | `ci.yml` |
+| A pull request with the label `full-check`, on adding the label and on each push while it is there | yes | yes | | `ci.yml` |
+| By hand, on any branch | yes | yes | | *Actions*, *CI*, *Run workflow* |
+| Each night that `main` has changed, with the release images for both processors | yes | yes | yes | `nightly.yml` |
+| A `v*` tag; the draft waits for all of it | yes | yes | yes | `release.yml` |
+
+Weekly, `image-cache.yml` tells whether the image reuses its built dependencies, and `security-sweep.yml` is the [security sweep](SECURITY_SWEEPS.md).
 
 ```powershell
-gh pr edit <number> --add-label full-check      # ask for everything; --remove-label goes back to the short set at the next push
-gh workflow run ci.yml --ref <branch>           # everything on a branch without a pull request
+gh pr edit <number> --add-label full-check      # ask for Windows and Linux too; --remove-label goes back to the first two at the next push
+gh workflow run ci.yml --ref <branch>           # the four checks on a branch without a pull request
+gh workflow run extended.yml --ref <branch>     # the extended checks, before a change of storage or of the containers
 ```
 
-**The checks of every push:**
+**The four checks** (V0.15.44):
 
-| Job | What it proves |
-| --- | --- |
-| Repository rules | Versions, migrations, documents, addresses, routes, templates, both lint backlogs, licences of what is shipped, and each check's own tests |
-| Container files | The init scripts, the quick start, the compose files and the two proxy samples, with nothing built |
-| Web client | Types, lint, generated types, OpenAPI and its clients, accessibility, tests, build, first load, production advisories |
-| rustfmt and clippy | Format, and clippy with `-D warnings` |
-| Rust tests | The workspace on Linux, with SQLite |
-| Desktop shell tests | The app's own Rust code on Linux |
-| Licenses, bans and advisories | `cargo deny` over the whole workspace (`deny.toml`) |
-| Images | The server, web and proxy images of the commit, built once for every job that runs them |
-| The stack | `docker compose up`, the first hour, the API as every role, the personal edition's rules |
-| Browser journeys (advisory) | A person's first day in a browser, with a scripted AI provider |
+| Check | Jobs | What it proves |
+| --- | --- | --- |
+| 1. Backend | Backend | Format, clippy with `-D warnings`, `cargo deny` over the whole workspace (`deny.toml`), and the desktop shell's own tests |
+| | Backend tests | The workspace compiles and its tests pass on Linux, with SQLite |
+| 2. Frontend | Frontend | Types, lint, generated types, OpenAPI and its clients, accessibility, tests, build, first load, production advisories; then the rules of the repository: versions, migrations, documents, addresses, routes, templates, lint backlogs, licences, and each check's own tests |
+| 3. Windows | Windows apps (Solo, Team) | The installers of both editions, built, installed, opened, updated and removed |
+| | Windows server | The archive and the `.msi`, built, installed as a service, upgraded and removed |
+| 4. Linux | Linux apps (Solo, Team) | The same for the AppImage, `.deb` and `.rpm` |
+| | Linux server | The archive, `.deb` and `.rpm`, built, installed as a service, upgraded and removed |
+| | Docker | The server, web and proxy images; `docker compose up`, the first hour, the API as every role, the personal edition's rules, and a person's first day in a browser |
+| | Docker files | The init scripts, the quick start, the compose files and the two proxy samples, with nothing built |
 
-**What the full check adds:**
+The images are Linux ones: Docker Desktop on Windows runs the same, so check 4 covers both.
+
+**The extended checks** (`extended.yml`):
 
 | Jobs | What they prove |
 | --- | --- |
 | Rust tests and desktop shell tests on Windows | The same code on the other system |
 | Storage and server on PostgreSQL 15 | The suites of both on the oldest supported PostgreSQL |
-| Server | The archives, `.deb`, `.rpm` and `.msi`, built, installed as services and removed |
-| Windows and Linux apps | The installers of both editions, built, installed, opened, updated and removed |
-| Images for arm64 | Built and walked through the first hour on an arm64 machine |
+| Server and images for arm64 | The server's packages, and the images walked through the first hour, on an arm64 machine |
 | Upgrades and restores | From the previous release, from a single volume, by the upgrade script, and into a second stack |
 | Ways to run it | Without the edge, with a certificate of one's own, the API alone, one address, two origins, Prometheus |
 | Image scan | High and critical vulnerabilities in the four images |
 
 **All checks** is the one result to require before a merge. It waits for every job of the level that ran and fails when one of them
-failed or was cancelled; the browser journeys are left out while they are advisory.
+failed or was cancelled. No job is advisory.
 
-A fault that only Windows or PostgreSQL shows is therefore found by the full check, not by each push: add the label before
-merging a change of storage, of an installer or of a workflow.
+An ordinary push starts no installer, no container and no browser: add the label once before merging. A fault that only PostgreSQL,
+arm64 or an upgrade shows is found the night after the merge, or by running the extended checks by hand, and always before a release.
 
 ## Check A Running Server
 

@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.44 (2026-12-31)
+
+Four checks
+
+### Changed
+- CI has four checks. Every push runs *Backend* (format, clippy, advisories, compilation, the Rust tests on Linux, the desktop shell) and *Frontend* (types, lint, tests, build, the rules of the repository). The label `full-check` adds *Windows* (solo app, team app, server installer) and *Linux* (the same, and the Docker images with the stack, the API as every role and the browser journeys). An ordinary push no longer builds the images, which held it up for eleven minutes.
+- What fits none of the four is in `extended.yml`: PostgreSQL 15, the Rust tests on Windows, arm64, upgrades, restores, the image scan and the less common ways to run the containers. It runs each night that `main` changed, on a release tag, whose draft waits for it, and by hand. A pull request does not run it: that is the price of a shorter push, and a fault only it shows is found the night after a merge.
+- The browser journeys are a condition to merge under `full-check`: they reported only, and have passed in full in several runs.
+- `server-archives.yml` builds the systems its caller names, and all three when none is named.
+- A release tag is the version alone, as `v0.15.44`: a build that fails is repaired in the next version.
+
+### Fixed
+- The try of the Windows server installer could hang for as long as the job allowed and say nothing. Installing, answering and removing are steps of their own with a limit of five minutes, and a failure prints the installer's log, the processes, the service and the server's log.
+
+### Checks
+- `container:check` holds the new shape: a night and a release call both files, *All checks* waits for every job, no job is advisory. Tried with a job left out, a release that does not wait and an advisory job: each is refused. The workflows parse, and the documents check and the script tests it touches pass.
+- Not run: the workflows themselves, before this commit is pushed. Not known: why the Windows installer hung twice on 2026-12-31; the machine stopped answering GitHub, so the limits may not leave a log either, but the step it was in will be named.
+
 ## V0.15.43 (2026-12-31)
 
 The first test release
@@ -253,7 +271,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.117).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.118).
 
 ## V0.15.23 (2026-12-31)
 

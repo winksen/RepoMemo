@@ -26,7 +26,7 @@ env:
 
 jobs:
   windows:
-    name: Windows x64
+    name: Team
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:
@@ -220,7 +220,7 @@ jobs:
   # The personal edition (ADR 0010, V0.11.250): the same app with the server inside it, as an installer of its own. The server is
   # built first and put where Tauri looks for a program to carry, named for the target.
   personal:
-    name: Windows x64, personal edition
+    name: Solo
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:

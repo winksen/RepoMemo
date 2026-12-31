@@ -67,7 +67,7 @@ if (!/node --test scripts\/pins\.test\.mjs/.test(workflows.find(([name]) => name
 const workflowFiles = readdirSync(".github/workflows").filter((name) => /\.ya?ml$/.test(name));
 if (workflowFiles.length < 3) problems.push("the workflows folder lost a workflow (ci, server-archives and release-images are expected)");
 // A tag bypasses CI's main/PR trigger, so the release calls CI itself and drafts nothing without it (V0.15.34). A pull request gets
-// everything with the label full-check, and main each night it has changed.
+// the four checks with the label full-check, and main each night it has changed.
 // Each distribution workflow names its commit and artifact in the job summary (V0.4.70).
 const workflowText = (file) => workflows.find(([name]) => name === file)?.[1] ?? "";
 for (const command of ["npm run test:web", "cargo test --workspace --exclude repomemo-desktop --locked"]) {
@@ -76,8 +76,12 @@ for (const command of ["npm run test:web", "cargo test --workspace --exclude rep
 for (const file of ["release.yml", "nightly.yml"]) {
   if (!/^  checks:\s*\n\s+name: Checks\s*\n(?:    .*\n)*?    uses: \.\/\.github\/workflows\/ci\.yml/m.test(workflowText(file))) problems.push(`${file} does not call ci.yml`);
 }
-if (!/^    needs: \[checks, /m.test(workflowText("release.yml"))) problems.push("release.yml drafts a release without waiting for its checks");
-if (!/FULL: \$\{\{ github\.event_name == 'schedule' \|\|[^\n]*github\.ref_type == 'tag' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-check'\) \}\}/.test(workflowText("ci.yml"))) problems.push("ci.yml does not check everything at night, for a tag and for the label full-check");
+// What is strict but slow or rare is in extended.yml (V0.15.44), which a pull request does not run: the night and the tag must.
+for (const file of ["release.yml", "nightly.yml"]) {
+  if (!workflowText(file).includes("uses: ./.github/workflows/extended.yml")) problems.push(`${file} does not call extended.yml`);
+}
+if (!/^    needs: \[checks, extended, /m.test(workflowText("release.yml"))) problems.push("release.yml drafts a release without waiting for its checks");
+if (!/FULL: \$\{\{ github\.event_name == 'schedule' \|\|[^\n]*github\.ref_type == 'tag' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-check'\) \}\}/.test(workflowText("ci.yml"))) problems.push("ci.yml does not run its four checks at night, for a tag and for the label full-check");
 for (const file of ["server-archives", "desktop-windows", "desktop-linux"]) {
   if (!workflowText("ci.yml").includes(`uses: ./.github/workflows/${file}.yml`)) problems.push(`the full check of ci.yml does not build and try what ${file}.yml releases`);
 }
@@ -171,33 +175,37 @@ if (converterBlock) {
 // CI really starts the compose file and builds the images for arm64 (V0.3.23): a job that runs `docker compose up`
 // and waits for the server to be healthy, asks `/health/ready` through the edge, and a job on an arm64 runner that
 // builds the stages the compose file builds for that platform.
-const ci = workflows.find(([name]) => name === "ci.yml")?.[1] ?? "";
+// Both files are read as one: which of the two holds a check decides when it runs, not whether it exists (V0.15.44).
+const ci = `${workflowText("ci.yml")}\n${workflowText("extended.yml")}`;
 if (!/docker compose up\b[^\n]*--no-build[^\n]*--wait\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job that starts the stack and waits for it (docker compose up --no-build --wait)");
 // The images of the commit are built once and handed to the jobs that run them (V0.15.32): a job that names one without taking
 // them would pull a released image, or build the server again for ten minutes.
 {
-  const jobs = [...ci.slice(ci.search(/^jobs:/m)).matchAll(/^  ([\w-]+):\n((?:(?:    .*)?\n)*)/gm)].map(([, name, body]) => [name, body]);
-  const images = jobs.find(([name]) => name === "images")?.[1] ?? "";
-  for (const [name, target] of [["server", "server"], ["web", "webapp"], ["edge", "edge"]]) {
-    if (!new RegExp(`docker build[^\\n]*--target ${target}\\b[^\\n]*--tag repomemo-${name}:local`).test(images)) problems.push(`the images job of ci.yml does not build the ${name} image`);
-  }
-  // The one result `main` asks for waits for every job, but the browser journeys while they are advisory (V0.15.35).
-  const verdict = jobs.find(([name]) => name === "all-checks")?.[1] ?? "";
+  const jobsOf = (file) => {
+    const text = workflowText(file);
+    return [...text.slice(text.search(/^jobs:/m)).matchAll(/^  ([\w-]+):\n((?:(?:    .*)?\n)*)/gm)].map(([, name, body]) => [name, body]);
+  };
+  // The one result `main` asks for waits for every job, and none is advisory (V0.15.44).
+  const verdict = jobsOf("ci.yml").find(([name]) => name === "all-checks")?.[1] ?? "";
   const waitsFor = [...verdict.matchAll(/^      - ([\w-]+)$/gm)].map(([, name]) => name);
-  const advisory = jobs.filter(([, body]) => /^    continue-on-error: true$/m.test(body)).map(([name]) => name);
-  for (const [name] of jobs) {
-    if (name !== "all-checks" && !advisory.includes(name) && !waitsFor.includes(name)) problems.push(`"All checks" of ci.yml does not wait for the ${name} job`);
+  for (const [name] of jobsOf("ci.yml")) {
+    if (name !== "all-checks" && !waitsFor.includes(name)) problems.push(`"All checks" of ci.yml does not wait for the ${name} job`);
   }
   if (!/^    if: always\(\)$/m.test(verdict) || !/\.level\.result == "success"/.test(verdict)) problems.push('"All checks" of ci.yml can be skipped, which GitHub counts as passed');
-  for (const [name, body] of jobs) {
-    if (/COMPOSE_PROFILES=edge"/.test(body) && /docker compose up/.test(body) && !/COMPOSE_FILE: \S*:e2e\/edge-on-loopback\.yml/.test(body)) problems.push(`the ${name} job of ci.yml publishes the edge on every address, which a runner's own proxy may refuse`);
-  }
-  const builders = ["images", "images-arm64", "upgrade-script"];
-  for (const [name, body] of jobs) {
-    if (builders.includes(name)) continue;
-    const runsThem = /up --no-build|repomemo-(?:server|web|edge):/.test(body);
-    if (runsThem && !(/needs: (?:images\b|\[[^\]]*\bimages\b)/.test(body) && /docker load/.test(body))) problems.push(`the ${name} job of ci.yml runs the images without taking them from the images job`);
-    if (/up --build|docker build[^\n]*--target (?:server|webapp|edge)\b[^\n]* \.$/m.test(body)) problems.push(`the ${name} job of ci.yml builds images that the images job already made`);
+  for (const [file, builder, others] of [["ci.yml", "docker", []], ["extended.yml", "images", ["images-arm64", "upgrade-script"]]]) {
+    const jobs = jobsOf(file);
+    const images = jobs.find(([name]) => name === builder)?.[1] ?? "";
+    for (const [name, target] of [["server", "server"], ["web", "webapp"], ["edge", "edge"]]) {
+      if (!new RegExp(`docker build[^\\n]*--target ${target}\\b[^\\n]*--tag repomemo-${name}:local`).test(images)) problems.push(`the ${builder} job of ${file} does not build the ${name} image`);
+    }
+    for (const [name, body] of jobs) {
+      if (/^    continue-on-error: true$/m.test(body)) problems.push(`the ${name} job of ${file} is advisory: a failure would pass`);
+      if (/COMPOSE_PROFILES=edge"/.test(body) && /docker compose up/.test(body) && !/COMPOSE_FILE: \S*:e2e\/edge-on-loopback\.yml/.test(body)) problems.push(`the ${name} job of ${file} publishes the edge on every address, which a runner's own proxy may refuse`);
+      if (name === builder || others.includes(name)) continue;
+      const runsThem = /up --no-build|repomemo-(?:server|web|edge):/.test(body);
+      if (runsThem && !(/needs: (?:images\b|\[[^\]]*\bimages\b)/.test(body) && /docker load/.test(body))) problems.push(`the ${name} job of ${file} runs the images without taking them from the images job`);
+      if (/up --build|docker build[^\n]*--target (?:server|webapp|edge)\b[^\n]* \.$/m.test(body)) problems.push(`the ${name} job of ${file} builds images that the ${builder} job already made`);
+    }
   }
 }
 if (!/curl[^\n]*https:\/\/localhost\/health\/ready/.test(ci)) problems.push(".github/workflows/ci.yml does not ask /health/ready through the edge");
@@ -377,8 +385,9 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const archives = workflows.find(([name]) => name === "server-archives.yml")?.[1] ?? "";
   if (!archives) problems.push(".github/workflows/server-archives.yml is missing");
   else {
-    for (const platform of ["os: linux, arch: x64, runner: ubuntu-22.04", "os: linux, arch: arm64, runner: ubuntu-22.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
-      if (!archives.includes(platform)) problems.push(`the server archives are not built for ${platform}`);
+    // Without inputs, as release.yml calls it, all three: Linux x64 and arm64, and Windows x64, each on a machine of its own kind.
+    for (const needle of [`fromJSON(inputs.os || '["linux", "windows"]')`, `fromJSON(inputs.arch || '["x64", "arm64"]')`, "- { os: windows, arch: arm64 }", "matrix.os == 'windows' && 'windows-latest' || matrix.arch == 'arm64' && 'ubuntu-22.04-arm' || 'ubuntu-22.04'"]) {
+      if (!archives.includes(needle)) problems.push(`the server archives are not built for the three platforms of a release (${needle})`);
     }
     if (!/^  workflow_call:/m.test(archives) || /pull_request/.test(archives) || /tags:\s*\["v\*"\]/.test(archives)) problems.push("the archives workflow is called by release.yml (or run by hand), never by a pull request or a tag of its own");
     if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(archives)) problems.push("the archives workflow does not require the tag to be the version");

@@ -1,5 +1,5 @@
-# Everything, each night that main has changed (V0.15.34): the full check of ci.yml, and the release images for both processors, which
-# otherwise run for the first time when a tag is pushed. A night with nothing new ends in a few seconds, and a night that failed is
+# Everything, each night that main has changed (V0.15.34): the four checks of ci.yml, extended.yml, and the release images for both
+# processors, which otherwise run for the first time when a tag is pushed. A night with nothing new ends in a few seconds, and a night that failed is
 # run again until it passes. GitHub mails a failure to the person who last changed this file.
 name: Nightly
 
@@ -34,6 +34,16 @@ jobs:
     needs: changed
     if: needs.changed.outputs.changed == 'true'
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  extended:
+    name: Extended checks
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/extended.yml
     permissions:
       contents: read
       id-token: write
