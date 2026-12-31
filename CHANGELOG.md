@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.28 (2026-12-31)
+
+Where the line stands
+
+### Changed
+- The 0.15 index lists, in order, what the first published release still needs, and the choices made without the maintainer.
+
+### Checks
+- On this line at V0.15.27: rustfmt, clippy on the workspace and its baseline, the web client's types and lint, 99 script tests and the 13 repository checks pass. Clippy passed on the desktop shell on Windows at V0.15.21.
+- Not run: `cargo test`, the web tests, any container, any workflow, any build or install.
+
 ## V0.15.27 (2026-12-31)
 
 Install guides per system

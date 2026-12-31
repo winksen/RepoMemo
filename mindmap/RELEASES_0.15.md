@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.27` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.28` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -53,7 +53,7 @@
 | **V0.15.25** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Images for both processors tested | Run the container tests on arm64 as on x64 | Both pass the first hour |
 | **V0.15.26** | 🧪 2026-12-31 | FP. Built by CI, every time | ✨ | Website told of a release | Have repomemo.com rebuild itself when a release is published, and offer every Windows and Linux file of the personal edition | A published release is on the download page without a hand |
 | **V0.15.27** | 🧪 2026-12-31 | FU. Closing | 📘 | Install guides per system | Write one page per system with pictures, verification and removal | A person who never saw RepoMemo installs it from the page |
-| **V0.15.28** | 🔜 | FU. Closing | 📘 | Where the line stands | Record what the first release still needs and what was not checked | The list is short enough to act on |
+| **V0.15.28** | 🧪 2026-12-31 | FU. Closing | 📘 | Where the line stands | Record what the first release still needs and what was not checked | The list is short enough to act on |
 | **V0.15.29** | 🔜 | FF. Addresses and identity | ✨ | Feed address can move | Let the app follow one signed redirect of its feed to a new address | A test feed moves and the app keeps updating |
 | **V0.15.30** | 🔜 | FF. Addresses and identity | 📘 | First published pre-release | Tag and publish a pre-release from the workflow and download it back | Every file of the page matches `SHA256SUMS` and its attestation |
 | **V0.15.31** | 🔜 | FF. Addresses and identity | ✨ | Download page picks the file | Suggest the file for the visitor's system with the others below | The suggestion is right on six systems |
@@ -245,7 +245,31 @@ The first rows were built overnight, with no questions. Each choice can be undon
 | T5 | D4: Windows 10, macOS 12, Ubuntu 22.04 | As proposed | Edit D4 |
 | T6 | Rows that need an account, a certificate or a clean machine stay 🔜 | They cannot be done or checked from here | — |
 
+| T7 | The server's `.rpm` is built with its `.deb` (V0.15.24), ahead of its own row (V0.15.102) | Both come from one script | Drop the `.rpm` from `deploy/direct/package-linux.sh` |
+| T8 | The Linux files are built on Ubuntu 22.04, the server's archives too | A program built on 24.04 does not start on Debian 12 or Ubuntu 22.04 | Name another runner in the workflows |
+| T9 | The personal edition and the app without a server are one Linux package, `repo-memo`: installing one replaces the other | Both put the same program in the same place, as on Windows | Give the personal edition a product name of its own |
+| T10 | repomemo.com looks for a release every hour, and a published release can start it at once | The second needs a token only the maintainer can make | Edit `pages.yml` in RepoMemo-Site |
+
 **What 0.14 left:** its open rows stay in the [0.14 index](RELEASES_0.14.md).
+
+## Before the first published release
+
+Written on 2026-12-31 at V0.15.28. In this order:
+
+1. **A green CI run** (GATE-1). V0.15.17 to V0.15.20 repair what CI found on `main`. Open: *Edge with supplied certificates* once found port
+   443 taken on its runner, with no cause found.
+2. **A candidate first.** `v0.15.28-rc.1` builds everything and leaves a draft, and pushes no image. The server packages, the personal edition
+   for Linux and the tries of V0.15.22 to V0.15.25 have never run: expect a repair or two. Nothing of them was built on the maintainer's
+   machine either.
+3. **The update key, before the first file anyone installs:** the secret `TAURI_SIGNING_PRIVATE_KEY` (and its password) and the variable
+   `REPOMEMO_UPDATE_PUBKEY`. An app built without the key never looks for updates, so its owner has to install the next one by hand.
+4. **The website's token** (`SITE_WORKFLOW_TOKEN`), and the commit v0.1.18 of RepoMemo-Site pushed.
+5. **By hand, on a real desktop:** *On this computer* on Windows, Ubuntu and Fedora (a keyring and a tray are needed, which a container has
+   not), and a server `.rpm` with SELinux enforcing.
+6. **Publish.** The images are built and pushed only then, so `docker compose pull` finds them some time after the page is up. Then make the
+   four packages public on GitHub: they start private, and the quick start cannot pull them until they are.
+
+Not needed for it: certificates (D2). Without them Windows warns, and the guides say what to do.
 
 ## Decisions to agree before V0.15.1
 
