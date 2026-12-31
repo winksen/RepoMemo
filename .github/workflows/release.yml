@@ -11,6 +11,11 @@ permissions:
   contents: read
 
 jobs:
+  # Once for everything the release holds (V0.15.31): the draft waits for them, the builds do not.
+  tests:
+    name: Release tests
+    uses: ./.github/workflows/release-tests.yml
+
   server:
     name: Server
     uses: ./.github/workflows/server-archives.yml
@@ -63,6 +68,7 @@ jobs:
     uses: ./.github/workflows/release-images.yml
     permissions:
       contents: read
+      actions: read
       packages: write
       id-token: write
       attestations: write
@@ -100,7 +106,7 @@ jobs:
 
   draft:
     name: Draft the release
-    needs: [server, windows, linux, macos, images, sbom]
+    needs: [tests, server, windows, linux, macos, images, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The only job that writes to the repository.

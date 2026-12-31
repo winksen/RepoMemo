@@ -15,6 +15,11 @@ on:
       - ".github/workflows/desktop-macos.yml"
   workflow_dispatch:
 
+# A newer push ends the run of the older one.
+concurrency:
+  group: desktop-macos-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -23,13 +28,8 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  release-tests:
-    name: Release tests
-    uses: ./.github/workflows/release-tests.yml
-
   macos:
     name: macOS universal
-    needs: release-tests
     runs-on: macos-latest
     timeout-minutes: 90
     env:
@@ -52,6 +52,8 @@ jobs:
       # A tag builds what is released, so it never reads the cache; zizmor does not see the condition.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
         if: github.ref_type != 'tag'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "${GITHUB_REF_NAME%-rc.*}" = "v$(node -p "require('./package.json').version")"

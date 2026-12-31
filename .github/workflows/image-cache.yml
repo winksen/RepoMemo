@@ -1,0 +1,42 @@
+# Whether the server image still reuses its built dependencies (V0.4.7), measured once a week since V0.15.31: it builds the image
+# twice, which took 13 minutes of every push for an answer that only a change of the Dockerfile or of a manifest moves.
+name: Image cache
+
+on:
+  schedule:
+    - cron: "41 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The server image builds its dependencies in a layer of their own (V0.4.7). The image is built twice on a
+  # clean runner: once whole, then after a change of code only. The second build must reuse the layer of
+  # dependencies and take well under the first; both times are written to the job's summary.
+  server-image-cache:
+    name: Server image cache
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the server image whole
+        run: |
+          start=$(date +%s)
+          docker build --target server --tag repomemo-server:cache-first .
+          echo "FIRST=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      - name: Change the code and build it again
+        run: |
+          echo "// a change of code that no dependency sees" >> apps/server/src/main.rs
+          start=$(date +%s)
+          docker build --progress plain --target server --tag repomemo-server:cache-second . > second.log 2>&1 || { tail -n 60 second.log >&2; exit 1; }
+          echo "SECOND=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+      # Until 2026-12-30 the second build had to take less than 60% of the first. That measured the size of our own crates too,
+      # and did not say that every dependency was compiled again (V0.14.252). What was compiled is read instead.
+      - name: The second build reused the dependencies
+        run: |
+          echo "Whole build: ${FIRST}s. After a change of code: ${SECOND}s." | tee -a "$GITHUB_STEP_SUMMARY"
+          grep -q 'Compiling repomemo-server ' second.log
+          if grep 'Compiling ' second.log | grep -v 'Compiling repomemo-'; then echo "dependencies were compiled again" >&2; exit 1; fi

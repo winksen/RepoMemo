@@ -1,6 +1,6 @@
 # Every push to main and every pull request (roadmap C8).
 #
-# Blocking: versions agree, workspace templates valid, released migrations unchanged, a 0.2.0 environment upgrades, Rust tests on Linux and Windows, the web type
+# Blocking: versions agree, workspace templates valid, released migrations unchanged, Rust tests on Linux and Windows, the web type
 # check, web tests, accessibility rules and generated types, rustfmt and clippy, and security
 # advisories for the server's dependencies and the web client's production
 # dependencies. The container is tried for real (V0.3.23): `docker compose up` starts the stack and
@@ -592,6 +592,8 @@ jobs:
         with:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The packager's own tests
         run: npm run package:test
       - name: Build the web app (for the page's own host) and the server
@@ -714,6 +716,8 @@ jobs:
         with:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the web app (for the page's own host) and the server
         shell: bash
         run: |
@@ -1260,36 +1264,6 @@ jobs:
         if: always()
         run: docker compose -f deploy/api.yml --env-file .env down --volumes
 
-  # The server image builds its dependencies in a layer of their own (V0.4.7). The image is built twice on a
-  # clean runner: once whole, then after a change of code only. The second build must reuse the layer of
-  # dependencies and take well under the first; both times are written to the job's summary.
-  server-image-cache:
-    name: Server image cache
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Build the server image whole
-        run: |
-          start=$(date +%s)
-          docker build --target server --tag repomemo-server:cache-first .
-          echo "FIRST=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
-      - name: Change the code and build it again
-        run: |
-          echo "// a change of code that no dependency sees" >> apps/server/src/main.rs
-          start=$(date +%s)
-          docker build --progress plain --target server --tag repomemo-server:cache-second . > second.log 2>&1 || { tail -n 60 second.log >&2; exit 1; }
-          echo "SECOND=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
-      # Until 2026-12-30 the second build had to take less than 60% of the first. That measured the size of our own crates too,
-      # and did not say that every dependency was compiled again (V0.14.252). What was compiled is read instead.
-      - name: The second build reused the dependencies
-        run: |
-          echo "Whole build: ${FIRST}s. After a change of code: ${SECOND}s." | tee -a "$GITHUB_STEP_SUMMARY"
-          grep -q 'Compiling repomemo-server ' second.log
-          if grep 'Compiling ' second.log | grep -v 'Compiling repomemo-'; then echo "dependencies were compiled again" >&2; exit 1; fi
-
   # The images for arm64 (roadmap O7b, V0.3.23): built natively on an arm64 runner, so nothing is emulated, and
   # looked at once: the server's binary and git are arm64 builds. Since V0.15.25 the stack is started from them and goes through
   # the same first hour as on x64. Nothing is pushed anywhere.
@@ -1333,25 +1307,6 @@ jobs:
         if: failure()
         run: docker compose logs --no-color --tail 200
 
-  # An environment folder made by 0.2.0 (its schema, rows and files) is opened by the current code and
-  # migrated in place with its data intact (roadmap R9). The same test also runs in the job below; it has
-  # its own job so a failure says what broke.
-  upgrade:
-    name: Upgrade from 0.2.0
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - name: Released migrations are unchanged
-        run: node scripts/check-migrations.mjs
-      - name: A 0.2.0 environment upgrades in place
-        run: cargo test -p repomemo-storage --locked an_environment_made_by_v0_2_0_upgrades_in_place_and_keeps_its_data
-
   rust-tests:
     name: Rust tests (${{ matrix.os }})
     strategy:
@@ -1368,6 +1323,8 @@ jobs:
           toolchain: 1.100.1
           components: clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Every crate is tried: without it a failure in one hides the crates after it.
       - run: cargo test --workspace --exclude repomemo-desktop --locked --no-fail-fast
       - name: Clippy rules with a backlog, counted on Windows (V0.14.257)
@@ -1398,6 +1355,8 @@ jobs:
         with:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: cargo test -p repomemo-storage --locked
       # Each server of the suite opens on a schema of its own; the tests of backups and of several environments stay on SQLite.
       - run: cargo test -p repomemo-server --locked
@@ -1424,6 +1383,8 @@ jobs:
         with:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The system libraries the shell builds against
         if: runner.os == 'Linux'
         run: |
@@ -1434,18 +1395,6 @@ jobs:
       # The shell embeds the built web client.
       - run: npm run build
       - run: cargo test -p repomemo-desktop --locked
-
-  rust-advisories:
-    name: Rust advisories (server)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
-        with:
-          arguments: --exclude repomemo-desktop
-          command: check advisories sources
 
   rust-lint:
     name: rustfmt and clippy
@@ -1459,6 +1408,8 @@ jobs:
           toolchain: 1.100.1
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: rustfmt
         run: cargo fmt --all --check
       - name: clippy
@@ -1489,4 +1440,4 @@ jobs:
           persist-credentials: false
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
-          command: check bans licenses advisories
+          command: check bans licenses advisories sources

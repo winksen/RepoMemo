@@ -2,6 +2,24 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.31 (2026-12-31)
+
+Nothing is tested twice
+
+### Changed
+- Each desktop workflow, the server archives and the images ran the whole Rust and web test suites before building, beside CI's own: four times for a push that touched the app, five for a tag. A tag now runs them once and the draft waits for them; a pull request has CI's.
+- The images of a published release are pushed only when its tag's Release run succeeded, instead of testing the commit again.
+- A newer push ends the desktop runs of the older one.
+- Build caches are saved from `main` alone. Every pull request saved its own, together more than the 10 GB GitHub keeps, so the caches that mattered were thrown away.
+- The check that the server image reuses its built dependencies runs once a week (`image-cache.yml`) instead of on every push: it takes 13 minutes and only a change of the Dockerfile or a manifest moves its answer.
+
+### Removed
+- The job *Upgrade from 0.2.0*: the workspace's tests, on Linux and Windows, run the same test. The second advisories job: the policy job reads the same advisories for the whole workspace, and now the sources too.
+
+### Checks
+- The container check, with its rule for the release tests rewritten, and the syntax of the 11 workflows pass.
+- Not run: any workflow. The two release workflows are only tried by a tag.
+
 ## V0.15.30 (2026-12-31)
 
 Linux package is read
@@ -77,7 +95,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.104).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.105).
 
 ## V0.15.23 (2026-12-31)
 
