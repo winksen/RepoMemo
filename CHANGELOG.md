@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.41 (2026-12-31)
+
+Windows and Linux only
+
+### Changed
+- Nothing is built, checked or released for macOS for now. The macOS app is gone from the full check and from a release, the shell's tests run on Linux and Windows, the update feed and the release page no longer name macOS, and `container:check` refuses a workflow that uses it. The code of the app for macOS stays, untested.
+
+### Removed
+- The *Desktop macOS* workflow and the ad hoc signing configuration that only it used.
+
+### Checks
+- `container:check` passes, and refuses a copy of a workflow that runs on macOS. The two changed workflows parse, the release script tests pass, and the documentation check passes.
+- Not run: the workflows themselves, which run in CI.
+
 ## V0.15.40 (2026-12-31)
 
 The journeys publish
@@ -212,7 +226,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.114).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.115).
 
 ## V0.15.23 (2026-12-31)
 

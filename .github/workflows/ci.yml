@@ -3,7 +3,7 @@
 #   Every push: a pull request, and main. The rules of the repository, the web client, Rust on Linux, and one build of the images
 #   that the stack, the API checks and the browser journeys share. About a quarter of an hour.
 #   Everything: a pull request with the label `full-check`, each night that main has changed (nightly.yml), a release tag
-#   (release.yml) or by hand ("Run workflow"). Adds Windows, macOS, PostgreSQL, arm64, the installers, the server's packages,
+#   (release.yml) or by hand ("Run workflow"). Adds Windows, PostgreSQL, arm64, the installers, the server's packages,
 #   upgrades, restores and the image scan.
 #
 # A job that is only in the full check carries `if: needs.level.outputs.full == 'true'`.
@@ -1293,7 +1293,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-22.04", "windows-latest", "macos-latest"]' || '["ubuntu-22.04"]') }}
+        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-22.04", "windows-latest"]' || '["ubuntu-22.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -1383,12 +1383,6 @@ jobs:
       id-token: write
       attestations: write
 
-  desktop-macos:
-    name: macOS app
-    needs: level
-    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
-    uses: ./.github/workflows/desktop-macos.yml
-
   # The one result `main` asks for (V0.15.35), whichever level ran. A job that the level leaves out is skipped, and that is fine; one
   # that was skipped because another failed is caught by the one that failed. `always()`: a job that is itself skipped would count
   # as passed. The browser journeys are not in the list while they are advisory; `npm run container:check` refuses any other gap.
@@ -1424,7 +1418,6 @@ jobs:
       - server-packages
       - desktop-windows
       - desktop-linux
-      - desktop-macos
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

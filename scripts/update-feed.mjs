@@ -12,7 +12,7 @@ import { pathToFileURL } from "node:url";
 
 // On Linux the updater asks first for the kind of file the app was installed from, then for the system alone.
 const LINUX = ["linux-x86_64", "linux-aarch64"].flatMap((system) => [system, ...["appimage", "deb", "rpm"].map((kind) => `${system}-${kind}`)]);
-const PLATFORMS = ["windows-x86_64", "windows-aarch64", ...LINUX, "darwin-x86_64", "darwin-aarch64"];
+const PLATFORMS = ["windows-x86_64", "windows-aarch64", ...LINUX];
 
 /** The feed for these files; throws what is wrong. `files` is [{ platform, url, signature }]. */
 export function buildFeed({ version, notes = "", date = new Date(0).toISOString(), files }) {
