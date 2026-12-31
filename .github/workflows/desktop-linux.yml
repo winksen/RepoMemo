@@ -1,4 +1,4 @@
-# The desktop app for Linux (V0.4.59): an AppImage and a .deb for x86-64, built on Ubuntu 22.04 (the oldest glibc and WebKitGTK 4.1 a
+# The desktop app for Linux (V0.4.59): an AppImage, a .deb and an .rpm (V0.15.12) for x86-64, built on Ubuntu 22.04 (the oldest glibc and WebKitGTK 4.1 a
 # current Ubuntu or Debian still has, so the AppImage runs on newer systems), tried once on a display of its own, and kept as one
 # artifact. Nothing is published. The same preset address and configuration file work as on Windows.
 name: Desktop Linux
@@ -58,15 +58,16 @@ jobs:
       - run: npm ci
       - name: The notices the app carries
         run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
-      - name: Build the app, the AppImage and the .deb
+      - name: Build the app, the AppImage, the .deb and the .rpm
         working-directory: apps/desktop
-        run: npx tauri build --bundles appimage,deb --config src-tauri/tauri.notices.conf.json
+        run: npx tauri build --bundles appimage,deb,rpm --config src-tauri/tauri.notices.conf.json
       - name: Keep the files
         run: |
           version="$(node -p "require('./package.json').version")"
           mkdir -p dist-desktop-ci
           cp target/release/bundle/appimage/RepoMemo_${version}_amd64.AppImage dist-desktop-ci/
           cp target/release/bundle/deb/RepoMemo_${version}_amd64.deb dist-desktop-ci/
+          cp target/release/bundle/rpm/RepoMemo-${version}-1.x86_64.rpm dist-desktop-ci/
           cp target/release/repomemo-desktop dist-desktop-ci/repomemo-desktop
           (cd dist-desktop-ci && sha256sum * | sort -k2 > SHA256SUMS && cat SHA256SUMS)
       - name: The package says what it is and what it needs
@@ -78,6 +79,14 @@ jobs:
           grep -q "libwebkit2gtk-4.1" deb-info.txt
           dpkg-deb --contents "$deb" | grep -q "usr/share/applications/RepoMemo.desktop"
           dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/RepoMemo.desktop | grep -q "x-scheme-handler/repomemo"
+      - name: The .rpm says what it needs and holds the link handler
+        run: |
+          sudo apt-get install -y --no-install-recommends rpm
+          rpm="$(ls dist-desktop-ci/*.rpm)"
+          rpm -qpR "$rpm" | tee rpm-requires.txt
+          grep -q "xdg-utils" rpm-requires.txt
+          grep -q "webkit2gtk4.1" rpm-requires.txt
+          rpm -qpl "$rpm" | grep -q "usr/share/applications/RepoMemo.desktop"
       - name: The AppImage opens the app (a display of its own, no installation)
         run: |
           appimage="$(ls dist-desktop-ci/*.AppImage)"

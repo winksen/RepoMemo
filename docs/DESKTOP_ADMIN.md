@@ -9,7 +9,7 @@ its own: it shows the same pages as the browser against your server, and your da
 Three files make an app that opens on your server with no address to type:
 
 - **The program**, for the system: a Windows installer (`RepoMemo_<version>_x64-setup.exe`, per person, no administrator rights) and a portable
-  `repomemo-desktop.exe`; a macOS universal `.dmg`; a Linux AppImage and `.deb`. CI builds them and keeps them as the artifacts
+  `repomemo-desktop.exe`; a macOS universal `.dmg`; a Linux AppImage, `.deb` and `.rpm`. CI builds them and keeps them as the artifacts
   `desktop-windows-x64`, `desktop-macos-universal` and `desktop-linux-x64` (the *Desktop Windows*, *Desktop macOS* and *Desktop Linux*
   workflows: run one by hand from the Actions page, or take the one of a release tag). Check a download against the artifact's `SHA256SUMS`.
 - **The configuration file**, `repomemo-desktop.json`, which says which server, what the app is called and whether the person can change the
@@ -44,7 +44,7 @@ On **macOS** and **Linux** hand out the `.dmg`, the AppImage or the `.deb` with 
 
 1. **Install.** Windows, silently for IT: `RepoMemo_<version>_x64-setup.exe /S` (`/NS` for no shortcuts); put `repomemo-desktop.json` in
    `%APPDATA%\com.repomemo.desktop\` or beside the installed program. The portable zip needs nothing: unpack it and start `RepoMemo.exe`.
-   macOS: open the `.dmg`, drag the app to Applications. Linux: `sudo apt install ./RepoMemo_<version>_amd64.deb`, or run the AppImage.
+   macOS: open the `.dmg`, drag the app to Applications. Linux: `sudo apt install ./RepoMemo_<version>_amd64.deb` or `sudo dnf install ./RepoMemo-<version>-1.x86_64.rpm`, or run the AppImage.
 2. **Tell people what to expect.** The app opens on your server's sign-in page; they sign in with the account you gave them. Their sign-in
    is kept in the system's secure store, not in a file.
 3. **The warnings of an unsigned app.** Windows SmartScreen and macOS Gatekeeper ask before they run a program they have no reputation for.

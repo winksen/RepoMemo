@@ -89,7 +89,7 @@ The configuration folder, the saved session, the web view's data and the (absent
 ## The Desktop App On Linux
 
 The *Desktop Linux* workflow (V0.4.59; run it by hand from the Actions page, or take a tag's) builds on Ubuntu 22.04 and keeps the artifact
-`desktop-linux-x64`: `RepoMemo_<version>_amd64.AppImage`, `RepoMemo_<version>_amd64.deb`, the bare `repomemo-desktop` program and
+`desktop-linux-x64`: `RepoMemo_<version>_amd64.AppImage`, `RepoMemo_<version>_amd64.deb`, `RepoMemo-<version>-1.x86_64.rpm` (for Fedora and RHEL-like systems; CI reads it but installs none), the bare `repomemo-desktop` program and
 `SHA256SUMS`. Ubuntu 22.04 is used on purpose: it has the oldest glibc and WebKitGTK 4.1 that a current Ubuntu or Debian still carries, so
 the AppImage runs on newer systems too. CI starts the AppImage and the installed `.deb` on a display of its own and requires a live window
 titled RepoMemo, and checks that the package registers `repomemo://` links.

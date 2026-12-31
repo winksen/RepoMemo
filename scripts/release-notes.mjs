@@ -39,7 +39,7 @@ const KINDS = [
   [/_x64-offline\.exe$/, "Windows x64", "A team's server, on a computer without a network"],
   [/_x64-setup\.exe$|\.msi$/, "Windows x64", "A team's server"],
   [/\.dmg$/, "macOS", "A team's server"],
-  [/\.AppImage$|\.deb$/, "Linux x64", "A team's server"],
+  [/\.AppImage$|\.deb$|\.x86_64\.rpm$/, "Linux x64", "A team's server"],
   [/^repomemo-server-.*-linux-arm64\./, "Linux arm64", "Whoever runs the server"],
   [/^repomemo-server-.*-linux-x64\./, "Linux x64", "Whoever runs the server"],
   [/^repomemo-server-.*-windows-x64\./, "Windows x64", "Whoever runs the server"],
@@ -75,7 +75,7 @@ export function releaseNotes({ changelog, version, owner, repo, files = [] }) {
   lines.push("### Apps", "");
   lines.push(`- Windows, on your own computer: \`RepoMemo-Personal_${version}_x64-setup.exe\`, or the portable zip`);
   lines.push(`- Windows, for a team's server: \`RepoMemo_${version}_x64-setup.exe\` (\`_x64-offline.exe\` carries WebView2)`);
-  lines.push("- Linux: an AppImage and a .deb; macOS: a universal .dmg");
+  lines.push("- Linux: an AppImage, a .deb and an .rpm; macOS: a universal .dmg");
   lines.push(`- The Windows files are not signed yet: [verify and run an unsigned download](https://github.com/${repo}/blob/v${version}/docs/PERSONAL.md#verify-and-run-an-unsigned-download)`, "");
   lines.push("### Installers", "");
   lines.push("- Linux: `sudo sh service/install.sh --generate-secrets --start` from the unpacked archive (a systemd service)");
