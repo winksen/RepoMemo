@@ -88,6 +88,24 @@ jobs:
             linux-arm64) file "$file" | grep -q "aarch64" ;;
             windows-x64) file "$file" | grep -q "x86-64" ;;
           esac
+      # Unpacked as a person would, on the processor it was built for.
+      - name: The packed server starts and answers (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          mkdir "$RUNNER_TEMP/clean" "$RUNNER_TEMP/work"
+          tar -xzf dist-server/repomemo-server-*.tar.gz -C "$RUNNER_TEMP/clean"
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*)"
+          cd "$RUNNER_TEMP/work"
+          REPOMEMO_JWT_SECRET="$(openssl rand -hex 32)" REPOMEMO_SECRET_KEY="$(openssl rand -hex 32)" \
+            REPOMEMO_SERVER_DATA_DIR=main REPOMEMO_WEB_DIR="$home/web" REPOMEMO_SERVER_ADDR=127.0.0.1:3020 \
+            "$home/bin/repomemo-server" > server.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null || { cat server.log; exit 1; }
+          kill "$server"
       # The Windows installer (V0.11.261), from the files of the archive just packed.
       - name: The Windows installer
         if: matrix.os == 'windows'

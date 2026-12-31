@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.13` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.14` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -39,7 +39,7 @@
 | **V0.15.11** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Shell tests on three systems | Run the shell's own tests on the three systems for every change | A failure on one stops the merge |
 | **V0.15.12** | 🧪 2026-12-31 | FI. Linux | ✨ | `.rpm` package | Build and test an `.rpm` with its dependencies | It installs, opens and uninstalls on Fedora |
 | **V0.15.13** | 🧪 2026-12-31 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
-| **V0.15.14** | 🔜 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
+| **V0.15.14** | 🧪 2026-12-31 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
 | **V0.15.15** | 🔜 | FM. The server and console as programs | ✨ | Console as its own download | Publish `repomemo-console` for each system | An administrator installs it without the server |
 | **V0.15.16** | 🔜 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
 | **V0.15.17** | 🔜 | FI. Linux | 🐞 | Repository renamed while it syncs | Keep a name and rules changed during a sync instead of writing back those read when it began | A rename in the middle of a sync is still there after it |
