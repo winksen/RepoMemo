@@ -1,5 +1,5 @@
 # The server as release archives (V0.4.35): built natively for Linux x64, Linux arm64 and Windows x64, packed by
-# scripts/package-server.mjs and kept as artifacts. On a tag, release.yml calls this and puts them in the draft release with
+# scripts/package-server.mjs, tried as services and kept as artifacts. A full check of ci.yml calls this. On a tag, release.yml calls this and puts them in the draft release with
 # one SHA256SUMS (V0.11.267). This workflow publishes nothing.
 name: Server archives
 
@@ -20,20 +20,17 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  release-tests:
-    name: Release tests
-    uses: ./.github/workflows/release-tests.yml
-
   build:
     name: ${{ matrix.os }} ${{ matrix.arch }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: linux, arch: x64, runner: ubuntu-latest, binary: repomemo-server }
-          - { os: linux, arch: arm64, runner: ubuntu-24.04-arm, binary: repomemo-server }
+          # Ubuntu 22.04 has the oldest C library the server has to run with (Debian 12, Ubuntu 22.04): a program built on a
+          # newer one asks for a newer one.
+          - { os: linux, arch: x64, runner: ubuntu-22.04, binary: repomemo-server }
+          - { os: linux, arch: arm64, runner: ubuntu-22.04-arm, binary: repomemo-server }
           - { os: windows, arch: x64, runner: windows-latest, binary: repomemo-server.exe }
-    needs: release-tests
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     permissions:
@@ -55,6 +52,8 @@ jobs:
       # A tag builds what is released, so it never reads the cache; zizmor does not see the condition.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
         if: github.ref_type != 'tag'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -64,7 +63,7 @@ jobs:
         run: |
           npm ci
           VITE_REPOMEMO_API_URL="" npm run build
-          cargo build --release --locked -p repomemo-server
+          cargo build --release --locked -p repomemo-server -p repomemo-console
           node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
       - name: Sign the server (Windows, only when the repository has a certificate)
         if: matrix.os == 'windows'
@@ -72,13 +71,25 @@ jobs:
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe
+        run: |
+          ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe
+          ./scripts/sign-windows.ps1 -Path target/release/repomemo-console.exe
       - name: Pack it
         shell: bash
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/package-server.mjs \
             --binary "target/release/${{ matrix.binary }}" --web apps/desktop/dist \
             --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --out dist-server --notices THIRD_PARTY_NOTICES.md
+      # The console on its own, for an administrator who does not install the server.
+      - name: The console as a download of its own
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          suffix=""
+          if [ "${{ matrix.os }}" = "windows" ]; then suffix=".exe"; fi
+          file="dist-server/repomemo-console-${version}-${{ matrix.os }}-${{ matrix.arch }}${suffix}"
+          cp "target/release/repomemo-console${suffix}" "$file"
+          "$file" --version
       - name: The binary is for this platform
         shell: bash
         run: |
@@ -88,6 +99,102 @@ jobs:
             linux-arm64) file "$file" | grep -q "aarch64" ;;
             windows-x64) file "$file" | grep -q "x86-64" ;;
           esac
+      # Unpacked as a person would, on the processor it was built for.
+      - name: The packed server starts and answers (Linux)
+        if: matrix.os == 'linux'
+        run: |
+          mkdir "$RUNNER_TEMP/clean" "$RUNNER_TEMP/work"
+          tar -xzf dist-server/repomemo-server-*.tar.gz -C "$RUNNER_TEMP/clean"
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*)"
+          cd "$RUNNER_TEMP/work"
+          REPOMEMO_JWT_SECRET="$(openssl rand -hex 32)" REPOMEMO_SECRET_KEY="$(openssl rand -hex 32)" \
+            REPOMEMO_SERVER_DATA_DIR=main REPOMEMO_WEB_DIR="$home/web" REPOMEMO_SERVER_ADDR=127.0.0.1:3020 \
+            "$home/bin/repomemo-server" > server.log 2>&1 &
+          server=$!
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null || { cat server.log; exit 1; }
+          kill "$server"
+      - name: The .deb and the .rpm (V0.15.24), from the archive just packed
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev rpm
+          sh deploy/direct/package-linux.sh dist-server/repomemo-server-*.tar.gz dist-server
+      - name: The .deb installs a service that answers, a second install changes no setting, and removing it keeps the data
+        if: matrix.os == 'linux'
+        run: |
+          deb="./$(ls dist-server/repomemo-server-*.deb)"
+          answers() {
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then return 0; fi
+              sleep 1
+            done
+            sudo journalctl -u repomemo --no-pager -n 80
+            return 1
+          }
+          sudo apt-get install -y "$deb"
+          answers
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          systemctl is-enabled repomemo
+          ps -o user= -C repomemo-server | grep -qx repomemo
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo apt-get install -y --reinstall "$deb"
+          answers
+          test "$before" = "$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo apt-get remove -y repomemo-server
+          if systemctl is-active --quiet repomemo; then echo "the service still runs"; exit 1; fi
+          if [ -e /opt/repomemo ] || ls -d /opt/repomemo-* 2> /dev/null; then echo "the program is still there"; exit 1; fi
+          sudo test -s /etc/repomemo/repomemo.env
+          sudo test -d /var/lib/repomemo/workspace-data
+      # shortcut: the older one is the same program under the number 0.0.1, so it proves the package's part of an upgrade; CI's
+      # upgrade-from-previous job is the one that starts from the data of an older release.
+      - name: An older .deb is upgraded, and the new program runs on the same settings and data
+        if: matrix.os == 'linux'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          older="$RUNNER_TEMP/older"
+          name="repomemo-server-0.0.1-linux-${{ matrix.arch }}"
+          mkdir -p "$older"
+          tar -xzf dist-server/repomemo-server-*.tar.gz -C "$older"
+          mv "$older"/repomemo-server-* "$older/$name"
+          echo 0.0.1 > "$older/$name/VERSION"
+          tar -czf "$older/$name.tar.gz" -C "$older" "$name"
+          sh deploy/direct/package-linux.sh "$older/$name.tar.gz" "$older"
+          runs() {
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null || { sudo journalctl -u repomemo --no-pager -n 80; return 1; }
+            test "$(sudo readlink "/proc/$(pgrep -x repomemo-server)/exe")" = "/opt/repomemo-$1/bin/repomemo-server"
+          }
+          sudo apt-get install -y "$older/$name.deb"
+          runs 0.0.1
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo touch /var/lib/repomemo/workspace-data/kept
+          sudo apt-get install -y "./$(ls dist-server/repomemo-server-*.deb)"
+          runs "$version"
+          test "$before" = "$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo test -e /var/lib/repomemo/workspace-data/kept
+          if [ -e /opt/repomemo-0.0.1 ]; then echo "the older program is still there"; exit 1; fi
+          sudo apt-get remove -y repomemo-server
+      - name: The packages install and go on Debian 12 and Fedora, and the server finds its libraries
+        if: matrix.os == 'linux'
+        run: |
+          docker run --rm -v "$PWD/dist-server:/files:ro" debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends /files/repomemo-server-*.deb
+            /opt/repomemo-*/bin/repomemo-server --version
+            apt-get remove -y repomemo-server
+            if ls -d /opt/repomemo-* 2> /dev/null; then exit 1; fi'
+          docker run --rm -v "$PWD/dist-server:/files:ro" fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 sh -ec '
+            dnf install -y /files/repomemo-server-*.rpm
+            /opt/repomemo-*/bin/repomemo-server --version
+            dnf remove -y repomemo-server
+            if ls -d /opt/repomemo-* 2> /dev/null; then exit 1; fi'
       # The Windows installer (V0.11.261), from the files of the archive just packed.
       - name: The Windows installer
         if: matrix.os == 'windows'
@@ -125,6 +232,34 @@ jobs:
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
           if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
+      # shortcut: the same program under the number 0.0.1, as for the .deb.
+      - name: An older installer is upgraded, and the new server answers on the same settings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $source = (Get-ChildItem (Join-Path $env:RUNNER_TEMP "unpacked") -Directory | Select-Object -First 1).FullName
+          $older = Join-Path $env:RUNNER_TEMP "older.msi"
+          wix build deploy/windows-msi/RepoMemo.wxs -arch x64 -d "Version=0.0.1" -d "Source=$source" -b deploy/windows-msi -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -pdbtype none -o $older
+          if ($LASTEXITCODE -ne 0) { throw "the older installer did not build" }
+          $settings = Join-Path $env:ProgramData "RepoMemo\repomemo.env"
+          function Install([string]$Msi, [string]$Expected) {
+            $run = Start-Process msiexec -ArgumentList "/i", "`"$Msi`"", "/qn", "/l*v", "upgrade.log" -Wait -PassThru
+            if ($run.ExitCode -ne 0) { Get-Content upgrade.log -Tail 80; throw "msiexec exited with code $($run.ExitCode) for $Expected" }
+            $listed = @(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "RepoMemo Server" })
+            if ($listed.Count -ne 1 -or $listed[0].DisplayVersion -ne $Expected) { throw "Windows lists '$($listed.DisplayVersion)', not $Expected alone" }
+            foreach ($attempt in 1..60) {
+              try { Invoke-WebRequest http://127.0.0.1:3020/health -UseBasicParsing | Out-Null; return } catch { Start-Sleep -Seconds 2 }
+            }
+            throw "the server of $Expected did not answer"
+          }
+          Install $older "0.0.1"
+          $before = (Get-FileHash $settings).Hash
+          $new = (Get-Item "dist-server/repomemo-server-*.msi").FullName
+          Install $new $version
+          if ((Get-FileHash $settings).Hash -ne $before) { throw "the upgrade changed the settings" }
+          $run = Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
       # SW-1 and SW-3 of the sweep of 2026-12-10 (V0.11.447): each must be refused, or the job fails.
       - name: The installers refuse what a standard user planted, and a PORT that is not a number
         if: matrix.os == 'windows'
@@ -144,7 +279,8 @@ jobs:
           # A standard user, and what they could make under ProgramData before an install: a data folder of their own, and a
           # settings file of their own in a folder an administrator made.
           $password = "Check-" + [guid]::NewGuid().ToString("N") + "-a1"
-          net user rmcheck $password /add | Out-Null
+          # /y: it asks before it takes a password of more than 14 characters.
+          net user rmcheck $password /add /y | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "could not make the standard user" }
           $planted = Join-Path $env:ProgramData "RepoMemoPlanted"
           New-Item -ItemType Directory -Force -Path $planted | Out-Null
@@ -175,11 +311,11 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist-server/repomemo-server-*
+          subject-path: dist-server/repomemo-*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: server-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist-server/repomemo-server-*
+          path: dist-server/repomemo-*
           if-no-files-found: error
       - name: Build evidence
         if: always()
@@ -192,3 +328,172 @@ jobs:
           shopt -s nullglob
           files=(dist-server/repomemo-server-*)
           if (( ${#files[@]} )); then sha256sum "${files[@]}" >> "$GITHUB_STEP_SUMMARY"; else echo "Artifact unavailable" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # The archive as a person installs it by hand (V0.4.31, V0.4.32; from CI's own build to the released files in V0.15.34): unpacked in a
+  # clean folder, checked against its sums, started, then installed as a systemd service, on SQLite and on a PostgreSQL.
+  service-linux:
+    name: The archive as a service (Linux)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-linux-x64
+          path: dist-server
+      - name: Unpack in a clean folder and check the checksums
+        run: |
+          mkdir "$RUNNER_TEMP/clean"
+          tar -xzf dist-server/repomemo-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/clean"
+          cd "$RUNNER_TEMP/clean"/repomemo-server-*-linux-x64
+          sha256sum --check SHA256SUMS
+      - name: Start it and ask for the app
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          mkdir "$RUNNER_TEMP/work"
+          cd "$RUNNER_TEMP/work"
+          REPOMEMO_JWT_SECRET="$(openssl rand -hex 32)" REPOMEMO_SECRET_KEY="$(openssl rand -hex 32)" \
+            REPOMEMO_SERVER_DATA_DIR=main REPOMEMO_WEB_DIR="$home/web" REPOMEMO_SERVER_ADDR=127.0.0.1:3020 \
+            "$home/bin/repomemo-server" > server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          curl --fail --silent http://127.0.0.1:3020/config.json | grep -q '"apiUrl":""'
+          curl --fail --silent http://127.0.0.1:3020/health | grep -q '"status":"ok"'
+      - name: Stop it, then install the archive as a systemd service (V0.4.32)
+        run: |
+          pkill -x repomemo-server || true
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          sudo sh "$home/service/install.sh" --generate-secrets --start
+          sudo systemd-analyze verify /etc/systemd/system/repomemo.service
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          systemctl is-active repomemo
+          sudo systemd-analyze security repomemo.service --no-pager | tail -3 || true
+          test "$(id -un repomemo)" = "repomemo"
+          test "$(sudo stat -c %a /etc/repomemo/repomemo.env)" = "600"
+          ps -o user= -C repomemo-server | grep -qx repomemo
+      - name: A second run changes nothing
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
+          sudo sh "$home/service/install.sh"
+          after="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
+          test "$before" = "$after"
+          systemctl is-active repomemo
+      - name: Removing the service keeps the data and the settings
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          sudo sh "$home/service/uninstall.sh"
+          test ! -e /etc/systemd/system/repomemo.service
+          if systemctl is-active repomemo; then echo "the service still runs" >&2; exit 1; fi
+          sudo test -d /var/lib/repomemo/workspace-data
+          sudo test -f /etc/repomemo/repomemo.env
+          sudo sh "$home/service/install.sh" --start
+          systemctl is-active repomemo
+      - name: The same archive installs on a PostgreSQL that is there already
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          docker run --detach --name install-db --publish 127.0.0.1:5433:5432 --env POSTGRES_PASSWORD=throwaway-test \
+            --volume "$PWD/deploy/postgres/init.sh:/docker-entrypoint-initdb.d/repomemo.sh:ro" \
+            postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          for attempt in $(seq 1 60); do
+            if docker exec install-db pg_isready --quiet --host 127.0.0.1; then break; fi
+            sleep 1
+          done
+          sudo systemctl stop repomemo
+          sudo mv /etc/repomemo/repomemo.env /etc/repomemo/repomemo.env.sqlite
+          sudo mv /var/lib/repomemo/workspace-data /var/lib/repomemo/workspace-data.sqlite
+          echo 'mysql://repomemo@127.0.0.1/repomemo' > address
+          if sudo sh "$home/service/install.sh" --generate-secrets --database-url-file address; then echo "it should have refused" >&2; exit 1; fi
+          echo 'postgres://repomemo:throwaway-test@127.0.0.1:5433/repomemo' > address
+          sudo sh "$home/service/install.sh" --generate-secrets --start --database-url-file address
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/health/ready
+          docker exec install-db psql --username postgres --dbname repomemo --tuples-only --command 'SELECT count(*) FROM users'
+      - name: It stops cleanly
+        run: |
+          sudo systemctl stop repomemo
+          ! systemctl is-failed --quiet repomemo
+          sudo journalctl -u repomemo --no-pager | tail -5
+      - name: What it logged
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/work/server.log" || true
+          sudo journalctl -u repomemo --no-pager | tail -60 || true
+
+  # Windows: the archive installed with its script as a service (V0.4.33) that starts at boot, answers, stops cleanly and is removed.
+  service-windows:
+    name: The archive as a service (Windows)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-windows-x64
+          path: dist-server
+      - name: Unpack it
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem dist-server\repomemo-server-*-windows-x64.zip).FullName -DestinationPath "$env:RUNNER_TEMP\clean"
+          $root = (Get-ChildItem "$env:RUNNER_TEMP\clean" -Directory).FullName
+          "ARCHIVE_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install it as a service and start it
+        shell: pwsh
+        run: |
+          & "$env:ARCHIVE_ROOT\service\install.ps1" -GenerateSecrets -Start
+          $service = Get-Service RepoMemo
+          if ($service.Status -ne "Running") { throw "the service is $($service.Status)" }
+          if ($service.StartType -ne "Automatic") { throw "the service does not start at boot: $($service.StartType)" }
+      - name: It answers, and serves the app
+        shell: pwsh
+        run: |
+          $ready = $false
+          for ($attempt = 0; $attempt -lt 60 -and -not $ready; $attempt++) {
+            try { $ready = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/health/ready).StatusCode -eq 200 } catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ready) { throw "/health/ready never answered" }
+          if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/).Content -notmatch '<div id="root">') { throw "the app is not served" }
+      - name: A second run of the installer changes nothing
+        shell: pwsh
+        run: |
+          $before = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
+          & "$env:ARCHIVE_ROOT\service\install.ps1"
+          $after = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
+          if ($before -ne $after) { throw "the second run changed the settings or the link" }
+          if ((Get-Service RepoMemo).Status -ne "Running") { throw "the service stopped" }
+      - name: It stops cleanly
+        shell: pwsh
+        run: |
+          Stop-Service RepoMemo
+          (Get-Service RepoMemo).WaitForStatus("Stopped", [TimeSpan]::FromSeconds(60))
+          $log = Get-ChildItem "$env:ProgramData\RepoMemo\workspace-data\main\logs" -Filter *.jsonl -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) { Get-Content $log.FullName -Tail 3 }
+      - name: It is removed, and the data stays
+        shell: pwsh
+        run: |
+          & "$env:ARCHIVE_ROOT\service\uninstall.ps1"
+          if (Get-Service RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
+          if (-not (Test-Path "$env:ProgramData\RepoMemo\repomemo.env")) { throw "the settings were removed" }
+      - name: What it logged
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Service RepoMemo -ErrorAction SilentlyContinue | Format-List
+          Get-ChildItem "$env:ProgramData\RepoMemo" -Recurse -Filter *.jsonl -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message

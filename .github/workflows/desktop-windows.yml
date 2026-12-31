@@ -4,7 +4,7 @@
 name: Desktop Windows
 
 on:
-  # On a tag, release.yml calls this (V0.11.267).
+  # A full check of ci.yml calls this (V0.15.34), and release.yml on a tag (V0.11.267).
   workflow_call:
     secrets:
       WINDOWS_CERTIFICATE:
@@ -15,13 +15,6 @@ on:
         required: false
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
         required: false
-  pull_request:
-    paths:
-      - "apps/desktop/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "scripts/package-desktop.mjs"
-      - ".github/workflows/desktop-windows.yml"
   workflow_dispatch:
 
 permissions:
@@ -32,13 +25,8 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  release-tests:
-    name: Release tests
-    uses: ./.github/workflows/release-tests.yml
-
   windows:
     name: Windows x64
-    needs: release-tests
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:
@@ -66,6 +54,8 @@ jobs:
       # A tag builds what is released, so it never reads the cache; zizmor does not see the condition.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
         if: github.ref_type != 'tag'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: The tag is the version
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
@@ -225,7 +215,6 @@ jobs:
   # built first and put where Tauri looks for a program to carry, named for the target.
   personal:
     name: Windows x64, personal edition
-    needs: release-tests
     runs-on: windows-latest
     timeout-minutes: 90
     permissions:
@@ -251,6 +240,8 @@ jobs:
       # A tag builds what is released, so it never reads the cache; zizmor does not see the condition.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # zizmor: ignore[cache-poisoning] (v2.9.3)
         if: github.ref_type != 'tag'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - name: The notices the app carries
         run: node scripts/third-party-notices.mjs --out apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md
@@ -311,6 +302,77 @@ jobs:
           Copy-Item apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md $folder
           New-Item -ItemType File (Join-Path $folder "portable") | Out-Null
           Compress-Archive -Path $folder -DestinationPath "dist-personal-ci/RepoMemo-Personal_${version}_x64-portable.zip"
+      # The files a person downloads, tried as they would be used (V0.15.22): a broken one stops the release.
+      - name: The installer installs, opens, its server keeps the personal edition's rules, and removing it keeps the work
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $setup = (Resolve-Path "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe").Path
+          $run = Start-Process -FilePath $setup -ArgumentList "/S" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "the installer exited with code $($run.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA "RepoMemo"
+          $server = Join-Path $dir "repomemo-server.exe"
+          if (-not (Test-Path $server)) { throw "the installer left no server beside the app" }
+          $program = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notin "uninstall.exe", "repomemo-server.exe" | Select-Object -First 1
+          $app = Start-Process -FilePath $program.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the installed app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          node scripts/try-personal.mjs $server
+          if ($LASTEXITCODE -ne 0) { throw "the installed server failed its try" }
+          # What stands for a person's work.
+          New-Item -ItemType Directory -Force (Join-Path $dir "data") | Out-Null
+          Set-Content -Path (Join-Path $dir "data\kept.txt") -Value "kept"
+          Start-Process -FilePath (Join-Path $dir "uninstall.exe") -ArgumentList "/S", "_?=$dir" -Wait
+          if (Test-Path $server) { throw "removing it left the server" }
+          if (-not (Test-Path (Join-Path $dir "data\kept.txt"))) { throw "a silent removal took the person's work" }
+      # shortcut: the older one is this commit under the number 0.0.1, so it proves the installer's part of an update and not a change
+      # of the data; install the previous release's file here once one is published. The app's own updater needs the signed feed.
+      - name: An older installation is updated in place, and keeps the work and the settings
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          @{ version = "0.0.1"; build = @{ beforeBuildCommand = "" } } | ConvertTo-Json | Set-Content apps/desktop/src-tauri/tauri.older.conf.json
+          Push-Location apps/desktop
+          npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json --config src-tauri/tauri.older.conf.json
+          if ($LASTEXITCODE -ne 0) { throw "the older installer did not build" }
+          Pop-Location
+          $dir = Join-Path $env:LOCALAPPDATA "RepoMemo"
+          $work = Join-Path $dir "data\updated.txt"
+          $settings = Join-Path $env:APPDATA "com.repomemo.desktop\server.json"
+          function Install([string]$Setup, [string[]]$With, [string]$Expected) {
+            $run = Start-Process -FilePath (Resolve-Path $Setup).Path -ArgumentList $With -Wait -PassThru
+            if ($run.ExitCode -ne 0) { throw "$Setup exited with code $($run.ExitCode)" }
+            $found = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RepoMemo").DisplayVersion
+            if ($found -ne $Expected) { throw "Windows lists version '$found', not $Expected" }
+          }
+          Install "target/release/bundle/nsis/RepoMemo_0.0.1_x64-setup.exe" @("/S") "0.0.1"
+          New-Item -ItemType Directory -Force (Split-Path $work), (Split-Path $settings) | Out-Null
+          Set-Content -Path $work -Value "kept"
+          Set-Content -Path $settings -Value '{ "server_url": "https://memo.example.com" }'
+          # As the app's updater runs it.
+          Install "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe" @("/S", "/UPDATE") $version
+          $program = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notin "uninstall.exe", "repomemo-server.exe" | Select-Object -First 1
+          if (-not $program.VersionInfo.FileVersion.StartsWith($version)) { throw "the program is still $($program.VersionInfo.FileVersion)" }
+          if (-not (Test-Path $work)) { throw "the update took the person's work" }
+          if ((Get-Content $settings -Raw) -notmatch "memo.example.com") { throw "the update changed the saved server" }
+          $app = Start-Process -FilePath $program.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the updated app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+      - name: The portable zip unpacks to a copy that opens, with a server that keeps the rules
+        shell: pwsh
+        run: |
+          $unpacked = Join-Path $env:RUNNER_TEMP "portable"
+          Expand-Archive -Path (Get-Item "dist-personal-ci/*-portable.zip").FullName -DestinationPath $unpacked
+          $dir = Join-Path $unpacked "RepoMemo"
+          if (-not (Test-Path (Join-Path $dir "portable"))) { throw "the zip lacks the file that makes the copy portable" }
+          $app = Start-Process -FilePath (Join-Path $dir "repomemo-desktop.exe") -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the portable app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          node scripts/try-personal.mjs (Join-Path $dir "repomemo-server.exe")
+          if ($LASTEXITCODE -ne 0) { throw "the portable server failed its try" }
       - name: One SHA256SUMS, and the sizes
         shell: pwsh
         run: |

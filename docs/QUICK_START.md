@@ -13,7 +13,7 @@ registry, never a build.
 
 ### The images
 
-`docker-compose.yml` pulls these from `REPOMEMO_REGISTRY` (default `ghcr.io/repomemo`), at the tag in `REPOMEMO_VERSION`.
+`docker-compose.yml` pulls these from `REPOMEMO_REGISTRY` (default `ghcr.io/winksen`), at the tag in `REPOMEMO_VERSION`.
 
 | Image | Runs | When |
 |---|---|---|
@@ -28,7 +28,7 @@ registry, never a build.
 ## The command
 
 ```bash
-curl -fsSL https://github.com/repomemo/repomemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
+curl -fsSL https://github.com/winksen/RepoMemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
 ```
 
 It finds the latest release, downloads that release's `SHA256SUMS` and `repomemo-compose-<version>.tar.gz`, checks the archive against
@@ -39,8 +39,8 @@ upgrade scripts and the backup scripts.
 To read the script before it runs, and to pin a release rather than take the latest:
 
 ```bash
-curl -fsSLO https://github.com/repomemo/repomemo/releases/download/v0.4.41/quickstart.sh
-curl -fsSLO https://github.com/repomemo/repomemo/releases/download/v0.4.41/SHA256SUMS
+curl -fsSLO https://github.com/winksen/RepoMemo/releases/download/v0.4.41/quickstart.sh
+curl -fsSLO https://github.com/winksen/RepoMemo/releases/download/v0.4.41/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS      # shasum -a 256 on macOS
 less quickstart.sh
 sh quickstart.sh --version 0.4.41 --dir repomemo

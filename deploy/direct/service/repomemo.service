@@ -5,7 +5,7 @@
 # filtered set of system calls. The settings, with the secrets, are in /etc/repomemo/repomemo.env.
 [Unit]
 Description=RepoMemo server
-Documentation=https://github.com/repomemo/repomemo
+Documentation=https://github.com/winksen/RepoMemo
 After=network-online.target
 Wants=network-online.target
 

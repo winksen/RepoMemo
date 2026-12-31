@@ -16,7 +16,9 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{config::ConfigState, connection, connection::Connection, local_backups, notice};
+use crate::{
+    config::ConfigState, connection, connection::Connection, files::owner_only, local_backups, notice, start_log,
+};
 
 const PROGRAM: &str = if cfg!(windows) {
     "repomemo-server.exe"
@@ -38,17 +40,30 @@ fn new_secret() -> String {
     format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
 }
 
+/// What a person can do when the credential store does not answer. On Linux it is a program of the desktop, which a
+/// computer may not have.
+fn keyring_problem(error: keyring::Error) -> String {
+    if cfg!(target_os = "linux") {
+        format!(
+            "RepoMemo keeps the key to your data in the system's keyring, which did not answer. Install GNOME Keyring or \
+             KWallet, sign in to the computer again and retry. ({error})"
+        )
+    } else {
+        error.to_string()
+    }
+}
+
 /// A secret of this computer kept under `account`, made the first time it is asked for. Answers whether it is new.
 pub fn kept_secret(account: &str) -> Result<(String, bool), String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, account).map_err(|error| error.to_string())?;
+    let entry = keyring::Entry::new(SECRET_SERVICE, account).map_err(keyring_problem)?;
     match entry.get_password() {
         Ok(secret) => Ok((secret, false)),
         Err(keyring::Error::NoEntry) => {
             let secret = new_secret();
-            entry.set_password(&secret).map_err(|error| error.to_string())?;
+            entry.set_password(&secret).map_err(keyring_problem)?;
             Ok((secret, true))
         }
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(keyring_problem(error)),
     }
 }
 
@@ -158,7 +173,8 @@ fn this_computer() -> String {
     format!("{}/{}", named("COMPUTERNAME"), named("USERNAME"))
 }
 
-/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows, or a portable copy's own folder.
+/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows, `~/.local/share/RepoMemo` on
+/// Linux, or a portable copy's own folder.
 /// The data folder is `data` inside it; its log and secrets are beside that, because the server takes a data folder that
 /// holds nothing but its own files.
 pub fn home(app: &AppHandle) -> Result<PathBuf, String> {
@@ -224,6 +240,8 @@ struct Running {
 impl Running {
     fn spawn(&mut self, home: &Path, port: u16) -> Result<(), String> {
         let mut command = server_command()?;
+        // Everything of the person's is under this folder: the data, the logs, the backups and the first secret.
+        owner_only(home).map_err(|error| error.to_string())?;
         let logs = home.join("logs");
         fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
         let log = logs.join("server.log");
@@ -239,6 +257,10 @@ impl Running {
             .current_dir(home)
             .stdout(output)
             .stderr(errors)
+            // The app holds the other end: the server stops when it closes, however the app ended (macOS and Linux have
+            // no job object for that).
+            .stdin(Stdio::piped())
+            .env("REPOMEMO_EXIT_WITH_APP", "1")
             .env("REPOMEMO_BACKUP_DIR", local_backups::folder(home))
             .env("REPOMEMO_BACKUP_KEY", local_backups::key()?);
         self.proof_key = new_secret();
@@ -433,12 +455,14 @@ pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
                 running.stopping = false;
                 running.spawn(&home, port)?;
                 watch(app.clone(), home.clone(), running.generation);
+                start_log::step(&app, "server on this computer started");
                 port
             }
         }
     };
     let origin = format!("http://127.0.0.1:{port}");
     wait_until_healthy(&app, &origin).await?;
+    start_log::step(&app, "server on this computer answered");
     // The server removes it once read; nothing of it is left either way.
     let _ = fs::remove_file(home.join("bootstrap"));
     connection::use_local(&app, &app.state::<Connection>(), &app.state::<ConfigState>(), &origin)?;

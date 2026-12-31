@@ -66,17 +66,25 @@ for (const ecosystem of ["github-actions", "docker", "docker-compose"]) {
 if (!/node --test scripts\/pins\.test\.mjs/.test(workflows.find(([name]) => name === "ci.yml")?.[1] ?? "")) problems.push("CI does not run the pinning rules' tests (scripts/pins.test.mjs)");
 const workflowFiles = readdirSync(".github/workflows").filter((name) => /\.ya?ml$/.test(name));
 if (workflowFiles.length < 3) problems.push("the workflows folder lost a workflow (ci, server-archives and release-images are expected)");
-// A tag bypasses CI's main/PR trigger. Each distribution workflow must test
-// its own commit before it can build or publish, and name that commit and
-// artifact in the job summary (V0.4.70).
-const releaseTests = read(".github/workflows/release-tests.yml");
+// A tag bypasses CI's main/PR trigger, so the release calls CI itself and drafts nothing without it (V0.15.34). A pull request gets
+// everything with the label full-check, and main each night it has changed.
+// Each distribution workflow names its commit and artifact in the job summary (V0.4.70).
+const workflowText = (file) => workflows.find(([name]) => name === file)?.[1] ?? "";
 for (const command of ["npm run test:web", "cargo test --workspace --exclude repomemo-desktop --locked"]) {
-  if (!releaseTests.includes(command)) problems.push(`release-tests.yml does not run ${command}`);
+  if (!workflowText("ci.yml").includes(command)) problems.push(`ci.yml does not run ${command}`);
 }
-for (const name of ["release-images.yml", "server-archives.yml", "desktop-windows.yml", "desktop-linux.yml", "desktop-macos.yml"]) {
+for (const file of ["release.yml", "nightly.yml"]) {
+  if (!/^  checks:\s*\n\s+name: Checks\s*\n(?:    .*\n)*?    uses: \.\/\.github\/workflows\/ci\.yml/m.test(workflowText(file))) problems.push(`${file} does not call ci.yml`);
+}
+if (!/^    needs: \[checks, /m.test(workflowText("release.yml"))) problems.push("release.yml drafts a release without waiting for its checks");
+if (!/FULL: \$\{\{ github\.event_name == 'schedule' \|\|[^\n]*github\.ref_type == 'tag' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-check'\) \}\}/.test(workflowText("ci.yml"))) problems.push("ci.yml does not check everything at night, for a tag and for the label full-check");
+for (const file of ["server-archives", "desktop-windows", "desktop-linux"]) {
+  if (!workflowText("ci.yml").includes(`uses: ./.github/workflows/${file}.yml`)) problems.push(`the full check of ci.yml does not build and try what ${file}.yml releases`);
+}
+if (!workflowText("nightly.yml").includes("uses: ./.github/workflows/release-images.yml")) problems.push("nightly.yml does not build the release images");
+if (!/actions\/workflows\/release\.yml\/runs\?head_sha=\$GITHUB_SHA&status=success/.test(workflowText("release-images.yml"))) problems.push("release-images.yml pushes images of a release whose checks it did not ask for");
+for (const name of ["release-images.yml", "server-archives.yml", "desktop-windows.yml", "desktop-linux.yml"]) {
   const workflow = workflows.find(([file]) => file === name)?.[1] ?? "";
-  if (!/^  release-tests:\s*\n\s+name: Release tests\s*\n\s+uses: \.\/\.github\/workflows\/release-tests\.yml/m.test(workflow)) problems.push(`${name} does not call the release tests gate`);
-  if (!/^    needs: (?:release-tests|\[checks, release-tests\])/m.test(workflow)) problems.push(`${name} does not require release tests before its build`);
   if (!/name: Build evidence[\s\S]*?if: always\(\)[\s\S]*?GITHUB_STEP_SUMMARY/.test(workflow)) problems.push(`${name} does not report build evidence`);
   if (!workflow.includes("GITHUB_SHA") || !workflow.includes("SHA256SUMS") && name !== "release-images.yml") problems.push(`${name} does not name the tested commit and artifact sums`);
 }
@@ -164,7 +172,34 @@ if (converterBlock) {
 // and waits for the server to be healthy, asks `/health/ready` through the edge, and a job on an arm64 runner that
 // builds the stages the compose file builds for that platform.
 const ci = workflows.find(([name]) => name === "ci.yml")?.[1] ?? "";
-if (!/docker compose up\b[^\n]*--build[^\n]*--wait\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job that builds the stack and waits for it (docker compose up --build --wait)");
+if (!/docker compose up\b[^\n]*--no-build[^\n]*--wait\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job that starts the stack and waits for it (docker compose up --no-build --wait)");
+// The images of the commit are built once and handed to the jobs that run them (V0.15.32): a job that names one without taking
+// them would pull a released image, or build the server again for ten minutes.
+{
+  const jobs = [...ci.slice(ci.search(/^jobs:/m)).matchAll(/^  ([\w-]+):\n((?:(?:    .*)?\n)*)/gm)].map(([, name, body]) => [name, body]);
+  const images = jobs.find(([name]) => name === "images")?.[1] ?? "";
+  for (const [name, target] of [["server", "server"], ["web", "webapp"], ["edge", "edge"]]) {
+    if (!new RegExp(`docker build[^\\n]*--target ${target}\\b[^\\n]*--tag repomemo-${name}:local`).test(images)) problems.push(`the images job of ci.yml does not build the ${name} image`);
+  }
+  // The one result `main` asks for waits for every job, but the browser journeys while they are advisory (V0.15.35).
+  const verdict = jobs.find(([name]) => name === "all-checks")?.[1] ?? "";
+  const waitsFor = [...verdict.matchAll(/^      - ([\w-]+)$/gm)].map(([, name]) => name);
+  const advisory = jobs.filter(([, body]) => /^    continue-on-error: true$/m.test(body)).map(([name]) => name);
+  for (const [name] of jobs) {
+    if (name !== "all-checks" && !advisory.includes(name) && !waitsFor.includes(name)) problems.push(`"All checks" of ci.yml does not wait for the ${name} job`);
+  }
+  if (!/^    if: always\(\)$/m.test(verdict) || !/\.level\.result == "success"/.test(verdict)) problems.push('"All checks" of ci.yml can be skipped, which GitHub counts as passed');
+  for (const [name, body] of jobs) {
+    if (/COMPOSE_PROFILES=edge"/.test(body) && /docker compose up/.test(body) && !/COMPOSE_FILE: \S*:e2e\/edge-on-loopback\.yml/.test(body)) problems.push(`the ${name} job of ci.yml publishes the edge on every address, which a runner's own proxy may refuse`);
+  }
+  const builders = ["images", "images-arm64", "upgrade-script"];
+  for (const [name, body] of jobs) {
+    if (builders.includes(name)) continue;
+    const runsThem = /up --no-build|repomemo-(?:server|web|edge):/.test(body);
+    if (runsThem && !(/needs: (?:images\b|\[[^\]]*\bimages\b)/.test(body) && /docker load/.test(body))) problems.push(`the ${name} job of ci.yml runs the images without taking them from the images job`);
+    if (/up --build|docker build[^\n]*--target (?:server|webapp|edge)\b[^\n]* \.$/m.test(body)) problems.push(`the ${name} job of ci.yml builds images that the images job already made`);
+  }
+}
 if (!/curl[^\n]*https:\/\/localhost\/health\/ready/.test(ci)) problems.push(".github/workflows/ci.yml does not ask /health/ready through the edge");
 if (!/docker compose down\b/.test(ci)) problems.push(".github/workflows/ci.yml does not take the stack down again");
 if (!/runs-on:\s*ubuntu-24\.04-arm\b/.test(ci)) problems.push(".github/workflows/ci.yml has no job on an arm64 runner");
@@ -319,7 +354,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!new RegExp(`^${name}=`, "m").test(env)) problems.push(`deploy/direct/repomemo.env.example does not set ${name}`);
     if (!sourceText.includes(`"${name}"`)) problems.push(`deploy/direct/repomemo.env.example sets ${name}, which the server does not read`);
   }
-  if (!/^  server-archive:/m.test(ci) || !/package-server\.mjs --binary/.test(ci) || !/sha256sum --check SHA256SUMS/.test(ci) || !/REPOMEMO_WEB_DIR="\$home\/web"/.test(ci)) problems.push(".github/workflows/ci.yml does not pack the server, unpack it clean and start it on its own web app");
+  const archives = workflowText("server-archives.yml");
+  if (!/^  service-linux:/m.test(archives) || !/package-server\.mjs \\\s+--binary/.test(archives) || !/sha256sum --check SHA256SUMS/.test(archives) || !/REPOMEMO_WEB_DIR="\$home\/web"/.test(archives)) problems.push(".github/workflows/server-archives.yml does not pack the server, unpack it clean and start it on its own web app");
 }
 
 // The upgrade and rollback guide for direct installs (V0.4.36) begins with a backup and says what the refusal means.
@@ -341,7 +377,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const archives = workflows.find(([name]) => name === "server-archives.yml")?.[1] ?? "";
   if (!archives) problems.push(".github/workflows/server-archives.yml is missing");
   else {
-    for (const platform of ["os: linux, arch: x64, runner: ubuntu-latest", "os: linux, arch: arm64, runner: ubuntu-24.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
+    for (const platform of ["os: linux, arch: x64, runner: ubuntu-22.04", "os: linux, arch: arm64, runner: ubuntu-22.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
       if (!archives.includes(platform)) problems.push(`the server archives are not built for ${platform}`);
     }
     if (!/^  workflow_call:/m.test(archives) || /pull_request/.test(archives) || /tags:\s*\["v\*"\]/.test(archives)) problems.push("the archives workflow is called by release.yml (or run by hand), never by a pull request or a tag of its own");
@@ -368,6 +404,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     for (const image of ["{ name: server, target: server }", "{ name: converter, target: converter }", "{ name: edge, target: edge }", "{ name: web, target: webapp }"]) {
       if (!release.includes(image)) problems.push(`the release images workflow does not build ${image}`);
     }
+    if (!/docker run --detach --name tried[\s\S]*docker push/.test(release)) problems.push("the release images are pushed without having been started");
     if (!release.includes('--tag "${name}:${version}" --tag "${name}:${minor}" --tag "${name}:latest"')) problems.push("the release images are not named X.Y.Z, X.Y and latest");
     if (!release.includes("PUSH: ${{ github.event_name == 'release' && !github.event.release.prerelease }}") || !release.includes('if [ "${PUSH}" = "true" ]') || !/^  manifest:\n[\s\S]*?if: github\.event_name == 'release' && !github\.event\.release\.prerelease/m.test(release)) problems.push("only a published release may push an image or name it");
     if (/^permissions:\s*\n\s+(contents|packages):\s*write/m.test(release) || (release.match(/packages: write/g) ?? []).length !== 2) problems.push("only the build and manifest jobs may write packages");
@@ -379,7 +416,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
 {
   if (/^\s+build:/m.test(compose)) problems.push("docker-compose.yml builds an image; the build belongs to docker-compose.build.yml");
   for (const name of ["server", "converter", "web", "edge"]) {
-    if (!compose.includes(`/repomemo-${name}:\${REPOMEMO_VERSION:-latest}`) || !compose.includes("${REPOMEMO_REGISTRY:-ghcr.io/repomemo}")) problems.push(`docker-compose.yml does not run the released ${name} image from the registry`);
+    if (!compose.includes(`/repomemo-${name}:\${REPOMEMO_VERSION:-latest}`) || !compose.includes("${REPOMEMO_REGISTRY:-ghcr.io/winksen}")) problems.push(`docker-compose.yml does not run the released ${name} image from the registry`);
     if (!new RegExp(`image:.*repomemo-${name}:\\$\\{REPOMEMO_VERSION:-local\\}`).test(composeBuild)) problems.push(`docker-compose.build.yml does not tag the ${name} image it builds with a local name`);
   }
   if (!/^docker-compose\.build\.yml text eol=lf/m.test(attributes)) problems.push(".gitattributes does not keep docker-compose.build.yml on LF line endings");
@@ -561,21 +598,9 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   if (!/"depends":\s*\["xdg-utils"\]/.test(shell)) problems.push("the .deb does not depend on xdg-utils, which opens links outside the app");
 }
 
-// The desktop app for macOS (V0.4.60): one universal .dmg built on a macOS runner, signed ad hoc without credentials and signed and
-// notarized with them, which only the build step reads; looked at, opened and kept as an artifact; nothing is published.
-{
-  const mac = workflows.find(([name]) => name === "desktop-macos.yml")?.[1] ?? "";
-  if (!mac) problems.push(".github/workflows/desktop-macos.yml is missing");
-  else {
-    if (!/runs-on: macos-latest/.test(mac) || !/--target universal-apple-darwin --bundles dmg/.test(mac) || !/aarch64-apple-darwin,x86_64-apple-darwin/.test(mac)) problems.push("the macOS desktop workflow does not build a universal .dmg for both architectures");
-    if (!/lipo -archs/.test(mac) || !/grep -q "x86_64" archs\.txt && grep -q "arm64" archs\.txt/.test(mac) || !/codesign --verify --deep --strict/.test(mac)) problems.push("the macOS desktop workflow does not check that the app is universal and signed");
-    if (!/spctl --assess/.test(mac) || !/stapler validate/.test(mac) || !/is not notarized/.test(mac)) problems.push("the macOS desktop workflow must check notarization when the credentials exist and say plainly when the app is not notarized");
-    if ((mac.match(/secrets\.APPLE_[A-Z_]+/g) ?? []).filter((use) => use !== "secrets.APPLE_CERTIFICATE" && use !== "secrets.APPLE_ID").length !== 4 || /\n      (APPLE_[A-Z_]+):/.test(mac)) problems.push("the Apple credentials must be read by the build step alone, under names of their own");
-    if (!/tauri\.adhoc\.conf\.json/.test(mac) || !/"signingIdentity":\s*"-"/.test(read("apps/desktop/src-tauri/tauri.adhoc.conf.json"))) problems.push("without a certificate the macOS app must be signed ad hoc");
-    if (!/upload-artifact@[0-9a-f]{40}[\s\S]*desktop-macos-universal/.test(mac)) problems.push("the macOS desktop workflow does not keep its files as the artifact desktop-macos-universal");
-    if (/contents:\s*write|gh release|packages:\s*write/.test(mac)) problems.push("the macOS desktop workflow publishes or writes; it only keeps an artifact");
-    if (!/test "\$\{GITHUB_REF_NAME%-rc\.\*\}" = "v\$\(node -p/.test(mac)) problems.push("the macOS desktop workflow does not require the tag to be the version");
-  }
+// Windows and Linux only, for now (V0.15.41): nothing is built, checked or released for macOS.
+for (const [name, text] of workflows) {
+  if (/macos-|apple-darwin/.test(text)) problems.push(`${name} uses macOS, which is not built or checked for now`);
 }
 
 // Where the app keeps its files (V0.4.61): the page for administrators names every file and flag the code uses, on all three systems,
@@ -612,10 +637,10 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   for (const heading of ["## 1. What you hand out", "## 2. Package it", "## 3. Hand it to a team", "## 4. Keep it current", "## 5. Take it away"]) {
     if (!guide.includes(heading)) problems.push(`docs/DESKTOP_ADMIN.md lacks the section "${heading}"`);
   }
-  for (const needle of ["npm run desktop:package", "--certificate", "--from", "--open", "REPOMEMO_PRESET_SERVER", "repomemo-desktop.json", "/S", "--forget-session", "update-feed.mjs", "DESKTOP_FILES.md", "DEPLOYMENT.md", "desktop-windows-x64", "desktop-macos-universal", "desktop-linux-x64"]) {
+  for (const needle of ["npm run desktop:package", "--certificate", "--from", "--open", "REPOMEMO_PRESET_SERVER", "repomemo-desktop.json", "/S", "--forget-session", "update-feed.mjs", "DESKTOP_FILES.md", "DEPLOYMENT.md", "desktop-windows-x64", "desktop-linux-x64"]) {
     if (!guide.includes(needle)) problems.push(`docs/DESKTOP_ADMIN.md does not mention ${needle}`);
   }
-  for (const file of ["scripts/package-desktop.mjs", "scripts/update-feed.mjs", ".github/workflows/desktop-windows.yml", ".github/workflows/desktop-macos.yml", ".github/workflows/desktop-linux.yml"]) {
+  for (const file of ["scripts/package-desktop.mjs", "scripts/update-feed.mjs", ".github/workflows/desktop-windows.yml", ".github/workflows/desktop-linux.yml"]) {
     if (!existsSync(file)) problems.push(`docs/DESKTOP_ADMIN.md relies on ${file}, which is not there`);
   }
 }
@@ -678,7 +703,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   if (!releasing) problems.push(".github/workflows/release.yml is missing");
   else {
     if (!/tags:\s*\["v\*"\]/.test(releasing) || /pull_request/.test(releasing)) problems.push("the release workflow must run on a v* tag and never on a pull request");
-    for (const name of ["server-archives", "desktop-windows", "desktop-linux", "desktop-macos", "release-images"]) {
+    for (const name of ["server-archives", "desktop-windows", "desktop-linux", "release-images"]) {
       if (!releasing.includes(`uses: ./.github/workflows/${name}.yml`)) problems.push(`the release workflow does not call ${name}.yml`);
     }
     if (!/gh release create .*--draft/.test(releasing)) problems.push("the release workflow must make a draft, for the maintainer to publish");
@@ -722,7 +747,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   }
   if (!caddy.includes("reverse_proxy 127.0.0.1:3020") || !caddy.includes("flush_interval -1")) problems.push("deploy/direct/Caddyfile does not send everything to the server with the event streams unbuffered");
   if (!nginx.includes("proxy_pass http://127.0.0.1:3020") || !/proxy_buffering off;/.test(nginx) || !/Strict-Transport-Security/.test(nginx)) problems.push("deploy/direct/nginx.conf does not proxy to the server, unbuffer the event streams and send HSTS");
-  if (!/caddy validate --config/.test(ci) || !/nginx -t/.test(ci) || !/^  direct-front-doors:/m.test(ci)) problems.push(".github/workflows/ci.yml does not have Caddy and nginx validate the direct-install samples");
+  if (!/caddy validate --config/.test(ci) || !/nginx -t/.test(ci)) problems.push(".github/workflows/ci.yml does not have Caddy and nginx validate the direct-install samples");
 }
 
 // Windows: the server runs as a service, registered by its own command, with a script that is safe to run twice (V0.4.33).
@@ -738,7 +763,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!service.includes(needle)) problems.push(`apps/server/src/winservice.rs lacks ${needle}`);
   }
   if (!/^\[target\.'cfg\(windows\)'\.dependencies\]\s*\nwindows-service/m.test(serverManifest)) problems.push("apps/server/Cargo.toml does not depend on windows-service for Windows only");
-  if (!/^  server-archive-windows:/m.test(ci) || !/install\.ps1"? -GenerateSecrets -Start/.test(ci) || !/StartType -ne "Automatic"/.test(ci) || !/uninstall\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not install, start, stop and remove the Windows service");
+  const archives = workflowText("server-archives.yml");
+  if (!/^  service-windows:/m.test(archives) || !/install\.ps1"? -GenerateSecrets -Start/.test(archives) || !/StartType -ne "Automatic"/.test(archives) || !/uninstall\.ps1/.test(archives)) problems.push(".github/workflows/server-archives.yml does not install, start, stop and remove the Windows service");
 }
 
 // Linux: a hardened systemd unit and an install script that is safe to run twice (V0.4.32).
@@ -756,7 +782,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   if (/\brm -rf "?\$prefix\/repomemo"?\b|rm -rf \/var\/lib/.test(install)) problems.push("deploy/direct/service/install.sh deletes the data or the link target");
   const env = read("deploy/direct/repomemo.env.example");
   if (!env.includes("REPOMEMO_WEB_DIR=/opt/repomemo/web")) problems.push("the settings example's web folder is not under the link the unit runs from (/opt/repomemo)");
-  if (!/systemd-analyze verify \/etc\/systemd\/system\/repomemo\.service/.test(ci) || !/service\/install\.sh" --generate-secrets --start/.test(ci) || !/A second run changes nothing/.test(ci)) problems.push(".github/workflows/ci.yml does not verify the unit, install the archive as a service and run the installer twice");
+  const archives = workflowText("server-archives.yml");
+  if (!/systemd-analyze verify \/etc\/systemd\/system\/repomemo\.service/.test(archives) || !/service\/install\.sh" --generate-secrets --start/.test(archives) || !/A second run changes nothing/.test(archives)) problems.push(".github/workflows/server-archives.yml does not verify the unit, install the archive as a service and run the installer twice");
 }
 
 // Metrics in containers (V0.4.30): an example, behind its own profile, pinned, on the loopback, read-only, with the token
@@ -894,7 +921,7 @@ if (!/docker compose logs --no-log-prefix[^\n]*server/.test(ci) || !/JSON\.parse
   if (!/openssl rand -hex 32/.test(sh) || !/RandomNumberGenerator/.test(ps)) problems.push("the init scripts do not draw their secrets from a strong source");
   if (!/umask 077/.test(sh)) problems.push("deploy/init.sh does not keep the .env to its owner");
   if (!attributes.split(/\r?\n/).some((line) => line.startsWith("deploy/*.sh") && /eol=lf/.test(line))) problems.push(".gitattributes does not keep deploy/*.sh on LF line endings");
-  if (!/^  init-scripts:/m.test(ci) || !/init\.sh/.test(ci) || !/init\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not try both init scripts");
+  if (!/init\.sh/.test(ci) || !/init\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not try both init scripts");
 }
 
 // The data is in three volumes of its own and a 0.3.x install can move into them (V0.4.22).
@@ -1003,9 +1030,7 @@ for (const pattern of [".git", ".env", "workspace-data", "target"]) {
   else {
     if (!/TRIVY_IMAGE:\s*\S+@sha256:[0-9a-f]{64}\b/.test(job)) problems.push("the image-scan job's scanner is not pinned by digest");
     if (!/--severity HIGH,CRITICAL/.test(job) || !/--exit-code 1/.test(job)) problems.push("the image-scan job does not fail on a high or critical finding");
-    for (const [name, target] of [["server", "server"], ["converter", "converter"], ["edge", "edge"], ["web", "webapp"]]) {
-      if (!new RegExp(String.raw`--target ${target}\b[^\n]*--tag repomemo-${name}:scan`).test(job)) problems.push(`the image-scan job does not build the ${name} image`);
-    }
+    if (!/for name in server converter edge web; do/.test(job) || !/"repomemo-\$name:local"/.test(job)) problems.push("the image-scan job does not read the four images");
     if (!/upload-artifact@/.test(job)) problems.push("the image-scan job does not keep its reports");
   }
   if (!existsSync(".trivyignore")) problems.push(".trivyignore is missing (it may be empty)");

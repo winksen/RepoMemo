@@ -2,6 +2,496 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.42 (2026-12-31)
+
+A finished sync is over
+
+### Fixed
+- A sync of a connected tracker that was asked for right after the last one ended could be refused with *This connector is already syncing*, although its page said it was ready: the server held it as running until the activity and the outgoing events were written. A webhook in that moment was dropped until the next poll. The hold ends with the sync now, as it does for a repository.
+
+### Checks
+- `cargo fmt` and clippy pass on the server and its tests. Found by `a_jira_rate_limit_pauses_and_lost_access_holds_the_evidence_back`, which failed once on PostgreSQL with 409 and had passed in earlier runs.
+- Not run: the Rust tests, which run in CI. No new test: the gap depends on timing, and the existing connector tests sync again right after a sync ends.
+
+## V0.15.41 (2026-12-31)
+
+Windows and Linux only
+
+### Changed
+- Nothing is built, checked or released for macOS for now. The macOS app is gone from the full check and from a release, the shell's tests run on Linux and Windows, the update feed and the release page no longer name macOS, and `container:check` refuses a workflow that uses it. The code of the app for macOS stays, untested.
+
+### Removed
+- The *Desktop macOS* workflow and the ad hoc signing configuration that only it used.
+
+### Checks
+- `container:check` passes, and refuses a copy of a workflow that runs on macOS. The two changed workflows parse, the release script tests pass, and the documentation check passes.
+- Not run: the workflows themselves, which run in CI.
+
+## V0.15.40 (2026-12-31)
+
+The journeys publish
+
+### Fixed
+- The last browser journey previews a public page, and public publishing is off on a server unless its operator turns it on. The stack of the journeys turns it on (`REPOMEMO_PUBLIC_PUBLISHING`).
+
+### Checks
+- Read from the screenshot of the failed run: *Public publishing is off on this server.* The nine other journeys passed in it.
+- Not run: the journey, which runs in CI.
+
+## V0.15.39 (2026-12-31)
+
+Milestones have their tab
+
+### Fixed
+- The browser journey of a milestone looked for *New milestone* on a project's first tab. Milestones have a tab of their own since V0.11.380, and the journey opens it.
+
+### Checks
+- Read from the page tree of the failed run, in which the six journeys before it passed, Ask with its source among them. The page of the last journey was read in the source.
+- Not run: the two last journeys, which run in CI.
+
+## V0.15.38 (2026-12-31)
+
+Ask keeps its sources
+
+### Fixed
+- In Agent mode, *Ask CAIRN* and the *Ask a question* job lost the sources of their answer. The job numbers the passages it cites and the loop cites by handle, so nothing of the job could be cited unless the model searched a second time. The passages a job cites have handles now, with their lines, their review state and the mark of outside content.
+- The CAIRN checks of the API confirmed one change where a set is confirmed, and expected a refusal where CAIRN stops and says that the AI allowance is used up. The browser journey of Ask opens *What CAIRN read* and finds the file there.
+
+### Checks
+- `cargo fmt` and clippy pass on the crate and its tests. The scripted model was asked for its three replies on this machine.
+- Not run: the new Rust test, the API checks and the journeys, which run in CI.
+
+## V0.15.37 (2026-12-31)
+
+The refusals are reached
+
+### Fixed
+- The checks that the Windows installers refuse files planted by a standard user stopped before the first one: `net user` asks before it takes a password of more than 14 characters, and nobody answers in CI. It is told yes.
+
+### Checks
+- Read from the log of the failed job. In the same run the older Windows installer of the server was upgraded and the server answered on the same settings.
+- Not run: the refusals themselves, which need a Windows machine of CI.
+
+## V0.15.36 (2026-12-31)
+
+CAIRN is set up before it is tried
+
+### Fixed
+- The CAIRN checks of the API and the browser journeys were refused with *CAIRN has not been set up in this workspace yet*. Since V0.9.157 a workspace has CAIRN once an administrator approved its brief, and the scripted model of the tests could not write one. It writes one now, and both prepare and approve it first.
+- Two CI jobs could not start the stack, because GitHub's own machine holds port 443 of `127.0.0.2` with a proxy. The edge is published on `127.0.0.1` in CI (`e2e/edge-on-loopback.yml`). Nothing changes for an install, which publishes on every address.
+
+### Checks
+- The scripted model was asked for a brief on this machine, and the composed files give the three ports on `127.0.0.1` alone. The container check passes, and refuses a job that starts the edge without the file.
+- Not run: the API checks, the journeys and the stack, which run in CI.
+
+## V0.15.35 (2026-12-31)
+
+One result, and updates are tried
+
+### Added
+- *All checks*: one result for a whole run, whichever level it was. It waits for every job that is not advisory and fails when one failed, was cancelled or never got to say how much to check. It is the one to require before a merge.
+- The full check updates what a person has installed. The personal edition for Windows goes from an older number to the new one as the app's updater would do it, and must keep the work, the saved server and open. The `.deb` and the server's Windows installer are upgraded the same way: the new program answers, the settings are the same bytes and the older version is gone.
+
+### Checks
+- The container check refuses a job that *All checks* does not wait for, and an *All checks* that could be skipped (tried on a broken copy). Its verdict was tried with a passed, failed, cancelled and skipped job. The syntax of the three changed workflows and the documents pass.
+- Not run: the update tries, which need the Windows and Linux machines of CI.
+- Not covered: the older installation is this commit under the number 0.0.1, since no release is published yet, so a change of the data between two releases is left to the upgrade job. The `.rpm`, the Linux app and the app's own updater, which needs the signed feed, are not updated here.
+- Not done: `main` does not ask for *All checks* yet. That is a setting of the repository, to make once it has passed.
+
+## V0.15.34 (2026-12-31)
+
+Checks in three levels
+
+### Changed
+- A push runs the short set: the rules of the repository, the container files, the web client, Rust and the desktop shell on Linux, licences and advisories, and one build of the images that the stack, the API checks and the browser journeys use.
+- Everything else runs when a pull request has the label `full-check`, by hand, each night that `main` has changed (`nightly.yml`) and on a release tag: Windows, macOS, PostgreSQL, arm64, the installers, the server's packages, upgrades, restores and the image scan. This is on purpose: every push used about five hours of machines, and a run took close to an hour. A fault that only those show is now found by the full check instead of by each push.
+- The installers are no longer built because a version number changed. The three desktop workflows and the server's archives are part of the full check.
+- A release tag runs CI itself, and the draft waits for all of it. Before, it ran the Linux and web tests only; the separate `release-tests.yml` is gone.
+- Six small jobs are now two: *Repository rules* and *Container files*. Every step still runs when one before it fails.
+
+### Added
+- The archives of the server and the release images are tried before a release: the first in every full check, the second at night. Until now neither had run before a tag.
+- The tries of the archive as a service, on Linux and on Windows, use the released archive instead of a build of their own.
+
+### Checks
+- The container check passes with its rules moved to where the checks now are, and refuses a release that does not wait, a full check without the Linux app, a missing Windows service try and a level that forgets tags (tried on broken copies). The syntax of the seven changed workflows, the documents and the addresses pass.
+- Not run: any workflow. `nightly.yml` starts running once it is on `main`.
+
+## V0.15.33 (2026-12-31)
+
+Journeys follow today's screens
+
+### Fixed
+- The browser journeys stopped at the second one: they took the workspace's id from an address that has shown a short name since V0.14.205. They ask the API for it.
+- Five controls of the later journeys had other names or kinds than the screens have now: *Ask CAIRN*, *Confirm the change*, the list and board switch, the board's columns and *Create project*. The journey of Ask looked for its answer in the whole page, where the search result already showed the same words; it reads the reply.
+
+### Checks
+- Read from the screenshot and the page tree of the failed run, and from the source of each screen. The first journey and the two of time zones passed in that run.
+- Not run: the corrected journeys, which run in CI only.
+
+## V0.15.32 (2026-12-31)
+
+Images are built once
+
+### Changed
+- CI builds the server, web and proxy images of a commit in one job and hands them to the 13 jobs that run them. Each of those built them again, 7 to 15 minutes for checks that often take seconds.
+- Three kinds of build stay apart because they are different builds: the images for arm64, the two versions the upgrade script moves between (the version is compiled in) and the previous release.
+
+### Added
+- The arm64 job lists who listens when its stack does not start. Port 443 was taken on the runner once, on 2026-12-31, by something the log does not name.
+
+### Checks
+- The container check passes, and refuses a job that runs the images without taking them or builds them again (tried on two broken copies). The workflow's syntax passes.
+- Not run: the workflow.
+
+## V0.15.31 (2026-12-31)
+
+Nothing is tested twice
+
+### Changed
+- Each desktop workflow, the server archives and the images ran the whole Rust and web test suites before building, beside CI's own: four times for a push that touched the app, five for a tag. A tag now runs them once and the draft waits for them; a pull request has CI's.
+- The images of a published release are pushed only when its tag's Release run succeeded, instead of testing the commit again.
+- A newer push ends the desktop runs of the older one.
+- Build caches are saved from `main` alone. Every pull request saved its own, together more than the 10 GB GitHub keeps, so the caches that mattered were thrown away.
+- The check that the server image reuses its built dependencies runs once a week (`image-cache.yml`) instead of on every push: it takes 13 minutes and only a change of the Dockerfile or a manifest moves its answer.
+
+### Removed
+- The job *Upgrade from 0.2.0*: the workspace's tests, on Linux and Windows, run the same test. The second advisories job: the policy job reads the same advisories for the whole workspace, and now the sources too.
+
+### Checks
+- The container check, with its rule for the release tests rewritten, and the syntax of the 11 workflows pass.
+- Not run: any workflow. The two release workflows are only tried by a tag.
+
+## V0.15.30 (2026-12-31)
+
+Linux package is read
+
+### Fixed
+- The check of the Linux app's `.deb` failed on a good package: it asked for a file by a path that Tauri's packages do not use. The package is unpacked and the file read.
+
+### Checks
+- Found in the Desktop Linux run of V0.15.28 (job Linux x64). The steps after it (the `.rpm`, the AppImage and the installed app) have not run on GitHub yet.
+
+## V0.15.29 (2026-12-31)
+
+Checks reach their scripted model
+
+### Fixed
+- The browser journeys and the CAIRN checks could not set up their model: the server calls only the AI hosts its operator names, and neither stack of CI named the scripted one.
+
+### Checks
+- Found in the CI run of V0.15.28, in the browser journeys' log. The CAIRN checks have the same gap and are fixed with it, before their job had reported. The journeys after the first have not run yet.
+
+## V0.15.28 (2026-12-31)
+
+Where the line stands
+
+### Changed
+- The 0.15 index lists, in order, what the first published release still needs, and the choices made without the maintainer.
+
+### Checks
+- On this line at V0.15.27: rustfmt, clippy on the workspace and its baseline, the web client's types and lint, 99 script tests and the 13 repository checks pass. Clippy passed on the desktop shell on Windows at V0.15.21.
+- Not run: `cargo test`, the web tests, any container, any workflow, any build or install.
+
+## V0.15.27 (2026-12-31)
+
+Install guides per system
+
+### Changed
+- The install guide has a section for Windows, for Debian and Ubuntu, for Fedora, for another Linux and for Docker: how to check, install, start, update and remove RepoMemo, for one person and for a team.
+
+### Checks
+- The commands were read from the packages' own names and scripts; none was run. Pictures are left out until there are published files to take them of, and it stays one page instead of one per system.
+
+## V0.15.26 (2026-12-31)
+
+Website told of a release
+
+### Added
+- Publishing a release starts the workflow that rebuilds repomemo.com, so its download page shows the new files. It needs the secret `SITE_WORKFLOW_TOKEN`; without it the website finds the release within the hour.
+
+### Checks
+- The workflow passes a syntax check. It has not run: the secret is not set, and no release was published.
+- The website's own part (the `.rpm`, the Linux wording and the hourly run) is a commit in RepoMemo-Site.
+
+## V0.15.25 (2026-12-31)
+
+Images for both processors tested
+
+### Changed
+- Each release image is started on the processor it was built for, x64 and arm64, and must be ready before it can be pushed.
+- CI starts the stack from the arm64 images and takes it through the same first hour as on x64: setup, a workspace, an upload, search, a backup, an export and an import.
+
+### Checks
+- The workflows pass a syntax check. Neither job has run with these steps; no image was built here.
+
+## V0.15.24 (2026-12-31)
+
+Server package for Debian and Ubuntu
+
+### Added
+- The server comes as a `.deb` and an `.rpm`, for x64 and arm64: `apt install` or `dnf install` gives a running service with its user, settings and secrets. Removing the package keeps the data and the settings.
+
+### Changed
+- The Linux archives are built on Ubuntu 22.04, so the server also runs on Ubuntu 22.04 and Debian 12.
+
+### Checks
+- The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.116).
+
+## V0.15.23 (2026-12-31)
+
+Update feed for Linux
+
+### Added
+- Both update feeds list the Linux AppImage, `.deb` and `.rpm`, signed with the same key as the Windows installer. The AppImage replaces itself; a package asks for the person's password.
+
+### Checks
+- `npm run feed:test` passes. No update was downloaded or installed: that needs the signing key in the repository and two releases.
+
+## V0.15.22 (2026-12-31)
+
+Release build: the personal edition on each system
+
+### Changed
+- The personal installer and the portable zip for Windows are now installed, opened and tried in CI before they are kept, as the Linux files are since V0.15.21: the server beside the app must keep the personal edition's rules, and removing the app must keep the person's work. A file that fails stops the release.
+
+### Checks
+- The workflow was read and its container rules checked; it has not run.
+
+## V0.15.21 (2026-12-31)
+
+Personal edition for Linux
+
+### Added
+- The personal edition comes as an AppImage, a `.deb` and an `.rpm` with the server inside, so *On this computer* works on Linux. The release page lists them for one person.
+- CI opens the app, tries its server against the personal edition's rules, and installs and removes the packages on Ubuntu, Debian and Fedora.
+
+### Changed
+- Where the tray's library is missing the app opens without a tray instead of stopping, and when no keyring answers the message says what to install.
+- The Linux files of a release carry a build attestation, as the Windows ones do.
+
+### Fixed
+- The Linux build could never finish: it looked for a package named `repomemo`, and the package is `repo-memo`. The guides name it rightly too.
+
+### Checks
+- The desktop shell passes `cargo clippy` on Windows; the Linux-only paths are compiled by CI. No package was built here, and the steps after the failed one have never run.
+- *On this computer* itself, with a keyring, is to be tried by hand on a Linux desktop.
+
+## V0.15.20 (2026-12-31)
+
+Checks that follow the product
+
+### Fixed
+- The API checks and the browser journeys follow today's product: CAIRN's model comes from a connection and the organization's settings, a new workspace is made in steps, two system routes ask for the system scope, tokens last at least 7 days, and a viewer may keep views of their own.
+- The mail check finds the link of a short mail.
+
+### Checks
+- `node --check` passes on every changed script. The checks need the containers of CI and were not run; the journeys after the first one have not run in CI for a while and may show more.
+
+## V0.15.19 (2026-12-31)
+
+Web server without known faults
+
+### Security
+- The web and edge images carry a Caddy 2.11.9 built with Go 1.27.5 and the fixed `golang.org/x/net` and `klauspost/compress`. The released program holds eight high-severity findings that have a fix, and no newer Caddy exists yet.
+
+### Checks
+- `container:check` passes. The images were not built or scanned here: CI's image scan is the proof.
+
+## V0.15.18 (2026-12-31)
+
+Health check in one piece
+
+### Fixed
+- `repomemo-server --health` sends its question in one write. Sent in several, a quick answer could close the connection before the rest arrived, and Windows then lost the answer. This made a test fail now and then in CI.
+
+### Checks
+- `cargo check` passes; the test was not run on Windows here.
+
+## V0.15.17 (2026-12-31)
+
+Repository renamed while it syncs
+
+### Fixed
+- Renaming a repository, or changing its branch or rules, while it was syncing could be undone: the sync wrote back the name and rules it had read when it began. It now writes only what it found, and a save that meets another one starts again from what is stored. The same holds for a new AI summary and a new deploy key.
+
+### Checks
+- A test renames a repository between what a sync read and what it saves. It was compiled, not run.
+- The failure was seen in CI on PostgreSQL 15, where the timing made it show.
+
+## V0.15.16 (2026-12-31)
+
+Startup that explains itself
+
+### Added
+- The desktop app writes `start.log`: one line for each step of a start with the milliseconds since it began, without addresses or content, kept small.
+
+### Checks
+- `cargo check --tests` and Clippy pass for the desktop app. **Not run**: its tests, and a start of the app.
+
+## V0.15.15 (2026-12-31)
+
+Console as its own download
+
+### Added
+- A release holds `repomemo-console` by itself for Linux x64 and arm64 and Windows x64, listed in the file table, summed, attested and, on Windows, signed when a certificate is set. macOS has no server build yet, so no console download either.
+
+### Checks
+- The release notes tests and `container:check` pass. **Not run**: the workflow.
+
+## V0.15.14 (2026-12-31)
+
+Linux on Arm: the server
+
+### Added
+- The server archive workflow unpacks each Linux archive and requires the server in it to start and be ready, on an arm64 runner for the arm64 archive. The archive was already built there.
+
+### Checks
+- `container:check` passes. **Not run**: the workflow.
+
+## V0.15.13 (2026-12-31)
+
+Linux policy file
+
+### Added
+- On Linux (`/etc/repomemo/`) and macOS (`/Library/Application Support/RepoMemo/`), a `repomemo-desktop.json` that an administrator puts in the system's folder is read before the one beside the program or in the person's folder, so a person cannot change what it fixes.
+
+### Checks
+- `cargo check --tests` passes for the desktop app. No new test: the order of folders is what the existing test of the first file covers. **Not run**: the tests, and a managed computer.
+
+## V0.15.12 (2026-12-31)
+
+`.rpm` package
+
+### Added
+- The Linux desktop workflow also builds an `.rpm`, asking for WebKitGTK 4.1 and `xdg-utils`, and checks its requirements and link handler.
+
+### Checks
+- The release notes tests and `container:check` pass. **Not run**: the workflow. No step installs the package on Fedora yet, so installing, opening and removing it are untried.
+
+## V0.15.11 (2026-12-31)
+
+Shell tests on three systems
+
+### Added
+- CI runs the desktop shell's tests on Linux, Windows and macOS for every change. Until now no job ran them. It stops a merge once `main` requires its jobs.
+
+### Checks
+- `container:check` and the pin tests pass. **Not run**: the job, which only CI can run; the shell's tests have never run there.
+
+## V0.15.10 (2026-12-31)
+
+Uninstall of a server
+
+### Added
+- A Linux install of the server has its uninstall script, `service/uninstall.sh`: it stops and removes the service, and with `--remove-program` the releases in `/opt`. The data, the settings and the user stay, as the Windows script already did.
+
+### Checks
+- The script's syntax and `container:check` pass. CI removes and installs again in its archive job. **Not run**: the script itself, on a Linux host.
+
+## V0.15.9 (2026-12-31)
+
+Company certificates
+
+### Added
+- The desktop app trusts the authorities of the system's certificate store as well as the public ones, so a server behind a company authority works with no setting. A certificate named in `repomemo-desktop.json` keeps working as before.
+
+### Checks
+- `cargo check --tests` passes for the desktop app; the added crate (`rustls-native-certs`) was already locked. No test: it needs a server signed by an authority in the store. **Not run**: that case on any system.
+
+## V0.15.8 (2026-12-31)
+
+Files of a release, listed
+
+### Added
+- The release page ends with one table of its files, filled by the workflow from what was built: the system, the size and who each one is for.
+
+### Checks
+- The release notes tests pass. **Not run**: the release workflow.
+
+## V0.15.7 (2026-12-31)
+
+Installer languages
+
+### Added
+- The Windows installer comes in English and French and follows the system's language, with the uninstaller's two questions translated.
+
+### Checks
+- `container:check` passes. **Not run**: the installer was not built, so neither language was seen.
+
+## V0.15.6 (2026-12-31)
+
+Old macOS named
+
+### Changed
+- The desktop app for macOS asks for macOS 12 or later, the oldest supported; it said 10.15, which nothing checked. An older macOS refuses it with its own message.
+
+### Checks
+- **Not run**: a macOS build, or a start on an older macOS.
+
+## V0.15.5 (2026-12-31)
+
+Data folder permissions
+
+### Security
+- On macOS and Linux the personal edition's folder, with its data, logs, backups and first secret, is readable by its owner only, also one an earlier version made. A backup folder chosen elsewhere keeps its own permissions.
+
+### Checks
+- `cargo check --tests` passes for the desktop app. **Not run**: its tests, which check the mode on Unix only.
+
+## V0.15.4 (2026-12-31)
+
+Settings file that survives
+
+### Fixed
+- The desktop app writes its saved server and its backup settings whole: beside the file first, then over it. A cut during the write leaves the old file. A damaged file is read as no choice, as before.
+
+### Checks
+- `cargo check --tests` passes for the desktop app. **Not run**: its tests.
+
+## V0.15.3 (2026-12-31)
+
+Server ends with the app on macOS
+
+### Fixed
+- The server the desktop app starts stops when the app ends in any way on macOS and Linux too: the app holds the server's input, and the server stops when it closes. Windows keeps its job object as well.
+
+### Checks
+- `cargo check --tests` passes for the server and the desktop app, and `cargo fmt`. **Not run**: the tests, and killing the app on macOS or Linux.
+
+## V0.15.2 (2026-12-31)
+
+One place for the addresses
+
+### Added
+- `release-addresses.json` names the publisher's repository and image registry. `npm run addresses:check`, which CI runs, fails when a file names another. The addresses stay written out where they are used: a guide or an installed app cannot read the file.
+
+### Checks
+- The address check and its tests pass.
+
+## V0.15.1 (2026-12-31)
+
+Published addresses
+
+### Security
+- Update feeds, the look for newer versions, the quick start, the default image registry, the verification commands and the guides now name `winksen/RepoMemo`, which makes the releases. They named `repomemo/repomemo`, which does not exist: an installed app would have asked whoever registered it for its updates.
+- Upgrading: an install that pulls images without `REPOMEMO_REGISTRY` now pulls from `ghcr.io/winksen`.
+
+### Checks
+- `release-notes`, `update-feed` and `container:check` script tests pass. **Not run**: a build or a release.
+
+## V0.15.0 (2026-12-31)
+
+Installs come before speed
+
+### Changed
+- The plan: the installs for one person and for teams are now the 0.15 line, before speed and scale, which becomes 0.16 with its rows and numbers unchanged after the dot. Windows and Linux come first; macOS keeps its app and its other rows come after.
+- The rows of 0.15 are numbered in the order they are built, and `mindmap/RELEASES_0.15.md` lists the choices made without the maintainer.
+
+### Checks
+- The version and documentation checks pass. Nothing of the product changes.
+
 ## V0.14.264 (2026-12-30)
 
 The code quality review after a second look

@@ -1,0 +1,53 @@
+# Everything, each night that main has changed (V0.15.34): the full check of ci.yml, and the release images for both processors, which
+# otherwise run for the first time when a tag is pushed. A night with nothing new ends in a few seconds, and a night that failed is
+# run again until it passes. GitHub mails a failure to the person who last changed this file.
+name: Nightly
+
+on:
+  schedule:
+    - cron: "23 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  changed:
+    name: Has main changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      changed: ${{ steps.changed.outputs.changed }}
+    steps:
+      - id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nightly.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')"
+          if [ "$last" = "$GITHUB_SHA" ]; then changed=false; else changed=true; fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Last checked: ${last:-never}. Now: $GITHUB_SHA. Changed: $changed." | tee -a "$GITHUB_STEP_SUMMARY"
+
+  checks:
+    name: Checks
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  # Built and started, never pushed: only a published release pushes. The permissions are those its jobs name.
+  images:
+    name: Release images
+    needs: changed
+    if: needs.changed.outputs.changed == 'true'
+    uses: ./.github/workflows/release-images.yml
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+      attestations: write

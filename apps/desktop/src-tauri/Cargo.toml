@@ -31,7 +31,9 @@ futures-util.workspace = true
 http-body-util.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
-reqwest = { workspace = true, features = ["stream"] }
+# The system's certificate authorities, so that a server behind a company's own is trusted; the feature reaches the
+# client the page calls through (tauri-plugin-http), which is the same crate.
+reqwest = { workspace = true, features = ["stream", "rustls-tls-native-roots"] }
 # io-util: writing a workspace's archive to disk as it arrives (V0.11.258).
 tokio = { workspace = true, features = ["io-util"] }
 uuid.workspace = true

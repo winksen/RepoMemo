@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { changelogEntry, releaseNotes } from "./release-notes.mjs";
+import { changelogEntry, fileTable, releaseNotes } from "./release-notes.mjs";
 
 const changelog = [
   "# Changelog",
@@ -45,6 +45,27 @@ test("the page lists the four images, the three archives, the sums and the insta
   assert.ok(page.includes("service/install.sh") && page.includes("service\\install.ps1"));
   assert.ok(page.includes("`1.2` and `latest`"));
   assert.ok(page.includes("https://github.com/Acme/repomemo/blob/v1.2.4/docs/VERIFYING_IMAGES.md"));
+});
+
+test("the files of a release are listed with their system, size and reader", () => {
+  const table = fileTable([
+    { name: "RepoMemo-Personal_1.2.4_x64-setup.exe", bytes: 52_428_800 },
+    { name: "RepoMemo-Personal_1.2.4_x86_64.rpm", bytes: 1_048_576 },
+    { name: "RepoMemo-1.2.4-1.x86_64.rpm", bytes: 2_097_152 },
+    { name: "RepoMemo_1.2.4_x64-setup.exe", bytes: 10_485_760 },
+    { name: "RepoMemo_1.2.4_x64-setup.exe.sig", bytes: 100 },
+    { name: "SHA256SUMS", bytes: 100 },
+    { name: "repomemo-console-1.2.4-windows-x64.exe", bytes: 1_048_576 },
+    { name: "repomemo-server-1.2.4-linux-arm64.deb", bytes: 3_145_728 },
+  ]);
+  assert.ok(table.includes("| `RepoMemo-Personal_1.2.4_x64-setup.exe` | Windows x64 | 50.0 MB | One person, on their own computer |"));
+  assert.ok(table.includes("| 10.0 MB | A team's server |"));
+  assert.ok(table.includes("| Linux x64 | 1.0 MB | One person, on their own computer |"));
+  assert.ok(table.includes("| Linux x64 | 2.0 MB | A team's server |"));
+  assert.ok(table.includes("| Linux arm64 | 3.0 MB | Whoever runs the server |"));
+  assert.ok(!table.includes(".sig") && !table.includes("SHA256SUMS"));
+  assert.ok(table.includes("| Windows x64 | 1.0 MB | An administrator, without the server |"));
+  assert.equal(fileTable([]), "");
 });
 
 test("the real changelog has an entry for the version in package.json, and the page is not empty", () => {

@@ -463,7 +463,7 @@ impl RepoMemoCore {
         actor_user_id: Option<&str>,
     ) -> Result<()> {
         let source = self.repo_source_row(source_id).await?;
-        let mut metadata = RepoSourceMetadata::of(&source);
+        let metadata = RepoSourceMetadata::of(&source);
         let Some(mut remote) = metadata.remote.clone() else {
             repomemo_domain::bail_invalid!("Only a remote repository has a deploy key.");
         };
@@ -490,9 +490,7 @@ impl RepoMemoCore {
             .await?;
         if remote.host_key.as_deref() != Some(host_key.as_str()) {
             remote.host_key = Some(host_key);
-            metadata.remote = Some(remote);
-            self.storage
-                .update_source(source_id, &source.name, &source.status, &metadata.to_value(), false)
+            self.change_repo_source(source_id, false, |_, metadata| metadata.remote = Some(remote.clone()))
                 .await?;
         }
         Ok(())

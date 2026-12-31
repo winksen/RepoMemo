@@ -6,9 +6,11 @@ operating system's defaults for that identifier, so look at them on one machine 
 
 ## The three things, on each system
 
+The app is built for Windows and Linux. The macOS places are those its code uses; no macOS app is built for now (V0.15.41).
+
 | | Windows | macOS | Linux |
 | --- | --- | --- | --- |
-| **The program** | `%LOCALAPPDATA%\RepoMemo\` (the installer); wherever the portable zip was unpacked | `/Applications/RepoMemo.app` (from the .dmg) | `/usr/bin/repomemo-desktop` (the .deb); wherever the AppImage is |
+| **The program** | `%LOCALAPPDATA%\RepoMemo\` (the installer); wherever the portable zip was unpacked | `/Applications/RepoMemo.app` (a build of your own) | `/usr/bin/repomemo-desktop` (the .deb); wherever the AppImage is |
 | **Configuration** (the administrator's file, the saved server, the window's place) | `%APPDATA%\com.repomemo.desktop\` | `~/Library/Application Support/com.repomemo.desktop/` | `~/.config/com.repomemo.desktop/` |
 | **The saved session** (the sign-in) | Credential Manager › Windows Credentials, an entry per server named `<server address>.RepoMemo` | Keychain, service `RepoMemo`, account `<server address>` | the Secret Service (GNOME Keyring, KWallet): service `RepoMemo`, username `<server address>` |
 | **The web view's own data** (cache, the theme and the choices the page remembers) | `%LOCALAPPDATA%\com.repomemo.desktop\` | `~/Library/WebKit/com.repomemo.desktop/` and `~/Library/Caches/com.repomemo.desktop/` | `~/.local/share/com.repomemo.desktop/` and `~/.cache/com.repomemo.desktop/` |
@@ -37,7 +39,7 @@ A certificate bundle named in `repomemo-desktop.json` (`"certificate": "repomemo
   -s RepoMemo -a https://memo.example.com`. On Linux: `secret-tool clear service RepoMemo username https://memo.example.com`.
 - **Remove the app.** Windows: *Apps* in Settings or `%LOCALAPPDATA%\RepoMemo\uninstall.exe`; it asks whether to forget the server and the
   sign-in (a silent `/S` keeps them; run `--forget-session` first to forget). macOS: drag `RepoMemo.app` to the bin. Linux: `sudo apt remove
-  repomemo` or delete the AppImage. None of these removes the configuration folder or the web view's data; delete those too for a clean
+  repo-memo` (or `sudo dnf remove repo-memo`) or delete the AppImage. None of these removes the configuration folder or the web view's data; delete those too for a clean
   machine, and the sessions as above if `--forget-session` was not run.
 - **Reset the page's own choices** (theme, remembered searches, *Check for updates*): delete the web view's data folder above.
 

@@ -880,6 +880,51 @@ async fn a_picked_job_is_the_first_tool_call_and_the_model_may_follow_up() {
     let _ = std::fs::remove_dir_all(data_dir);
 }
 
+/// V0.15.38: Ask in the loop lost its sources, since the loop cites by handle and the job by number.
+#[tokio::test]
+async fn what_a_job_cites_can_be_cited_by_the_answer() {
+    let (core, data_dir) = core("job-cites").await;
+    let workspace = core.create_workspace("Loop".to_owned()).await.unwrap();
+    let file = core
+        .import_text(
+            workspace.id.clone(),
+            "bookings.md".to_owned(),
+            "Unconfirmed bookings are released.".to_owned(),
+            None,
+        )
+        .await
+        .unwrap();
+    let passage = |chunk: &str, line: i64| repomemo_domain::Citation {
+        artifact_id: file.id.clone(),
+        chunk_id: Some(chunk.to_owned()),
+        title: "bookings.md".to_owned(),
+        path: "bookings.md".to_owned(),
+        start_line: Some(line),
+        end_line: Some(line),
+        confidence: None,
+        commit: None,
+        last_author: None,
+        last_changed_at: None,
+        locator: None,
+    };
+    let mut ledger = EvidenceLedger::new(&workspace.id);
+    let (text, handles) = core
+        .cite_by_handle(
+            &mut ledger,
+            "They are released [2], as in arr[9].",
+            &[passage("first", 1), passage("second", 3)],
+        )
+        .await;
+    assert_eq!(text, "They are released [E1], as in arr[9].");
+    assert_eq!(handles, ["E1"]);
+    let checked = check_answer(&ledger, "Released [E1].", false);
+    assert_eq!(checked.markdown, "Released [1].");
+    assert_eq!(checked.citations.len(), 1);
+    assert_eq!(checked.citations[0].chunk_id.as_deref(), Some("second"));
+    assert_eq!(checked.citations[0].start_line, Some(3));
+    let _ = std::fs::remove_dir_all(data_dir);
+}
+
 #[tokio::test]
 async fn a_model_that_calls_another_tool_before_the_picked_job_is_turned_back_and_recovers() {
     let (core, data_dir) = core("picked-wrong").await;

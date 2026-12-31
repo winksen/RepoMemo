@@ -258,15 +258,17 @@ impl RepoMemoCore {
         }
         let name = name
             .map(|value| value.trim().to_owned())
-            .filter(|value| !value.is_empty())
-            .unwrap_or(source.name.clone());
-        let mut metadata = RepoSourceMetadata::of(&source);
-        metadata.settings = settings;
-        self.storage
-            .update_source(source_id, &name, &source.status, &metadata.to_value(), false)
+            .filter(|value| !value.is_empty());
+        let saved = self
+            .change_repo_source(source_id, false, |source, metadata| {
+                if let Some(name) = &name {
+                    source.name.clone_from(name);
+                }
+                metadata.settings = settings.clone();
+            })
             .await?;
-        if let Some(artifact_id) = &metadata.overview_artifact_id {
-            let _ = self.storage.update_artifact_title(artifact_id, &name).await;
+        if let Some(artifact_id) = &RepoSourceMetadata::of(&saved).overview_artifact_id {
+            let _ = self.storage.update_artifact_title(artifact_id, &saved.name).await;
         }
         self.repo_source(source_id).await
     }
@@ -283,19 +285,55 @@ impl RepoMemoCore {
     }
 
     pub(crate) async fn store_repo_summary(&self, source_id: &str, summary: RepoSummary) -> Result<()> {
-        let source = self.repo_source_row(source_id).await?;
-        let mut metadata = RepoSourceMetadata::of(&source);
-        metadata.summary = Some(summary);
-        self.storage
-            .update_source(source_id, &source.name, &source.status, &metadata.to_value(), false)
+        self.change_repo_source(source_id, false, |_, metadata| metadata.summary = Some(summary.clone()))
             .await?;
         Ok(())
     }
 
-    /// The summary as stored now, so a sync that read the metadata earlier
-    /// does not drop a summary generated while it ran.
-    async fn latest_repo_summary(&self, source_id: &str) -> Result<Option<RepoSummary>> {
-        Ok(RepoSourceMetadata::of(&self.storage.get_source(source_id).await?).summary)
+    /// Changes a repository from what is stored now, and again if it changed in between, so that a sync and a person
+    /// never write over each other. Answers the repository as saved.
+    pub(crate) async fn change_repo_source(
+        &self,
+        source_id: &str,
+        indexed: bool,
+        change: impl Fn(&mut Source, &mut RepoSourceMetadata),
+    ) -> Result<Source> {
+        loop {
+            let seen = self.repo_source_row(source_id).await?;
+            let mut next = seen.clone();
+            let mut metadata = RepoSourceMetadata::of(&seen);
+            change(&mut next, &mut metadata);
+            next.metadata = metadata.to_value();
+            if self
+                .storage
+                .update_source_unchanged(&seen, &next.name, &next.status, &next.metadata, indexed)
+                .await?
+            {
+                return Ok(next);
+            }
+        }
+    }
+
+    /// Saves what a sync found. The name, the rules, the summary and the link belong to people, who may have changed
+    /// them while it ran.
+    async fn save_repo_sync(
+        &self,
+        source_id: &str,
+        found: &RepoSourceMetadata,
+        status: &str,
+        indexed: bool,
+    ) -> Result<()> {
+        self.change_repo_source(source_id, indexed, |source, metadata| {
+            status.clone_into(&mut source.status);
+            *metadata = RepoSourceMetadata {
+                settings: metadata.settings.clone(),
+                summary: metadata.summary.clone(),
+                remote: metadata.remote.clone(),
+                ..found.clone()
+            };
+        })
+        .await?;
+        Ok(())
     }
 
     /// Disconnects a repository and deletes every file stored from it.
@@ -422,14 +460,12 @@ impl RepoMemoCore {
             }
             Err(error) => {
                 let message = format!("{error:#}");
-                if let Ok(source) = self.storage.get_source(source_id).await {
-                    let mut metadata = RepoSourceMetadata::of(&source);
-                    metadata.last_error = Some(message.clone());
-                    let _ = self
-                        .storage
-                        .update_source(source_id, &source.name, "error", &metadata.to_value(), false)
-                        .await;
-                }
+                let _ = self
+                    .change_repo_source(source_id, false, |source, metadata| {
+                        "error".clone_into(&mut source.status);
+                        metadata.last_error = Some(message.clone());
+                    })
+                    .await;
                 let _ = self
                     .storage
                     .update_indexing_job(job_id, "failed", "failed", 0, Some(&message))
@@ -567,9 +603,7 @@ impl RepoMemoCore {
             metadata.last_synced_at = Some(chrono_now());
             metadata.last_report = Some(report.clone());
             metadata.last_error = None;
-            self.storage
-                .update_source(source_id, &source.name, "ready", &metadata.to_value(), true)
-                .await?;
+            self.save_repo_sync(source_id, &metadata, "ready", true).await?;
             return Ok(report);
         }
         let info = repo.commit_info(&commit).await?;
@@ -849,11 +883,7 @@ impl RepoMemoCore {
             metadata.overview_artifact_id = Some(overview_artifact_id);
         }
         metadata.last_report = Some(report.clone());
-        metadata.summary = self.latest_repo_summary(source_id).await?;
-        let source = self
-            .storage
-            .update_source(source_id, &source.name, "syncing", &metadata.to_value(), false)
-            .await?;
+        self.save_repo_sync(source_id, &metadata, "syncing", false).await?;
 
         if !report.cancelled {
             self.keep_current_readings().await?;
@@ -922,15 +952,7 @@ impl RepoMemoCore {
 
         metadata.last_report = Some(report.clone());
         metadata.last_error = None;
-        metadata.summary = self.latest_repo_summary(source_id).await?;
-        self.storage
-            .update_source(
-                source_id,
-                &source.name,
-                "ready",
-                &metadata.to_value(),
-                !report.cancelled,
-            )
+        self.save_repo_sync(source_id, &metadata, "ready", !report.cancelled)
             .await?;
         Ok(report)
     }
@@ -1332,6 +1354,44 @@ mod tests {
             .all(|file| file.last_change_commit.as_deref() == Some(squashed.commit_sha.as_str())));
 
         drop(core);
+        let _ = std::fs::remove_dir_all(data_dir);
+        let _ = std::fs::remove_dir_all(repo_dir);
+    }
+
+    /// V0.15.17: a sync writes what it found beside a name and rules changed while it ran, not over them.
+    #[tokio::test]
+    async fn a_rename_in_the_middle_of_a_sync_is_kept() {
+        let repo_dir = unique_dir("repo-rename-repo");
+        let data_dir = unique_dir("repo-rename-data");
+        std::fs::create_dir_all(&repo_dir).unwrap();
+        git(&repo_dir, &["init", "--quiet", "--initial-branch=main"]);
+        write(&repo_dir, "a.md", "a\n");
+        git(&repo_dir, &["add", "."]);
+        git(&repo_dir, &["commit", "--quiet", "-m", "first"]);
+        let core = RepoMemoCore::boot(data_dir.clone()).await.unwrap();
+        let workspace = core.create_workspace("Renames".to_owned()).await.unwrap();
+        let path = repo_dir.to_string_lossy();
+        let source = core.connect_local_repo(&workspace.id, &path, None, RepoSettings::default());
+        let source = source.await.unwrap();
+
+        // What a sync read when it began, then the person's change, then what the sync found.
+        let mut found = RepoSourceMetadata::of(&core.repo_source_row(&source.id).await.unwrap());
+        let rules = RepoSettings {
+            exclude: vec!["*.log".to_owned()],
+            ..Default::default()
+        };
+        core.update_repo_source(&source.id, Some("Payments".to_owned()), rules.clone())
+            .await
+            .unwrap();
+        found.last_synced_at = Some("2026-12-31T00:00:00Z".to_owned());
+        core.save_repo_sync(&source.id, &found, "ready", true).await.unwrap();
+
+        let saved = core.repo_source_row(&source.id).await.unwrap();
+        let metadata = RepoSourceMetadata::of(&saved);
+        assert_eq!((saved.name.as_str(), saved.status.as_str()), ("Payments", "ready"));
+        assert_eq!(metadata.settings, rules);
+        assert_eq!(metadata.last_synced_at, found.last_synced_at);
+        core.storage().close().await;
         let _ = std::fs::remove_dir_all(data_dir);
         let _ = std::fs::remove_dir_all(repo_dir);
     }

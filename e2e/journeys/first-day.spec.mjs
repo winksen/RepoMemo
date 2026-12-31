@@ -52,25 +52,18 @@ test.beforeEach(async ({ page }) => signIn(page));
 test("sign in and create a workspace", async ({ page, request }) => {
   await page.getByRole("button", { name: "Create new" }).click();
   await page.getByRole("menuitem", { name: "New workspace" }).click();
+  // Template, then name and look, then people.
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Workspace name").fill("Harbour");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page).toHaveURL(/\/spaces\/[^/]+/);
-  workspaceId = new URL(page.url()).pathname.split("/")[2];
+  // The address shows a short name for it (V0.14.205); the API has the id.
   const call = await api(request);
-  await call("PUT", `/v1/workspaces/${workspaceId}/ai-providers`, {
-    id: null,
-    provider_type: "openai_compatible",
-    name: "Scripted",
-    base_url: "http://scripted-provider:8080/v1",
-    model: "scripted",
-    api_key: null,
-    enabled: true,
-    cloud_content_acknowledged: false,
-    purpose: "text",
-    tool_mode: "json",
-    context_tokens: 8000,
-    cairn_mode: "agent",
-  });
+  workspaceId = (await call("GET", "/v1/workspaces")).find((entry) => entry.workspace.name === "Harbour").workspace.id;
+  const connection = await call("POST", "/v1/cairn/connections", { kind: "openai_compatible", name: "Scripted", base_url: "http://scripted-provider:8080/v1", cloud_content_acknowledged: true });
+  const model = await call("POST", "/v1/cairn/models", { connection_id: connection.id, model_id: "scripted", purpose: "text", tool_mode: "json", context_tokens: 8000 });
+  await call("PUT", `/v1/organizations/${organizationId}/cairn`, { enabled_model_ids: [model.id], default_model_id: model.id, agent_mode: "agent", expected_version: 0 });
 });
 
 test("upload a file", async ({ page, request }) => {
@@ -85,6 +78,11 @@ test("upload a file", async ({ page, request }) => {
   }, { timeout: 60_000 }).toBeTruthy();
   const artifacts = await call("GET", `/v1/workspaces/${workspaceId}/artifacts`);
   artifactId = (artifacts.items ?? artifacts)[0].id;
+  // CAIRN answers in a workspace once an administrator approved its brief of it (V0.9.157).
+  const brief = `/v1/workspaces/${workspaceId}/cairn/brief`;
+  await call("POST", `${brief}/prepare`, {});
+  await expect.poll(async () => (await call("GET", brief)).state, { timeout: 30_000 }).toBe("ready");
+  await call("POST", `${brief}/approve`, {});
 });
 
 test("search finds it, and Ask answers with a citation", async ({ page }) => {
@@ -93,9 +91,11 @@ test("search finds it, and Ask answers with a citation", async ({ page }) => {
   await page.getByLabel("Search indexed evidence").press("Enter");
   await expect(page.getByText("decisions.md").first()).toBeVisible();
   await page.getByLabel("Question about the evidence").fill("What happens to a booking that is not confirmed?");
-  await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByText("is released").first()).toBeVisible();
-  await expect(page.getByText("decisions.md").first()).toBeVisible();
+  await page.getByRole("button", { name: "Ask CAIRN" }).click();
+  const reply = page.locator(".shared-assistant-reply");
+  await expect(reply.getByText("released after 24 hours").first()).toBeVisible();
+  await reply.getByText("What CAIRN read").click();
+  await expect(reply.getByRole("button", { name: /decisions\.md/ }).first()).toBeVisible();
 });
 
 test("verify a memory card", async ({ page, request }) => {
@@ -120,26 +120,26 @@ test("CAIRN answers, and a proposal is confirmed", async ({ page, request }) => 
   await expect(page.getByText("released after 24 hours").first()).toBeVisible();
   await message.fill("Create a task to walk the marina");
   await message.press("Enter");
-  await page.getByRole("button", { name: "Confirm", exact: true }).click();
+  await page.getByRole("button", { name: /^(Confirm the change|Apply all)$/ }).click();
   const call = await api(request);
   await expect.poll(async () => JSON.stringify(await call("GET", `/v1/workspaces/${workspaceId}/tasks`)).includes("Walk the marina")).toBeTruthy();
 });
 
 test("a task is moved on the board", async ({ page }) => {
   await page.goto(`/spaces/${workspaceId}/tasks`);
-  await page.getByRole("combobox", { name: "Show tasks as" }).click();
-  await page.getByRole("option", { name: "Board" }).click();
+  await page.getByRole("radio", { name: "Board" }).click();
   await page.getByRole("combobox", { name: /^Move .+ to$/ }).first().click();
   await page.getByRole("option", { name: "Done" }).click();
-  await expect(page.getByRole("region", { name: /^Done, 1 tasks$/ })).toBeVisible();
+  await expect(page.getByRole("listitem", { name: /^Done, 1 tasks$/ })).toBeVisible();
 });
 
 test("a project gets a milestone", async ({ page }) => {
   await page.goto(`/spaces/${workspaceId}/projects`);
-  await page.getByRole("button", { name: "New project" }).first().click();
+  await page.getByRole("button", { name: "Create project" }).first().click();
   await page.getByRole("dialog").getByLabel("Name").fill("Online booking");
-  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await page.getByText("Online booking").first().click();
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name: "Milestones" }).click();
   await page.getByRole("button", { name: "New milestone" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("First booking");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();

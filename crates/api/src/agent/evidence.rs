@@ -47,19 +47,23 @@ fn is_marker(inside: &str) -> bool {
 /// so on, so a marker in the text and the number beside the evidence name the same passage. A number that names no cited
 /// passage is left as it was.
 pub(crate) fn renumber_markers(answer: &str, cited: &[usize]) -> String {
-    let renumber = |inside: &str| {
+    rewrite_markers(answer, |number| {
+        let position = cited.iter().position(|&original| original == number)?;
+        Some((position + 1).to_string())
+    })
+}
+
+/// The answer with each number of its markers replaced by what `shown` gives for it. A number it gives nothing for is left.
+pub(crate) fn rewrite_markers(answer: &str, shown: impl Fn(usize) -> Option<String>) -> String {
+    let rewrite = |inside: &str| {
         let mut out = String::with_capacity(inside.len());
         let mut digits = String::new();
         let flush = |digits: &mut String, out: &mut String| {
             if digits.is_empty() {
                 return;
             }
-            let shown = digits
-                .parse::<usize>()
-                .ok()
-                .and_then(|number| cited.iter().position(|&original| original == number))
-                .map_or_else(|| digits.clone(), |position| (position + 1).to_string());
-            out.push_str(&shown);
+            let named = digits.parse::<usize>().ok().and_then(&shown);
+            out.push_str(named.as_ref().unwrap_or(digits));
             digits.clear();
         };
         for c in inside.chars() {
@@ -84,7 +88,7 @@ pub(crate) fn renumber_markers(answer: &str, cited: &[usize]) -> String {
         };
         let inside = &after[..close];
         if is_marker(inside) {
-            out.push_str(&renumber(inside));
+            out.push_str(&rewrite(inside));
         } else {
             out.push_str(inside);
         }

@@ -50,7 +50,7 @@ These come from `scripts/load-test.mjs` over a workspace of 100,000 passages. Th
 ### With containers
 
 ```bash
-curl -fsSL https://github.com/repomemo/repomemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
+curl -fsSL https://github.com/winksen/RepoMemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
 cd repomemo
 sh deploy/init.sh --host memo.example.com          # a public name: Let's Encrypt gets the certificate (--no-edge behind your own proxy)
 docker compose pull && docker compose up -d --wait
@@ -78,13 +78,33 @@ A newer installer upgrades in place; removing it leaves the data and `repomemo.e
 `service\install.ps1` below, if `C:\ProgramData\RepoMemo` or its settings file is there but was not made by an administrator: look at
 it, then move it away.
 
+### With a Linux package
+
+For Debian 12, Ubuntu 22.04 and Fedora, or later, on x64 or arm64.
+
+1. Download the package and `SHA256SUMS` from the release, and check it: `sha256sum --check --ignore-missing SHA256SUMS`.
+2. Install it: `sudo apt install ./repomemo-server-<version>-linux-x64.deb`, or `sudo dnf install ./repomemo-server-<version>-linux-x64.rpm`.
+   It makes the `repomemo` user, `/etc/repomemo/repomemo.env` with new secrets, and a service that runs now and at each start, on
+   `127.0.0.1:3020`. Keep a copy of `REPOMEMO_SECRET_KEY` from that file.
+3. Put a front door in front of it ([FRONT_DOORS.md](FRONT_DOORS.md)), set `REPOMEMO_PUBLIC_URL`, `REPOMEMO_ALLOWED_ORIGIN` and
+   `REPOMEMO_TRUST_PROXY` in that file, then `sudo systemctl restart repomemo`. The setup code: `sudo journalctl -u repomemo`.
+
+**Upgrade** by installing the newer package. **Remove** with `sudo apt remove repomemo-server` or `sudo dnf remove repomemo-server`: the data in
+`/var/lib/repomemo` and the settings stay.
+
 ### As a direct install
+
+An administrator who only needs the console downloads `repomemo-console-<version>-<system>-<processor>` by itself, checks it against
+`SHA256SUMS` and, on Linux, runs `chmod +x` on it. It needs no install.
 
 1. Download the archive for your system and `SHA256SUMS` from the release, and check it (`sha256sum --check --ignore-missing SHA256SUMS`).
 2. Unpack it and run its installer: Linux `sudo sh service/install.sh --generate-secrets --start`; Windows, in an administrator PowerShell,
    `.\service\install.ps1 -GenerateSecrets -Start`. For a PostgreSQL that is there already, put its address in a file and add
    `--database-url-file FILE` (`-DatabaseUrlFile FILE`). The installer makes the user, the folders and the settings file once, and is safe to
    run again.
+
+   To remove a Linux install: `sudo sh service/uninstall.sh`, with `--remove-program` to delete the releases too. The data, the settings and
+   the `repomemo` user stay.
 3. Put a front door in front of it: [FRONT_DOORS.md](FRONT_DOORS.md) (Caddy, nginx, or the server alone on a trusted network) and set
    `REPOMEMO_PUBLIC_URL`, `REPOMEMO_ALLOWED_ORIGIN` and `REPOMEMO_TRUST_PROXY` as it says.
 

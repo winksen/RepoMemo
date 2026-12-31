@@ -7,6 +7,7 @@ mod local_models;
 mod local_server;
 mod move_workspace;
 mod notice;
+mod start_log;
 mod tray;
 mod trust;
 mod updates;
@@ -20,6 +21,7 @@ use crate::connection::Connection;
 /// the operating system's credential store and the window that may call that server and no other. Everything
 /// else is the web client's. The local workspace and the commands that served it were removed in V0.3.6.
 pub fn run() {
+    start_log::begin();
     let mut builder = tauri::Builder::default();
     // One copy of the app per person (V0.4.51): a second start brings the first to the front and ends. The uninstaller's
     // `--forget-session` start (V0.4.50) must run even while the app is open, so it is not held up by the first copy.
@@ -59,7 +61,9 @@ pub fn run() {
                 connection::forget_saved(app.handle(), &file);
                 std::process::exit(0);
             }
+            start_log::step(app.handle(), "configuration read");
             connection::start(app.handle(), &app.state::<Connection>(), &file)?;
+            start_log::step(app.handle(), "server chosen");
             let name = file.config.name.clone();
             app.manage(file);
 
@@ -77,9 +81,15 @@ pub fn run() {
                 builder = builder.title(name);
             }
             builder.build()?;
+            start_log::step(app.handle(), "window made");
             // Only the personal edition stays in the tray (V0.11.257).
             if local_server::available() {
-                tray::install(app.handle())?;
+                // On Linux the tray's library is looked for by name, and its absence is a panic: the app then opens
+                // without a tray, and closing its window ends it.
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tray::install(app.handle()))) {
+                    Ok(installed) => installed?,
+                    Err(_) => start_log::step(app.handle(), "no tray on this system"),
+                }
             }
 
             // A link opened while the app runs, and the one that started it (the page takes that one when it is ready).

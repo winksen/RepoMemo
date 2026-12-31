@@ -1,20 +1,22 @@
-# RepoMemo releases: 0.15 (speed and scale)
+# RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** no 0.15 row is built yet · **Next:** V0.15.0, when the 0.14 line closes
+> **Current:** `V0.15.42` (2026-12-31) · **Next:** the first 🔜 row below
 
-> **Theme:** Every common action answers at once on a large workspace and an ordinary computer, more servers carry more people, and CI keeps it so · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
+> **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
-**Why:** The performance page has empty result columns, lists are drawn whole with no windowing, no component is memoized, several storage reads run one query per row, and no timing is checked in CI.
+**Why:** The personal edition exists only for Windows x64; only Windows has an update feed; a server has no `.deb` or `.rpm`; nothing is signed; and no release has ever been published with files for one person or a team.
 
-**Status:** proposed on 2026-12-23. One commit per row, named `v0.15.N Title`. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
+**Status:** proposed on 2026-12-23 as 0.16, moved before speed and scale on 2026-12-31. One commit per row, named `v0.15.N Title`, in the order of the numbers. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
-**Tracks:** EP. Measure first (V0.15.1 to V0.15.10) · EQ. The database (V0.15.11 to V0.15.37) · ER. The server (V0.15.38 to V0.15.57) · ES. Indexing throughput (V0.15.58 to V0.15.68) · ET. The first load of the web app (V0.15.69 to V0.15.77) · EU. Pages that stay quick (V0.15.78 to V0.15.107) · EV. CAIRN's time (V0.15.108 to V0.15.115) · EW. The desktop app (V0.15.116 to V0.15.121) · EX. Keeping it quick (V0.15.122 to V0.15.125) · EY. Several servers (V0.15.126 to V0.15.142) · EZ. Budgets by area (V0.15.143 to V0.15.164) · FA. Query plans at full size (V0.15.165 to V0.15.176) · FB. Under load (V0.15.177 to V0.15.184) · FC. Fewer redraws (V0.15.185 to V0.15.194) · FD. Kept small (V0.15.195 to V0.15.199) · FE. Closing (V0.15.200 to V0.15.201).
+**The first release (V0.15.0 to V0.15.42):** what is built already, the repair of CI, the personal edition for Windows and Linux, then the server for teams on Windows, on Linux and in containers.
 
-**Entry:** The 0.14 line has closed; its benchmark workspace is the data every figure here is measured on.
+**After it:** FF. Addresses and identity (V0.15.43 to V0.15.45) · FG. Windows (V0.15.46 to V0.15.63) · FI. Linux (V0.15.64 to V0.15.76) · FJ. Updates everywhere (V0.15.77 to V0.15.87) · FK. Part of the system (V0.15.88 to V0.15.104) · FL. Connected to a team (V0.15.105 to V0.15.115) · FM. The server and console as programs (V0.15.116 to V0.15.127) · FN. Tested on each (V0.15.128 to V0.15.143) · FO. Personal edition on all three (V0.15.144 to V0.15.152) · FP. Built by CI, every time (V0.15.153 to V0.15.161) · FQ. At home on each system (V0.15.162 to V0.15.179) · FR. Safe on a person's computer (V0.15.180 to V0.15.186) · FS. Many computers, one administrator (V0.15.187 to V0.15.195) · FT. The shell's own code (V0.15.196 to V0.15.204) · FH. macOS (V0.15.205 to V0.15.217) · FU. Closing (V0.15.218 to V0.15.219).
 
-**Exit:** Every target in the performance page has a recorded figure on named hardware, CI refuses a regression beyond its margin, and each target is met or its miss is explained.
+**Entry:** The maintainer has confirmed which account and domain publish releases (V0.15.1), since an installed app keeps the feed address it was built with.
 
-**Scope control:** Measure first; a row without a measured gain is dropped. One server stays the default; several need PostgreSQL.
+**Exit:** On a clean Windows 11, Ubuntu, Fedora and Debian machine, the published files for one person and for a team install, open, update and uninstall, and each result is recorded. macOS and Windows on Arm follow with their own rows.
+
+**Scope control:** Windows and Linux on x64 first, the server also on arm64; macOS is out of the builds, the checks and the releases since V0.15.43, and its rows wait until the maintainer brings it back. One web client in one window; nothing is rewritten for a platform. Phones are 0.17's installable web app. Store listings need accounts only the maintainer can open.
 
 **Type:** ✨ Feature · 🔧 Enhancement · 🐞 Fix · 🔒 Security · 📘 Update (docs, process, evidence, release).
 **Status:** ✅ shipped (with date) · 🧪 built, not validated · 🔄 in progress · 🔜 planned.
@@ -23,216 +25,274 @@
 
 | Release | Status | Track | Type | Area | What changes | Done when |
 |---|---|---|---|---|---|---|
-| **V0.15.0** | 🔜 | EP. Measure first | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.14 line left | Every row still describes a gap in the code, and each decision has its date |
-| **V0.15.1** | 🔜 | EP. Measure first | 📘 | A workspace to measure on | Make one command that fills a server with 100,000 files, 1,000,000 passages, 10,000 tasks and 50 people | The same seed gives the same data |
-| **V0.15.2** | 🔜 | EP. Measure first | 📘 | Figures for search, map and health | Run and record the runs of the performance page on a release build | No *to record* cell is left for them |
-| **V0.15.3** | 🔜 | EP. Measure first | 📘 | Figures for repositories and issues | Record the 100,000-file and 10,000-issue runs | The first sync, no change and one change are written down |
-| **V0.15.4** | 🔜 | EP. Measure first | 📘 | Figures for many people | Record the load test at 50 and 200 people on both databases | The capacity table of the deployment guide has numbers |
-| **V0.15.5** | 🔜 | EP. Measure first | ✨ | Timing of every route | Measure p50 and p95 for each route on the seeded workspace in one run | A table ranks routes by time and by size of answer |
-| **V0.15.6** | 🔜 | EP. Measure first | ✨ | Timing in CI | Run the short set on every change and compare with `main` | A route made twice as slow is reported on the change |
-| **V0.15.7** | 🔜 | EP. Measure first | ✨ | Queries per request counted | Count database statements per route in tests | A route that runs one query per row fails its budget |
-| **V0.15.8** | 🔜 | EP. Measure first | ✨ | Page timing in the browser journeys | Record first paint, time to interactive and longest task per journey | The journey report names the slowest page |
-| **V0.15.9** | 🔜 | EP. Measure first | ✨ | Memory over a day | Run a mixed load for hours and record memory and open files | The curve is flat after warm-up |
-| **V0.15.10** | 🔜 | EP. Measure first | ✨ | Start time measured | Record time from start to ready for the server and the desktop app | Both figures are in the performance page |
-| **V0.15.11** | 🔜 | EQ. The database | 🔧 | One query for token workspaces | Today access.rs reads workspaces once per token; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.12** | 🔜 | EQ. The database | 🔧 | One query for token inventory | Today the system token list reads workspaces per token; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.13** | 🔜 | EQ. The database | 🔧 | One query for project update links | Today project_updates.rs reads links per update; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.14** | 🔜 | EQ. The database | 🔧 | One query for model uses | Today cairn_catalog.rs counts uses per model; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.15** | 🔜 | EQ. The database | 🔧 | One query for routines in CAIRN memory | Today cairn_memory.rs reads routines per workspace; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.16** | 🔜 | EQ. The database | 🔧 | One query for reviews in CAIRN memory | Today cairn_memory.rs reads cards to review per workspace; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.17** | 🔜 | EQ. The database | 🔧 | One query for shared chat copies | Today agent_shares.rs copies one turn at a time; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.18** | 🔜 | EQ. The database | 🔧 | One query for imported groups | Today identity.rs reads each membership in turn; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.19** | 🔜 | EQ. The database | 🔧 | One query for card citations | Today memory.rs checks and writes one citation at a time; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.20** | 🔜 | EQ. The database | 🔧 | One query for webhook endpoints | Today outbound.rs reads deliveries per endpoint; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.21** | 🔜 | EQ. The database | 🔧 | One query for citing projects | Today project_references.rs reads one project at a time; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.22** | 🔜 | EQ. The database | 🔧 | One query for archive tasks | Today archive_work.rs reads details per task; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.23** | 🔜 | EQ. The database | 🔧 | One query for archive projects | Today archive_work.rs reads milestones and references per project; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.24** | 🔜 | EQ. The database | 🔧 | One query for archive files | Today archive.rs reads comments and history per file; read or write them together | The statement count of the route stays the same at ten times the rows |
-| **V0.15.25** | 🔜 | EQ. The database | 🔧 | Indexes for every list | Check the plan of each list and filter on the seeded data and add the missing indexes | No listed query scans a whole table |
-| **V0.15.26** | 🔜 | EQ. The database | 🔧 | Unused indexes dropped | Find indexes no query uses with the plans of all routes | Writes get cheaper and no plan changes |
-| **V0.15.27** | 🔜 | EQ. The database | 🔧 | Prepared statements kept | Raise and measure the statement cache on both databases | Repeated reads skip parsing |
-| **V0.15.28** | 🔜 | EQ. The database | 🔧 | Counts without counting | Keep workspace figures as counters updated with the data | The dashboard reads no table whole |
-| **V0.15.29** | 🔜 | EQ. The database | 🔧 | Pages by position, not offset | Continue long lists from the last key | Page 500 costs the same as page 1 |
-| **V0.15.30** | 🔜 | EQ. The database | 🔧 | Smaller rows in lists | Leave long text out of list queries | A list of cards carries no body |
-| **V0.15.31** | 🔜 | EQ. The database | 🔧 | Search joins trimmed | Read titles, states and authors only for the results kept | Search p95 falls on the seeded workspace |
-| **V0.15.32** | 🔜 | EQ. The database | 🔧 | Search tables merged in quiet time | Merge the full-text segments in maintenance, in small steps | Search time does not grow with edits |
-| **V0.15.33** | 🔜 | EQ. The database | 🔧 | Writes gathered | Group activity, usage and notification writes of one action into one transaction | An upload commits once, not five times |
-| **V0.15.34** | 🔜 | EQ. The database | 🔧 | Checkpoints without a pause | Run SQLite checkpoints in the background at a measured size | No request waits for one |
-| **V0.15.35** | 🔜 | EQ. The database | 🔧 | Read pool sized by the machine | Choose the read connections from the processors and measure | Fifty readers do not queue behind one |
-| **V0.15.36** | 🔜 | EQ. The database | 🔧 | Long reads do not hold the log | Read exports and archives in short snapshots | The write-ahead log stays small during an export |
-| **V0.15.37** | 🔜 | EQ. The database | 🔧 | Old rows moved out of the way | Archive finished jobs, deliveries and traces by age in batches | Tables that grow daily stay at a steady size |
-| **V0.15.38** | 🔜 | ER. The server | 🔧 | Answers compressed once | Keep compressed forms of large repeated answers | The second reader of a map costs no processor |
-| **V0.15.39** | 🔜 | ER. The server | 🔧 | Permissions looked up once per request | Keep the membership check of a request for its other calls | A page's requests make one access query each |
-| **V0.15.40** | 🔜 | ER. The server | 🔧 | Access cached for seconds | Cache a person's access with invalidation on every change | Removing a member takes effect at once in a test |
-| **V0.15.41** | 🔜 | ER. The server | 🔧 | Workspace page in one request | Give the first view of a workspace in one answer | Opening a workspace makes a third of today's requests |
-| **V0.15.42** | 🔜 | ER. The server | 🔧 | Dashboard in one read | Gather totals, recent work and charts in one query set | The dashboard meets 200 ms on the seeded server |
-| **V0.15.43** | 🔜 | ER. The server | 🔧 | Map drawn from stored edges | Read the map from the stored edges and recompute only changed files | The map opens under a second at 100,000 files |
-| **V0.15.44** | 🔜 | ER. The server | 🔧 | Health checks by change | Run each check on changed files and keep the rest | A one-file change recomputes one file |
-| **V0.15.45** | 🔜 | ER. The server | 🔧 | Large downloads streamed | Stream files and exports from disk without reading them whole | Ten 1 GB downloads leave memory flat |
-| **V0.15.46** | 🔜 | ER. The server | 🔧 | Uploads hashed while written | Hash, store and scan an upload in one pass | A 1 GB upload is written once |
-| **V0.15.47** | 🔜 | ER. The server | 🔧 | Previews made ahead | Make the first preview of a new document in the background | Opening a fresh file shows its preview |
-| **V0.15.48** | 🔜 | ER. The server | 🔧 | Preview images sized for the page | Serve images at the size shown, in a modern format | A page of ten photos loads under 1 MB |
-| **V0.15.49** | 🔜 | ER. The server | 🔧 | Fewer wake-ups of event streams | Send one event for a burst of changes | A sync of 1,000 files sends tens of events, not thousands |
-| **V0.15.50** | 🔜 | ER. The server | 🔧 | Event streams share their work | Compute an event once for all its listeners | A hundred open tabs cost one query |
-| **V0.15.51** | 🔜 | ER. The server | 🔧 | Blocking work off the request threads | Find file, hash and parse work on async threads and move it | The longest poll in the load test is under 10 ms |
-| **V0.15.52** | 🔜 | ER. The server | 🔧 | Memory of a request bounded | Limit what one request may build in memory and stream beyond it | The largest answer in the tests stays under the limit |
-| **V0.15.53** | 🔜 | ER. The server | 🔧 | Smaller server binary | Strip, link and tune the release build and measure | The archive is smaller and start is not slower |
-| **V0.15.54** | 🔜 | ER. The server | 🔧 | Faster allocator measured | Compare allocators under the load test and keep the better | The choice and its figures are written down |
-| **V0.15.55** | 🔜 | ER. The server | 🔧 | Shared strings in large lists | Avoid copying repeated names in lists of 100,000 | Peak memory of the map and health falls by half |
-| **V0.15.56** | 🔜 | ER. The server | 🔧 | Start without waiting | Open for requests while caches fill | Ready in under two seconds on the seeded server |
-| **V0.15.57** | 🔜 | ER. The server | 🔧 | Limits that adapt | Take fewer heavy requests when the queue grows and say to retry | Overload keeps light pages quick |
-| **V0.15.58** | 🔜 | ES. Indexing throughput | 🔧 | Files read in parallel | Read and cut files on as many cores as allowed | A repository indexes twice as fast on four cores |
-| **V0.15.59** | 🔜 | ES. Indexing throughput | 🔧 | Reader processes kept warm | Reuse document reader processes with a memory check between files | A hundred small documents start one process each no more |
-| **V0.15.60** | 🔜 | ES. Indexing throughput | 🔧 | Passages written in batches | Insert passages and search rows in larger groups | Write time per file falls on both databases |
-| **V0.15.61** | 🔜 | ES. Indexing throughput | 🔧 | Unchanged files skipped by hash | Skip reading a file whose content was indexed before in the workspace | Uploading a copy costs no reading |
-| **V0.15.62** | 🔜 | ES. Indexing throughput | 🔧 | Git read in one pass | Read tree, blobs and last changes with one long-lived git process | The first sync of 100,000 files halves |
-| **V0.15.63** | 🔜 | ES. Indexing throughput | 🔧 | Last changes remembered | Keep the last change per file between syncs | A one-commit push reads one commit |
-| **V0.15.64** | 🔜 | ES. Indexing throughput | 🔧 | Parsers reused | Keep tree-sitter parsers and queries per thread | Parsing a file no longer builds its query |
-| **V0.15.65** | 🔜 | ES. Indexing throughput | 🔧 | Embedding while indexing | Queue passages for embedding as files finish | Meaning search is ready soon after words |
-| **V0.15.66** | 🔜 | ES. Indexing throughput | 🔧 | Back-pressure between steps | Slow reading when writing or embedding falls behind | Memory stays flat during a million-passage import |
-| **V0.15.67** | 🔜 | ES. Indexing throughput | 🔧 | Indexing gives way to people | Lower indexing when requests wait | Search p95 during an import stays within its target |
-| **V0.15.68** | 🔜 | ES. Indexing throughput | ✨ | Indexing pace and time left | Show files per minute and an estimate | The estimate is right within a third |
-| **V0.15.69** | 🔜 | ET. The first load of the web app | 🔧 | First load halved | Move editor, charts and Markdown out of the first files | The budget in `bundle-budget.json` is lowered to the new size |
-| **V0.15.70** | 🔜 | ET. The first load of the web app | 🔧 | Icons one by one | Import only the icons used and measure the difference | No icon set is in the bundle whole |
-| **V0.15.71** | 🔜 | ET. The first load of the web app | 🔧 | Styles by page | Load the styles of System, map and CAIRN with their pages | The first stylesheet holds only what sign-in and the shell use |
-| **V0.15.72** | 🔜 | ET. The first load of the web app | 🔧 | Fonts without a jump | Preload one font file, subset the rest and match fallback sizes | Text does not move when fonts arrive |
-| **V0.15.73** | 🔜 | ET. The first load of the web app | 🔧 | Loader without a wait | Show the shell with its last known list while the session renews | Opening the app never shows an empty page for a second |
-| **V0.15.74** | 🔜 | ET. The first load of the web app | 🔧 | Session renewed once | Renew the session in one request shared by the first page's reads | No read is sent twice at start |
-| **V0.15.75** | 🔜 | ET. The first load of the web app | 🔧 | Modules preloaded for the page asked | Tell the browser the files of the asked page in the HTML | A deep link makes no chain of requests |
-| **V0.15.76** | 🔜 | ET. The first load of the web app | 🔧 | Unused code removed | List exports nobody imports and remove them, with a check | The check runs in CI |
-| **V0.15.77** | 🔜 | ET. The first load of the web app | ✨ | Works from the browser's cache | Keep the app's own files in a service worker with a safe update | A second visit starts without the network, and an update is taken at the next start |
-| **V0.15.78** | 🔜 | EU. Pages that stay quick | ✨ | Windowed lists: the building block | Draw only the rows in view, with find, keyboard and screen readers working | A list of 50,000 rows scrolls without a dropped frame |
-| **V0.15.79** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the evidence list | Use the windowed list in `EvidenceSection` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.80** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: search results | Use the windowed list in `RetrievalSection` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.81** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the task list | Use the windowed list in `TasksSection` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.82** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the task board | Use the windowed list in `TaskBoard` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.83** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: memory cards | Use the windowed list in `MemorySection` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.84** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the activity feed | Use the windowed list in `AccountEvents` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.85** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: notifications | Use the windowed list in `Notifications` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.86** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: a CAIRN chat | Use the windowed list in `AssistantPanel` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.87** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the chat list | Use the windowed list in `CairnPage` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.88** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: system logs | Use the windowed list in `Logs` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.89** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the audit trail | Use the windowed list in `Audit` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.90** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: users in System | Use the windowed list in `Users` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.91** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: repository files | Use the windowed list in `FileBrowser` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.92** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the glossary | Use the windowed list in `GlossaryView` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.93** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: the review queue | Use the windowed list in `ReviewQueuePanel` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.94** | 🔜 | EU. Pages that stay quick | 🔧 | Windowed: people pickers | Use the windowed list in `combobox` and keep selection, links and focus | Ten thousand entries open at the speed of fifty |
-| **V0.15.95** | 🔜 | EU. Pages that stay quick | 🔧 | Typing never redraws the page | Keep the text of inputs local and memoize the rows beside them | Typing in a chat or filter draws only the input |
-| **V0.15.96** | 🔜 | EU. Pages that stay quick | 🔧 | Events change one row | Update the changed entry in the cache instead of reading the list again | A finished job redraws one row |
-| **V0.15.97** | 🔜 | EU. Pages that stay quick | 🔧 | Query keys and times reviewed | Give each kind of data a time it stays fresh | Moving between two tabs makes no request within it |
-| **V0.15.98** | 🔜 | EU. Pages that stay quick | 🔧 | Requests stopped when leaving | Cancel a page's requests when it is left | A quick click through five pages leaves one page loading |
-| **V0.15.99** | 🔜 | EU. Pages that stay quick | 🔧 | Large files shown in parts | Draw the text of a file by the part in view | A 5 MB log opens at once |
-| **V0.15.100** | 🔜 | EU. Pages that stay quick | 🔧 | Markdown drawn off the main thread | Prepare long Markdown in a worker | A long answer never blocks typing |
-| **V0.15.101** | 🔜 | EU. Pages that stay quick | 🔧 | Map of thousands of files | Draw the map on a canvas with labels by zoom and layout in a worker | Five thousand files pan smoothly |
-| **V0.15.102** | 🔜 | EU. Pages that stay quick | 🔧 | Charts without a library's weight | Keep charts to the shared drawing code and memoize them | The dashboard draws its charts in one frame |
-| **V0.15.103** | 🔜 | EU. Pages that stay quick | 🔧 | Images outside the view wait | Load avatars, thumbnails and previews when near the view | A long list asks for ten pictures, not a thousand |
-| **V0.15.104** | 🔜 | EU. Pages that stay quick | 🔧 | Dialogs load on intent | Fetch a dialog's code when its button is pointed at | The first opening shows no loader |
-| **V0.15.105** | 🔜 | EU. Pages that stay quick | 🔧 | Memory of a long session | Drop pages, streams and object addresses left behind | A day of use stays within a recorded size |
-| **V0.15.106** | 🔜 | EU. Pages that stay quick | 🔧 | Slow connections | Show what is there, retry quietly and avoid repeats on a slow link | The journeys pass at 3G speed |
-| **V0.15.107** | 🔜 | EU. Pages that stay quick | 🔧 | Slow computers | Record the journeys with the processor slowed four times and fix the worst | No action takes over a second there |
-| **V0.15.108** | 🔜 | EV. CAIRN's time | 🔧 | First words sooner | Start the model while the last source is still being read where that is safe | Time to the first word falls by a recorded amount |
-| **V0.15.109** | 🔜 | EV. CAIRN's time | 🔧 | Tools run together | Run independent read tools at once | A run with four reads takes the time of the longest |
-| **V0.15.110** | 🔜 | EV. CAIRN's time | 🔧 | Prompt parts reused | Order the prompt so providers can reuse its start | Reused tokens show in the chat's usage |
-| **V0.15.111** | 🔜 | EV. CAIRN's time | 🔧 | Shorter evidence, same answer | Leave out repeated passages and headers before sending | The evaluation holds with a fifth fewer tokens |
-| **V0.15.112** | 🔜 | EV. CAIRN's time | 🔧 | Repeated questions answered from the last run | Reuse an answer when question, evidence and access are the same, saying so | A changed file makes a new answer |
-| **V0.15.113** | 🔜 | EV. CAIRN's time | 🔧 | Local models kept ready | Ask a local server to keep the model loaded while a chat is open | The second question does not wait for loading |
-| **V0.15.114** | 🔜 | EV. CAIRN's time | 🔧 | Long chats stay light | Read a chat's older turns on demand | A chat of 500 turns opens like one of five |
-| **V0.15.115** | 🔜 | EV. CAIRN's time | 🔧 | Streaming without redrawing | Append streamed words without parsing the whole answer each time | A long answer streams smoothly |
-| **V0.15.116** | 🔜 | EW. The desktop app | 🔧 | App window in under a second | Show the window before the server answers | The recorded time is under one second on the reference machine |
-| **V0.15.117** | 🔜 | EW. The desktop app | 🔧 | Personal server starts in two seconds | Start only what a first page needs and the rest after | Measured on an ordinary laptop with a hard disk |
-| **V0.15.118** | 🔜 | EW. The desktop app | 🔧 | Quiet in the tray | Stop polling and event streams while hidden | No processor use is measurable at rest |
-| **V0.15.119** | 🔜 | EW. The desktop app | 🔧 | Personal memory budget | Choose cache and vector sizes for a personal computer | The app and its server stay under a recorded size |
-| **V0.15.120** | 🔜 | EW. The desktop app | 🔧 | On battery, wait | Hold back indexing and embedding on battery unless asked | The status says why it waits |
-| **V0.15.121** | 🔜 | EW. The desktop app | 🔧 | Smaller installers | Leave out what the platform has and compress better | Each installer's size is in the budget file |
-| **V0.15.122** | 🔜 | EX. Keeping it quick | ✨ | Budgets in one file | Keep route, page, bundle, installer and memory budgets together | One command checks them all |
-| **V0.15.123** | 🔜 | EX. Keeping it quick | 📘 | Performance page rewritten | Replace targets without figures with the recorded ones and how to repeat them | A reader repeats a figure within its margin |
-| **V0.15.124** | 🔜 | EX. Keeping it quick | 📘 | Sizing guide | Say what machine 10, 50, 200 and 1,000 people need, from the figures | Each line names its measurement |
-| **V0.15.125** | 🔜 | EX. Keeping it quick | 🔧 | Slowness told to administrators | Notice when p95 passes its target for an hour | System says which route and since when |
-| **V0.15.126** | 🔜 | EY. Several servers | ✨ | Roles for a process | Start a server as web, worker or both | Indexing runs on one machine and requests on another |
-| **V0.15.127** | 🔜 | EY. Several servers | ✨ | Work claimed by one worker | Claim jobs with a lease in PostgreSQL | Two workers never run the same job, and a dead worker's job returns |
-| **V0.15.128** | 🔜 | EY. Several servers | ✨ | Events between servers | Share live events through PostgreSQL notifications | A change on one server reaches a tab on the other within a second |
-| **V0.15.129** | 🔜 | EY. Several servers | ✨ | Limits shared between servers | Count sign-in, request and AI limits in the database | Two servers together allow what one allowed |
-| **V0.15.130** | 🔜 | EY. Several servers | ✨ | Caches cleared everywhere | Tell every server when access, settings or a map changes | A removed member is out on all servers at once |
-| **V0.15.131** | 🔜 | EY. Several servers | ✨ | Sessions on any server | Check that sign-in, refresh and streams need no particular server | The journeys pass behind a proxy that alternates servers |
-| **V0.15.132** | 🔜 | EY. Several servers | ✨ | One scheduler among many | Elect the process that starts scheduled work | Stopping it hands over within a minute |
-| **V0.15.133** | 🔜 | EY. Several servers | ✨ | Vectors shared by workers | Load vector files from the shared store instead of building them on each server | A second server is ready without embedding again |
-| **V0.15.134** | 🔜 | EY. Several servers | ✨ | Clones of repositories shared | Keep remote clones where any worker can use them, one at a time | A sync continues on another worker |
-| **V0.15.135** | 🔜 | EY. Several servers | ✨ | Previews shared | Keep converted previews in the file store | A preview made by one server is used by the other |
-| **V0.15.136** | 🔜 | EY. Several servers | ✨ | Upgrade one server at a time | Keep one version's servers able to run beside the next during an upgrade | People work through an upgrade of two servers |
-| **V0.15.137** | 🔜 | EY. Several servers | ✨ | Servers listed in System | Show each process with its version, role, load and last sign of life | A stopped worker is noticed |
-| **V0.15.138** | 🔜 | EY. Several servers | ✨ | Read replicas | Send heavy reads to a replica when one is set, with a bound on its lag | Search runs on the replica and a save is read back at once |
-| **V0.15.139** | 🔜 | EY. Several servers | ✨ | Kubernetes files | Ship a tested chart with web, worker, PostgreSQL address and object store | The documented command gives a running system on a test cluster |
-| **V0.15.140** | 🔜 | EY. Several servers | ✨ | Load balancer guide | Document health, streams, uploads and timeouts for common proxies | The two-server example of the guide passes the journeys |
-| **V0.15.141** | 🔜 | EY. Several servers | 📘 | Failure drill | Stop each part in turn under load and record what people see | Every loss is a retry or a clear message, and no data is lost |
-| **V0.15.142** | 🔜 | EY. Several servers | 📘 | Figures with several servers | Record the load test with one, two and four processes | The sizing guide says when a second one helps |
-| **V0.15.143** | 🔜 | EZ. Budgets by area | 🔧 | Budget: sign-in and profile | Set and meet a time, query and size budget for the routes of `routes/auth.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.144** | 🔜 | EZ. Budgets by area | 🔧 | Budget: evidence | Set and meet a time, query and size budget for the routes of `routes/evidence.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.145** | 🔜 | EZ. Budgets by area | 🔧 | Budget: search and CAIRN | Set and meet a time, query and size budget for the routes of `routes/cairn.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.146** | 🔜 | EZ. Budgets by area | 🔧 | Budget: memory and review | Set and meet a time, query and size budget for the routes of `routes/workspaces.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.147** | 🔜 | EZ. Budgets by area | 🔧 | Budget: tasks | Set and meet a time, query and size budget for the routes of `routes/tasks.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.148** | 🔜 | EZ. Budgets by area | 🔧 | Budget: projects | Set and meet a time, query and size budget for the routes of `routes/projects.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.149** | 🔜 | EZ. Budgets by area | 🔧 | Budget: connectors and webhooks | Set and meet a time, query and size budget for the routes of `routes/integrations.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.150** | 🔜 | EZ. Budgets by area | 🔧 | Budget: administration | Set and meet a time, query and size budget for the routes of `routes/system.rs` and its handlers | Each route in the area passes its budget on the seeded server, or has a written reason |
-| **V0.15.151** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a repository sync | Set and meet a time and memory budget for the job (`repo_sync_at_scale`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.152** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a tracker sync | Set and meet a time and memory budget for the job (`ten_thousand_issues`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.153** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a workspace export | Set and meet a time and memory budget for the job (`archive.rs`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.154** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a workspace import | Set and meet a time and memory budget for the job (`archive_import.rs`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.155** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a backup | Set and meet a time and memory budget for the job (`backup.rs`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.156** | 🔜 | EZ. Budgets by area | 🔧 | Budget: a restore | Set and meet a time and memory budget for the job (`backup.rs`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.157** | 🔜 | EZ. Budgets by area | 🔧 | Budget: an upgrade | Set and meet a time and memory budget for the job (`migrations`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.158** | 🔜 | EZ. Budgets by area | 🔧 | Budget: maintenance | Set and meet a time and memory budget for the job (`maintenance.rs`) on the seeded data | The run stays within it in the weekly measurement |
-| **V0.15.159** | 🔜 | EZ. Budgets by area | 🔧 | Budget: evidence page | Set and meet a time to usable page and a redraw count | The journey stays within both on the slow-computer setting |
-| **V0.15.160** | 🔜 | EZ. Budgets by area | 🔧 | Budget: search page | Set and meet a time to first result | The journey stays within it on the slow-computer setting |
-| **V0.15.161** | 🔜 | EZ. Budgets by area | 🔧 | Budget: task board | Set and meet the time of moving a card | A card moves within one frame and is saved within its time |
-| **V0.15.162** | 🔜 | EZ. Budgets by area | 🔧 | Budget: CAIRN page | Set and meet the time to a ready message box | The box takes text before the chat list has loaded |
-| **V0.15.163** | 🔜 | EZ. Budgets by area | 🔧 | Budget: knowledge map | Set and meet the time to a first drawing | The map draws in its time at 5,000 files |
-| **V0.15.164** | 🔜 | EZ. Budgets by area | 🔧 | Budget: System pages | Set and meet the time to a usable page | Users, logs and audit open in their time with 100,000 entries |
-| **V0.15.165** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: files and versions | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.166** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: passages and vectors | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.167** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: tasks and their links | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.168** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: projects and milestones | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.169** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: memory cards and proposals | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.170** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: CAIRN chats and runs | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.171** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: notifications and mentions | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.172** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: audit and activity | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.173** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: jobs and schedules | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.174** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: connectors and synced items | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.175** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: map edges | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.176** | 🔜 | FA. Query plans at full size | 🔧 | Query plans: people, roles and access | Read the plan of every query of this area on both databases with the measured workspace, then add an index or rewrite what scans | No query of the area reads a whole table without a written reason |
-| **V0.15.177** | 🔜 | FB. Under load | 🔧 | Load: a Monday sign-in rush | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.178** | 🔜 | FB. Under load | 🔧 | Load: indexing a large repository while people search | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.179** | 🔜 | FB. Under load | 🔧 | Load: a storm of webhooks | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.180** | 🔜 | FB. Under load | 🔧 | Load: twenty agents over MCP | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.181** | 🔜 | FB. Under load | 🔧 | Load: two hundred uploads at once | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.182** | 🔜 | FB. Under load | 🔧 | Load: every browser reconnecting after a restart | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.183** | 🔜 | FB. Under load | 🔧 | Load: a night of briefs and embeddings | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.184** | 🔜 | FB. Under load | 🔧 | Load: exports while people work | Script it in the load test, find the first thing that saturates and fix or bound it | The run is recorded and the server recovers by itself |
-| **V0.15.185** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: evidence page | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.186** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: search page | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.187** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: task board | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.188** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: CAIRN chat | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.189** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: knowledge map | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.190** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: file page | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.191** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: memory page | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.192** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: health and review pages | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.193** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: dashboard | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.194** | 🔜 | FC. Fewer redraws | 🔧 | Redraws: System pages | Record what redraws on typing, selecting and an incoming event, and stop what did not change | A profile before and after is in the change, with no change to what is shown |
-| **V0.15.195** | 🔜 | FD. Kept small | 🔧 | Database size explained | Show size by kind of data and what would free it | The parts add up to the file |
-| **V0.15.196** | 🔜 | FD. Kept small | 🔧 | Database compacted safely | Compact in quiet time with free space checked first | A stop in the middle loses nothing |
-| **V0.15.197** | 🔜 | FD. Kept small | 🔧 | Old versions stored as differences | Store older versions of text files as differences | A long history takes a fraction, and every version reads back identical |
-| **V0.15.198** | 🔜 | FD. Kept small | 🔧 | Same file stored once | Share one stored file between workspaces without telling either | Access tests show no hint of the other copy |
-| **V0.15.199** | 🔜 | FD. Kept small | 🔧 | Logs and events bounded | Bound every growing table by age or count, with the limits documented | A year of use leaves none growing without a limit |
-| **V0.15.200** | 🔜 | FE. Closing | 🔒 | Security review of 0.15 | Review caches of access and answers, the service worker and shared streams for leaks between people | No open high or medium finding |
-| **V0.15.201** | 🔜 | FE. Closing | 📘 | Walkthrough of 0.15 | Use the seeded server for a day and tick or narrow each row | Every row is ✅ or narrowed with its reason |
+| **V0.15.0** | 🧪 2026-12-31 | FF. Addresses and identity | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.14 line left | Every row still describes a gap in the code, and each decision has its date |
+| **V0.15.1** | 🧪 2026-12-31 | FF. Addresses and identity | 🔒 | Published addresses (was V0.11.275) | Make update feeds, quick start, images and verification commands name the repository that makes the releases | Every address a person or an installed app follows belongs to the maintainer |
+| **V0.15.2** | 🧪 2026-12-31 | FF. Addresses and identity | 🔧 | One place for the addresses | Read owner, feed and documentation addresses from one file in scripts, app and guides | A check fails when an address is written elsewhere |
+| **V0.15.3** | 🧪 2026-12-31 | FH. macOS | 🔧 | Server ends with the app on macOS | Stop the server when the app ends in any way, as the Windows job does | Killing the app leaves no server |
+| **V0.15.4** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Settings file that survives | Write settings safely and recover from a damaged file | A cut during writing loses nothing |
+| **V0.15.5** | 🧪 2026-12-31 | FR. Safe on a person's computer | 🔧 | Data folder permissions | Create and check folders readable by their owner only on the three systems | Another account on the computer reads nothing |
+| **V0.15.6** | 🧪 2026-12-31 | FH. macOS | 🔧 | Old macOS named | State and check the oldest supported version | An older one shows a readable message |
+| **V0.15.7** | 🧪 2026-12-31 | FG. Windows | 🔧 | Installer languages | Add French to the installer and its own messages | Windows in French installs in French |
+| **V0.15.8** | 🧪 2026-12-31 | FF. Addresses and identity | 📘 | Files of a release, listed | List every file with its system, size and who it is for in one table the workflow fills | A person finds their file in one look |
+| **V0.15.9** | 🧪 2026-12-31 | FL. Connected to a team | ✨ | Company certificates | Use the system's certificate store beside the file given today | A server behind a company authority works without a setting |
+| **V0.15.10** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Uninstall of a server | Document and script the removal of service, files and accounts, keeping data | A before and after listing differs only by kept data |
+| **V0.15.11** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Shell tests on three systems | Run the shell's own tests on the three systems for every change | A failure on one stops the merge |
+| **V0.15.12** | 🧪 2026-12-31 | FI. Linux | ✨ | `.rpm` package | Build and test an `.rpm` with its dependencies | It installs, opens and uninstalls on Fedora |
+| **V0.15.13** | 🧪 2026-12-31 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
+| **V0.15.14** | 🧪 2026-12-31 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
+| **V0.15.15** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Console as its own download | Publish `repomemo-console` for each system | An administrator installs it without the server |
+| **V0.15.16** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
+| **V0.15.17** | 🧪 2026-12-31 | FI. Linux | 🐞 | Repository renamed while it syncs | Keep a name and rules changed during a sync instead of writing back those read when it began | A rename in the middle of a sync is still there after it |
+| **V0.15.18** | 🧪 2026-12-31 | FG. Windows | 🐞 | Health check in one piece | Send the health question in one write, so that an answer that comes early is still read | The probe's test holds on Windows every time |
+| **V0.15.19** | 🧪 2026-12-31 | FM. The server and console as programs | 🔒 | Web server without known faults | Build Caddy for the images with the fixed Go and libraries until its own release has them | The image scan finds nothing high or critical with a fix |
+| **V0.15.20** | 🧪 2026-12-31 | FN. Tested on each | 🐞 | Checks that follow the product | Bring the API checks and the browser journeys to today's CAIRN connections, token scopes and mail | Both run through on a new server |
+| **V0.15.21** | 🧪 2026-12-31 | FI. Linux | ✨ | Personal edition for Linux | Pack the server in the AppImage, `.deb` and `.rpm` | *On this computer* works on Ubuntu, Fedora and Debian |
+| **V0.15.22** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Release build: the personal edition on each system | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.23** | 🧪 2026-12-31 | FJ. Updates everywhere | ✨ | Update feed for Linux | Sign and list the AppImage in the feed; packages point to their manager | An AppImage updates itself |
+| **V0.15.24** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Server package for Debian and Ubuntu | Build a `.deb` of the server with its service and configuration | `apt install` gives a running service |
+| **V0.15.25** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Images for both processors tested | Run the container tests on arm64 as on x64 | Both pass the first hour |
+| **V0.15.26** | 🧪 2026-12-31 | FP. Built by CI, every time | ✨ | Website told of a release | Have repomemo.com rebuild itself when a release is published, and offer every Windows and Linux file of the personal edition | A published release is on the download page without a hand |
+| **V0.15.27** | 🧪 2026-12-31 | FU. Closing | 📘 | Install guides per system | Write one page per system with pictures, verification and removal | A person who never saw RepoMemo installs it from the page |
+| **V0.15.28** | 🧪 2026-12-31 | FU. Closing | 📘 | Where the line stands | Record what the first release still needs and what was not checked | The list is short enough to act on |
+| **V0.15.29** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | Checks reach their scripted model | Name the scripted model among the AI hosts the server may call, in both stacks of CI | The browser journeys and the CAIRN checks set up their model |
+| **V0.15.30** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | Linux package is read | Unpack the .deb in the check of the Linux app instead of reading one file by a path it does not have | The Linux x64 job gets past the package check |
+| **V0.15.31** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Nothing is tested twice | Run the tests of a release once, end the run of an older push, save caches from main alone and measure the image cache weekly | A push runs each Rust and web test once per system |
+| **V0.15.32** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Images are built once | Build the server, web and proxy images in one job of CI and hand them to every job that runs them | The server image is built once for the stacks of a run |
+| **V0.15.33** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | Journeys follow today's screens | Name the controls of the browser journeys as the web app names them now, and read the workspace's id from the API | The browser journeys walk from sign-in to the public page |
+| **V0.15.34** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Checks in three levels | Keep about ten checks on every push, and run everything for the label full-check, at night when main changed and on a tag | A push without the label runs the short set, and a tag drafts nothing until everything passes |
+| **V0.15.35** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | One result, and updates are tried | Give CI one result that waits for every blocking job, and update an older installation in the full check | One required result covers every level, and an update that loses work or settings stops a release |
+| **V0.15.36** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | CAIRN is set up before it is tried | Give the scripted model a brief to write, approve it in the API checks and the journeys, and keep CI's edge on the loopback | The API checks and the browser journeys get answers from CAIRN, and the stack starts on every runner |
+| **V0.15.37** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | The refusals are reached | Make the standard user of the installers' refusal checks without a question | The refusal checks of the Windows installers run to their end |
+| **V0.15.38** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | Ask keeps its sources | Give what a job cites to the answer of the loop, and bring CAIRN's checks to today's answers | An answer of Ask CAIRN shows the file it rests on |
+| **V0.15.39** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | Milestones have their tab | Open the Milestones tab of a project in its browser journey | The journey of a milestone passes |
+| **V0.15.40** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | The journeys publish | Turn public publishing on in the stack of the browser journeys | The last journey previews a public page |
+| **V0.15.41** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Windows and Linux only | Take macOS out of the builds, the checks and the releases | No job runs on macOS, and a rule refuses one |
+| **V0.15.42** | 🧪 2026-12-31 | FP. Built by CI, every time | 🐞 | A finished sync is over | Let a connector sync again as soon as its last sync has ended | A sync asked for right after one that ended is not refused |
+| **V0.15.43** | 🔜 | FF. Addresses and identity | ✨ | Feed address can move | Let the app follow one signed redirect of its feed to a new address | A test feed moves and the app keeps updating |
+| **V0.15.44** | 🔜 | FF. Addresses and identity | 📘 | First published pre-release | Tag and publish a pre-release from the workflow and download it back | Every file of the page matches `SHA256SUMS` and its attestation |
+| **V0.15.45** | 🔜 | FF. Addresses and identity | ✨ | Download page picks the file | Suggest the file for the visitor's system with the others below | The suggestion is right on six systems |
+| **V0.15.46** | 🔜 | FG. Windows | ✨ | Windows on Arm: the app | Build and test the app for arm64 | It installs and opens on an arm64 runner without emulation |
+| **V0.15.47** | 🔜 | FG. Windows | ✨ | Windows on Arm: the personal edition | Build its server for arm64 and pack both | A first run on arm64 creates a workspace |
+| **V0.15.48** | 🔜 | FG. Windows | 🔒 | Windows files signed | Sign programs, installers and scripts when the certificate is set, with a timestamp | Windows names the publisher and shows no warning after reputation builds |
+| **V0.15.49** | 🔜 | FG. Windows | 🔧 | Installer keeps running apps safe | Ask to close the app and its server, then start it again after | An installation over an open app loses nothing |
+| **V0.15.50** | 🔜 | FG. Windows | 🔧 | Repair and reinstall | Let the installer repair files without touching data | Deleted program files come back and work stays |
+| **V0.15.51** | 🔜 | FG. Windows | 🔧 | Uninstaller leaves nothing | Remove shortcuts, link handlers, start entries and tasks; ask before data | A before and after listing differs only by kept data |
+| **V0.15.52** | 🔜 | FG. Windows | 🔧 | Install for one person or everyone | Offer both where the person may, with the difference in one line | Both kinds update and uninstall |
+| **V0.15.53** | 🔜 | FG. Windows | 🔧 | MSI for IT with settings | Accept server, name, updates and start options as MSI properties | An Intune deployment needs no file beside it |
+| **V0.15.54** | 🔜 | FG. Windows | ✨ | winget package | Publish the app and the personal edition to winget from the release | `winget install` and `winget upgrade` work |
+| **V0.15.55** | 🔜 | FG. Windows | ✨ | Microsoft Store package | Make the MSIX the store needs | The package passes the store's local checks |
+| **V0.15.56** | 🔜 | FG. Windows | 🔧 | Web view checked before start | Say what to do when WebView2 is missing or broken, offline too | The offline installer works on a machine without a network |
+| **V0.15.57** | 🔜 | FG. Windows | 🔧 | Sharp on mixed screens | Check scaling when moving between screens and at 125 to 300 percent | Text and icons stay sharp |
+| **V0.15.58** | 🔜 | FG. Windows | 🔧 | Jump list and taskbar | Offer recent workspaces and Capture from the taskbar icon | A right click opens a workspace |
+| **V0.15.59** | 🔜 | FG. Windows | ✨ | Send to and context menu | Add *Add to RepoMemo* to the menu of files and folders, chosen at install | A selected file lands in the Inbox |
+| **V0.15.60** | 🔜 | FG. Windows | ✨ | Windows notifications with actions | Open, mark read and reply from a notification | The app acts without being brought to the front |
+| **V0.15.61** | 🔜 | FG. Windows | 🔧 | Portable copy updates itself | Offer the new version of a portable copy in place | Data beside the program stays |
+| **V0.15.62** | 🔜 | FG. Windows | 🔧 | Paths of any length and script | Test long paths, network drives, and names in Arabic and Chinese | The personal edition works in each |
+| **V0.15.63** | 🔜 | FG. Windows | 🔧 | Antivirus friendly | Avoid patterns scanners dislike and record the scan of each release | A release has no detection on the day it ships |
+| **V0.15.64** | dropped (built within V0.15.3, one change for both systems) | FI. Linux | 🔧 | Server ends with the app on Linux | Stop the server when the app ends in any way | Killing the app leaves no server |
+| **V0.15.65** | 🔜 | FI. Linux | ✨ | Linux on Arm: the app | Build and test the app for arm64 | It opens on an arm64 runner |
+| **V0.15.66** | 🔜 | FI. Linux | ✨ | Package repositories | Publish signed `apt` and `dnf` repositories | `apt upgrade` brings the next release |
+| **V0.15.67** | 🔜 | FI. Linux | ✨ | Flatpak | Build a Flatpak with least permissions | It opens from the software centre and saves files through the portal |
+| **V0.15.68** | 🔜 | FI. Linux | 🔒 | Linux packages signed | Sign packages and the AppImage | Each verification command in the guide passes |
+| **V0.15.69** | 🔜 | FI. Linux | 🔧 | Wayland and X11 | Test window, tray, clipboard, drag and scaling on both | Known differences are listed with their way round |
+| **V0.15.70** | 🔜 | FI. Linux | 🔧 | Tray without a tray | Keep the app reachable on desktops without one | Closing the window there says so and quits instead |
+| **V0.15.71** | 🔜 | FI. Linux | 🔧 | Credentials without a keyring | Offer a passphrase-protected file when no secret service runs | Sign-in lasts across restarts on a minimal desktop |
+| **V0.15.72** | 🔜 | FI. Linux | 🔧 | File links through the portal | Open and save through the desktop portal | A sandboxed app saves where the person chose |
+| **V0.15.73** | 🔜 | FI. Linux | 🔧 | Right look in GTK and KDE | Follow the system theme, font size and cursor | The app does not stand out |
+| **V0.15.74** | 🔜 | FI. Linux | 🔧 | Web view problems named | Detect missing or old WebKitGTK and known driver faults | The app says what to install or which switch helps |
+| **V0.15.75** | 🔜 | FI. Linux | 🔧 | Old Linux named | State and test the oldest supported distributions | The oldest runs in CI |
+| **V0.15.76** | 🔜 | FI. Linux | 🔧 | Service for a personal server | Offer the personal server as a user service without the window | A headless machine keeps its data reachable on itself |
+| **V0.15.77** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for macOS | Sign and list the macOS files in the feed | An installed app updates itself on both kinds of Mac |
+| **V0.15.78** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for Arm | List arm64 files for each system | Each machine takes its own build |
+| **V0.15.79** | 🔜 | FJ. Updates everywhere | ✨ | Channels | Offer stable and preview channels | Moving back to stable waits for the next stable instead of downgrading |
+| **V0.15.80** | 🔜 | FJ. Updates everywhere | 🔧 | Updates downloaded quietly | Download in the background, resume, and install when the person closes the app | Work is never interrupted |
+| **V0.15.81** | 🔜 | FJ. Updates everywhere | 🔧 | A failed update goes back | Keep the previous version and return to it when the new one does not start | A broken test release leaves a working app |
+| **V0.15.82** | 🔜 | FJ. Updates everywhere | 🔧 | Backup before an update | Back up the personal edition before its server changes version | The backup is named after both versions |
+| **V0.15.83** | 🔜 | FJ. Updates everywhere | 🔧 | What changed, in the app | Show the notes of every version skipped | A person two versions behind sees both |
+| **V0.15.84** | 🔜 | FJ. Updates everywhere | 🔧 | Updates by policy | Let IT turn updates off, choose a channel or name an internal feed | The setting is shown and cannot be changed by the person |
+| **V0.15.85** | 🔜 | FJ. Updates everywhere | 🔧 | Smaller updates | Send only the changed part where the system allows it | The usual update is a fraction of the installer |
+| **V0.15.86** | 🔜 | FJ. Updates everywhere | 🔧 | Update signing key rotation | Accept a new key signed by the old one | A test rotation updates an old app |
+| **V0.15.87** | 🔜 | FJ. Updates everywhere | 📘 | Upgrade drill per system | Update from the two versions before on each system and record it | Work and settings stay on all of them |
+| **V0.15.88** | 🔜 | FK. Part of the system | ✨ | Capture from anywhere | Open the capture box with a global shortcut a person can change | It opens over any program within half a second |
+| **V0.15.89** | 🔜 | FK. Part of the system | ✨ | Capture the clipboard | Take text, a picture, a file or a link from the clipboard | Each becomes the right kind of evidence |
+| **V0.15.90** | 🔜 | FK. Part of the system | ✨ | Capture part of the screen | Choose an area of the screen and keep it as a picture | The picture lands in the Inbox with its time |
+| **V0.15.91** | 🔜 | FK. Part of the system | ✨ | Start with the computer | Offer to start in the tray at sign-in | It is off by default and removed by uninstalling |
+| **V0.15.92** | 🔜 | FK. Part of the system | ✨ | Open files with RepoMemo | Offer the app for its accepted kinds without taking them over | *Open with* adds the file |
+| **V0.15.93** | 🔜 | FK. Part of the system | ✨ | Drag out of the app | Drag a file from the app into a folder or a mail | The original is copied |
+| **V0.15.94** | 🔜 | FK. Part of the system | ✨ | Several windows | Open a file, card, task or chat in its own window | Windows come back after a restart |
+| **V0.15.95** | 🔜 | FK. Part of the system | ✨ | Links open in the app | Offer to open web links of the person's server in the app | The choice is remembered and can be undone |
+| **V0.15.96** | 🔜 | FK. Part of the system | ✨ | Edit in the usual program | Open a file in its own program and keep the saved changes as a new version | A Word edit appears as a version with a note |
+| **V0.15.97** | 🔜 | FK. Part of the system | ✨ | Watched folders | Keep chosen folders of the computer in step with a workspace | A saved file is searchable within a minute, and a deleted one is marked |
+| **V0.15.98** | 🔜 | FK. Part of the system | 🔧 | Watched folders ask before much | Preview the first run and pause on a mass deletion | Emptying a folder does not empty the workspace |
+| **V0.15.99** | 🔜 | FK. Part of the system | ✨ | Print and save as PDF | Print a file, card, answer or project from the app | The page is clean in both themes |
+| **V0.15.100** | 🔜 | FK. Part of the system | 🔧 | Spelling in the system's languages | Turn on spell checking in notes and messages | The languages follow the system |
+| **V0.15.101** | 🔜 | FK. Part of the system | 🔧 | Zoom and text size | Keep a person's zoom for the app | It applies to every window |
+| **V0.15.102** | 🔜 | FK. Part of the system | 🔧 | Media keys and gestures | Support back and forward buttons and swipes | They act as in a browser |
+| **V0.15.103** | 🔜 | FK. Part of the system | 🔧 | Power and network changes | Pause on sleep and continue after waking or changing network | No error toast appears after opening a laptop |
+| **V0.15.104** | 🔜 | FK. Part of the system | ✨ | Focus and do not disturb | Respect the system's quiet mode | No notice is shown during it, and the bell still counts |
+| **V0.15.105** | 🔜 | FL. Connected to a team | ✨ | Several servers | Keep more than one server with its own session and switch | Work of two teams never mixes |
+| **V0.15.106** | 🔜 | FL. Connected to a team | ✨ | Work offline: reading | Keep chosen workspaces readable without the network | Files, cards and tasks open offline with their date |
+| **V0.15.107** | 🔜 | FL. Connected to a team | ✨ | Work offline: writing | Queue notes, comments and task changes and send them later | A conflict shows both sides instead of overwriting |
+| **V0.15.108** | 🔜 | FL. Connected to a team | 🔧 | Offline shown honestly | Say what is from the copy and what waits to be sent | Nobody mistakes an old copy for the current one |
+| **V0.15.109** | 🔜 | FL. Connected to a team | 🔒 | Offline copy protected | Encrypt the copy with a key of the credential store and remove it on sign-out or removal | A removed member's copy goes at the next contact |
+| **V0.15.110** | 🔜 | FL. Connected to a team | ✨ | Proxies | Use the system proxy, with sign-in where asked | The app works behind an authenticated proxy |
+| **V0.15.111** | 🔜 | FL. Connected to a team | ✨ | Client certificates | Offer a client certificate from the system store when the server asks | A server requiring one accepts the app |
+| **V0.15.112** | 🔜 | FL. Connected to a team | 🔧 | Server too old or new | Say which side to update and what still works | One version apart works; more says so |
+| **V0.15.113** | 🔜 | FL. Connected to a team | 🔧 | Settings by policy | Read managed settings from the registry, a profile or `/etc` | IT sets server and updates on each system |
+| **V0.15.114** | 🔜 | FL. Connected to a team | 🔧 | Diagnostics page | Show versions, web view, server reachability and logs with Copy | Support needs one screenshot less |
+| **V0.15.115** | 🔜 | FL. Connected to a team | ✨ | Crash reports kept here | Keep the last crash with a button to copy it, sending nothing | A crash names its version and place |
+| **V0.15.116** | 🔜 | FM. The server and console as programs | ✨ | Server package for Fedora and RHEL | Try the `.rpm` built since V0.15.24 as a service on RHEL-like systems | The same on RHEL-like systems with SELinux enforcing |
+| **V0.15.117** | 🔜 | FM. The server and console as programs | ✨ | Server for macOS | Build a server archive and a launchd service | A Mac mini serves a small team |
+| **V0.15.118** | 🔜 | FM. The server and console as programs | ✨ | Server for Windows on Arm | Build the archive and MSI for arm64 | The service runs on an arm64 machine |
+| **V0.15.119** | 🔜 | FM. The server and console as programs | 🔧 | Service hardening on Linux | Tighten the systemd unit and record its score | The score improves and previews still work |
+| **V0.15.120** | 🔜 | FM. The server and console as programs | 🔧 | Service account on Windows | Run under a virtual account with rights to its data only | The service cannot read a person's files |
+| **V0.15.121** | 🔜 | FM. The server and console as programs | ✨ | Console shell completion | Generate completion for PowerShell, bash, zsh and fish | Tab completes commands and flags |
+| **V0.15.122** | 🔜 | FM. The server and console as programs | ✨ | `repomemo` for people | Add a small command to sign in, add files, search and capture from a terminal | `repomemo add` and `repomemo search` work with a personal token |
+| **V0.15.123** | 🔜 | FM. The server and console as programs | ✨ | Pipe into RepoMemo | Accept text from another program as a note | The output of `git log` becomes a note with a title |
+| **V0.15.124** | 🔜 | FM. The server and console as programs | 🔧 | Smaller images | Remove what the server does not use from its image | The size falls and the scan reports fewer packages |
+| **V0.15.125** | 🔜 | FM. The server and console as programs | 🔧 | Images rebuilt for fixes | Rebuild and scan released images monthly | A fixed package reaches the last release's image |
+| **V0.15.126** | 🔜 | FM. The server and console as programs | 🔧 | Repeatable builds | Build twice and compare | The server and web files are the same twice, or the difference is listed |
+| **V0.15.127** | 🔜 | FM. The server and console as programs | ✨ | One-line installs, checked | Give a verified install command for each system | The script checks the signature before running anything |
+| **V0.15.128** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 x64 | Install, open, work, update and uninstall the Windows installer and portable copy, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.129** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 arm64 | Install, open, work, update and uninstall the arm64 installer, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.130** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 10 | Install, open, work, update and uninstall the Windows installer, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.131** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Apple silicon | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.132** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Intel | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.133** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 22.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.134** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 24.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.135** | 🔜 | FN. Tested on each | 📘 | Clean machine: Debian 13 | Install, open, work, update and uninstall the `.deb`, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.136** | 🔜 | FN. Tested on each | 📘 | Clean machine: Fedora | Install, open, work, update and uninstall the `.rpm`, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.137** | 🔜 | FN. Tested on each | 📘 | Clean machine: Linux arm64 | Install, open, work, update and uninstall the AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.138** | 🔜 | FN. Tested on each | 🔧 | Journeys through the desktop app | Drive the app's own window with the browser journeys on Windows and Linux | Sign-in, upload, search and capture pass in CI |
+| **V0.15.139** | 🔜 | FN. Tested on each | 🔧 | Install tests on every change | Install and remove each package on its system in CI | A broken package never reaches a release |
+| **V0.15.140** | 🔜 | FN. Tested on each | 🔧 | Personal edition's first run in CI | Start *On this computer* on each system and make a workspace | The three systems give the same result |
+| **V0.15.141** | 🔜 | FN. Tested on each | 🔧 | Links and notifications tested | Open a `repomemo://` link and show a notice on each system in CI | Both arrive in the running app |
+| **V0.15.142** | 🔜 | FN. Tested on each | 🔧 | Languages of the shell | Take the words of menus, tray and dialogs from the message catalogue | A French system shows French menus |
+| **V0.15.143** | 🔜 | FN. Tested on each | 🔧 | Accessibility of the shell | Check that screen readers name the window, menus and tray on each system | The results are recorded with their versions |
+| **V0.15.144** | 🔜 | FO. Personal edition on all three | 🔧 | Data folders by each system's rule | Use the usual places for data, logs and cache on macOS and Linux | Backups and the guide name them |
+| **V0.15.145** | 🔜 | FO. Personal edition on all three | 🔧 | Lock and key on each system | Test app lock, sealed backups and the saved key on macOS and Linux | A backup of one system restores on another |
+| **V0.15.146** | 🔜 | FO. Personal edition on all three | 🔧 | Document previews without Office | Find LibreOffice on each system and offer previews when present | The page says how to add it |
+| **V0.15.147** | 🔜 | FO. Personal edition on all three | 🔧 | Local models found on each system | Look for Ollama, LM Studio and llama.cpp on macOS and Linux | *Use these* works on all three |
+| **V0.15.148** | 🔜 | FO. Personal edition on all three | ✨ | Move between computers | Move everything to another computer with one file and the key | A Windows workspace opens on a Mac with the same links |
+| **V0.15.149** | 🔜 | FO. Personal edition on all three | 🔧 | Two people, one computer | Keep each system account's data apart | A second account sees nothing of the first |
+| **V0.15.150** | 🔜 | FO. Personal edition on all three | 🔧 | Disk nearly full | Warn and stop writing before the disk is full | The database is intact after filling the disk in a test |
+| **V0.15.151** | 🔜 | FO. Personal edition on all three | 🔧 | Recovery when the server will not start | Offer logs, a check, the last backup and a copy of the data | A damaged database is recovered from the page |
+| **V0.15.152** | 🔜 | FO. Personal edition on all three | 🔧 | Uninstall keeps or removes data | Ask on each system, with where the data is | Both answers do what they say |
+| **V0.15.153** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows installer and MSI | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.154** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows arm64 files | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.155** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the portable copy | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.156** | dropped (already holds: the macOS workflow builds, signs when it can, opens the app and keeps the `.dmg`, on pull requests too) | FP. Built by CI, every time | 🔧 | Release build: the macOS disk image | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.157** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the AppImage for both processors | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.158** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the `.deb` and `.rpm` packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.159** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Flatpak | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.160** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the server archives and packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.161** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the console on each system | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.162** | 🔜 | FQ. At home on each system | 🔧 | Menus where the system has them | Give macOS its menu bar and Windows and Linux theirs behind a key | Every item has the shortcut its system uses |
+| **V0.15.163** | 🔜 | FQ. At home on each system | 🔧 | Right click everywhere it helps | Offer open, copy link, rename and move on files, tasks and cards | The menu matches the buttons and works from the keyboard |
+| **V0.15.164** | 🔜 | FQ. At home on each system | 🔧 | Windows remembered | Restore size, place, screen and open workspace | A removed screen never hides the window |
+| **V0.15.165** | 🔜 | FQ. At home on each system | 🔧 | Full screen and side by side | Work in full screen, split view and snap layouts | No control is cut at half a screen |
+| **V0.15.166** | 🔜 | FQ. At home on each system | 🔧 | System file pickers | Use the system's dialogs with the last folder remembered | Several files and folders can be chosen at once |
+| **V0.15.167** | 🔜 | FQ. At home on each system | 🔧 | Follows the system's look | Follow light, dark, accent and contrast settings as they change | A change shows without a restart |
+| **V0.15.168** | 🔜 | FQ. At home on each system | 🔧 | Less motion, if asked | Follow the system's motion setting in the shell and the loading screen | Nothing moves that need not |
+| **V0.15.169** | 🔜 | FQ. At home on each system | 🔧 | Right to left in the shell | Mirror the title bar, menus and tray in Arabic | Screens in Arabic are recorded on the three systems |
+| **V0.15.170** | 🔜 | FQ. At home on each system | 🔧 | Touch and pen | Make targets and scrolling work by touch and accept ink as a picture | A tablet can do the core journey |
+| **V0.15.171** | 🔜 | FQ. At home on each system | 🔧 | Drop folders, mail and links | Accept folders, messages and links dropped on the window | Each asks where it goes and shows progress |
+| **V0.15.172** | 🔜 | FQ. At home on each system | 🔧 | Paste pictures and formatted text | Turn a pasted picture into a file and formatted text into Markdown | Paste from Word, Excel and a browser keeps its structure |
+| **V0.15.173** | 🔜 | FQ. At home on each system | 🔧 | Copy that pastes well | Copy tables, code and citations as formatted and plain text | A table pastes as a table in Word and Excel |
+| **V0.15.174** | 🔜 | FQ. At home on each system | 🔧 | Notifications grouped | Group by workspace and clear them when read elsewhere | Ten events make one notice |
+| **V0.15.175** | 🔜 | FQ. At home on each system | 🔧 | Count on the icon | Show unread mentions on the taskbar, dock or launcher | It clears when read |
+| **V0.15.176** | 🔜 | FQ. At home on each system | 🔧 | Lock the app | Lock after a time or on request with the system's own sign-in | A locked window shows no content |
+| **V0.15.177** | 🔜 | FQ. At home on each system | 🔧 | Preview without opening | Show a file with the space key | The keyboard moves through a list with the preview open |
+| **V0.15.178** | 🔜 | FQ. At home on each system | 🔧 | Downloads in their place | Save to the system's folder and show where | An interrupted download resumes or says so |
+| **V0.15.179** | 🔜 | FQ. At home on each system | 🔧 | Help and shortcuts in the shell | Open help, shortcuts and the version from the system's usual places | F1 or its equal opens the right page |
+| **V0.15.180** | dropped (already holds: the single-instance plugin brings the first window forward, V0.4.51) | FR. Safe on a person's computer | 🔧 | One app at a time | Bring the open window forward instead of starting twice | Two quick starts make one window |
+| **V0.15.181** | dropped (already holds: the server takes a free port of the system at every start, V0.11.251) | FR. Safe on a person's computer | 🔧 | Port taken | Choose another port when one is in use and keep the app working | A second program on the port changes nothing visible |
+| **V0.15.182** | 🔜 | FR. Safe on a person's computer | 🔧 | Sleep while working | Pause and resume indexing, uploads and answers over sleep | Nothing repeats and nothing is lost |
+| **V0.15.183** | 🔜 | FR. Safe on a person's computer | 🔧 | Data in a synced folder | Warn when the data folder is inside OneDrive, iCloud, Dropbox or a network drive, and offer to move it | The database is never placed there without a clear yes |
+| **V0.15.184** | 🔜 | FR. Safe on a person's computer | 🔧 | Data on another drive | Allow it and say what to do when the drive is missing | Plugging it back in goes on |
+| **V0.15.185** | 🔜 | FR. Safe on a person's computer | 🔧 | Files held by other programs | Wait and retry when a scanner or editor holds a file | No import fails for a short lock |
+| **V0.15.186** | 🔜 | FR. Safe on a person's computer | 🔧 | Clock wrong or changed | Survive a wrong clock and a change of time zone | Sessions, reminders and backups behave, or say why not |
+| **V0.15.187** | 🔜 | FS. Many computers, one administrator | 🔧 | Windows policy templates | Publish ADMX files for the settings IT controls | A group policy sets the server and updates |
+| **V0.15.188** | 🔜 | FS. Many computers, one administrator | 🔧 | macOS configuration profile | Publish a profile with the same settings | A managed Mac needs no first run |
+| **V0.15.189** | 🔜 | FS. Many computers, one administrator | 🔧 | Silent install and removal | Document and test every switch | A script installs, checks and removes with exit codes |
+| **V0.15.190** | 🔜 | FS. Many computers, one administrator | 🔧 | Pinned version | Hold a version or a channel by policy | A pinned computer updates only when told |
+| **V0.15.191** | dropped (already holds: `updates` in `repomemo-desktop.json` names a company feed and its key, V0.4.56) | FS. Many computers, one administrator | 🔧 | Internal update source | Serve updates from a company's own address with the same signature check | A closed network updates without the internet |
+| **V0.15.192** | 🔜 | FS. Many computers, one administrator | 🔧 | Terminal servers and virtual desktops | Test several people on one Windows server and a reset profile | Each has their own data and limits |
+| **V0.15.193** | 🔜 | FS. Many computers, one administrator | 🔧 | Which version runs where | Show app versions seen by the server to its administrators | A list finds outdated ones without tracking people |
+| **V0.15.194** | 🔜 | FS. Many computers, one administrator | 🔧 | Logs collected on request | Let a person send the app's log to their administrator after reading it | No content or key is in it |
+| **V0.15.195** | 🔜 | FS. Many computers, one administrator | 🔧 | Preset server and sign-in | Open the company's server and its sign-in at first run | A new employee signs in with one click |
+| **V0.15.196** | 🔜 | FT. The shell's own code | 🔧 | Every command checked | Validate the arguments of each command the page can call | A hostile page cannot read a file or open a program |
+| **V0.15.197** | 🔜 | FT. The shell's own code | 🔒 | Least permissions for the page | List what each window may call and refuse the rest | The list is generated and reviewed in changes |
+| **V0.15.198** | dropped (already holds: `deeplink.rs` refuses hostile links and tests them; a link is opened by a person's click) | FT. The shell's own code | 🔒 | Links from outside | Test the app's own links with damaged and hostile values | None acts without a person's click |
+| **V0.15.199** | 🔜 | FT. The shell's own code | 🔧 | Recovers from a dead page | Reload when the web view crashes and keep what was typed | A forced crash returns to the same place |
+| **V0.15.200** | 🔜 | FT. The shell's own code | 🔧 | Shell kept current | Update Tauri and its plugins on a schedule with the tests of each system | No release ships with a known finding |
+| **V0.15.201** | 🔜 | FT. The shell's own code | 🔧 | Differences between systems in one place | Keep each system's code behind one small interface | A new system file is found by its name |
+| **V0.15.202** | 🔜 | FT. The shell's own code | 🔧 | Errors a person can act on | Give each failure of the shell a sentence and a next step | The troubleshooting page has each |
+| **V0.15.203** | 🔜 | FT. The shell's own code | 🔧 | Old settings carried over | Test settings and data of each earlier version in the new one | Nothing is asked again |
+| **V0.15.204** | 🔜 | FT. The shell's own code | 🔧 | Size of the shell watched | Record installer and memory size by release | A growth of a tenth is explained |
+| **V0.15.205** | 🔜 | FH. macOS | ✨ | Personal edition for macOS | Pack the server as a sidecar in a universal app | *On this computer* works on Intel and Apple silicon |
+| **V0.15.206** | 🔜 | FH. macOS | 🔒 | macOS files signed and notarized | Sign with the hardened runtime and staple the ticket when the account is set | A downloaded app opens without a warning |
+| **V0.15.207** | 🔜 | FH. macOS | 🔧 | Least entitlements | Ask only for the entitlements used, each with its reason | The signed app lists no unexplained one |
+| **V0.15.208** | 🔜 | FH. macOS | ✨ | Menu bar and shortcuts | Give the app the usual menus with working shortcuts and About | Copy, close, minimise and full screen work as in other apps |
+| **V0.15.209** | 🔜 | FH. macOS | ✨ | Menu bar item | Show Open, Capture and Quit from the menu bar in the personal edition | Closing the window keeps capture one click away |
+| **V0.15.210** | 🔜 | FH. macOS | ✨ | Services and share menu | Accept text and files from other apps' share menu | A selection in another app becomes a note |
+| **V0.15.211** | 🔜 | FH. macOS | 🔧 | Dock badge and bounce | Show the unread count and nothing else | The badge follows the bell |
+| **V0.15.212** | 🔜 | FH. macOS | 🔧 | Keychain asked once | Keep one entry with the right access group | An update never asks for the keychain password again |
+| **V0.15.213** | 🔜 | FH. macOS | ✨ | Homebrew cask | Publish casks for the app and the personal edition | `brew install` and `brew upgrade` work |
+| **V0.15.214** | 🔜 | FH. macOS | 🔧 | Sandbox of files explained | Handle folders macOS protects with a clear request | Refusing access breaks nothing else |
+| **V0.15.215** | 🔜 | FH. macOS | 🔧 | Moves itself to Applications | Offer to move when opened from the disk image | Updates work after it |
+| **V0.15.216** | 🔜 | FH. macOS | 🔧 | Windows and spaces | Restore size, screen and full screen | The window opens where it was left, on a screen that exists |
+| **V0.15.217** | 🔜 | FH. macOS | 🔧 | Uninstall on macOS | Offer *Remove my data* and document removing the app | Nothing is left after both |
+| **V0.15.218** | 🔜 | FU. Closing | 🔒 | Security review of 0.15 | Review updates, signing, link handling, watched folders, offline copies and the local server on each system | No open high or medium finding |
+| **V0.15.219** | 🔜 | FU. Closing | 📘 | Walkthrough of 0.15 | Tick or narrow each row on the machines of the exit | Every row is ✅ or narrowed with its reason |
+
+## Taken on 2026-12-31 without the maintainer, to review
+
+The first rows were built overnight, with no questions. Each choice can be undone while the work is unpushed.
+
+| # | Taken | Why | To undo |
+|---|---|---|---|
+| T1 | This line became 0.15, and speed and scale became 0.16, on the local branch `line/0.15` | The maintainer asked for it on 2026-12-31; `main` was red, and GATE-1 lets only its repair land there | — |
+| T2 | D1: the releases belong to `winksen/RepoMemo` | It is where this repository lives and where repomemo.com reads its downloads; the `RepoMemo` organization holds only the website | Change `release-addresses.json` (V0.15.2) before the first published build |
+| T3 | D2: unsigned until certificates exist; signing stays wired | Certificates are bought by a person | Set the secrets |
+| T4 | D3: AppImage, `.deb`, `.rpm`, then Flatpak | As proposed | Edit D3 |
+| T5 | D4: Windows 10, macOS 12, Ubuntu 22.04 | As proposed | Edit D4 |
+| T6 | Rows that need an account, a certificate or a clean machine stay 🔜 | They cannot be done or checked from here | — |
+
+| T7 | The server's `.rpm` is built with its `.deb` (V0.15.24), ahead of its own row (V0.15.116) | Both come from one script | Drop the `.rpm` from `deploy/direct/package-linux.sh` |
+| T8 | The Linux files are built on Ubuntu 22.04, the server's archives too | A program built on 24.04 does not start on Debian 12 or Ubuntu 22.04 | Name another runner in the workflows |
+| T9 | The personal edition and the app without a server are one Linux package, `repo-memo`: installing one replaces the other | Both put the same program in the same place, as on Windows | Give the personal edition a product name of its own |
+| T10 | repomemo.com looks for a release every hour, and a published release can start it at once | The second needs a token only the maintainer can make | Edit `pages.yml` in RepoMemo-Site |
+
+**What 0.14 left:** its open rows stay in the [0.14 index](RELEASES_0.14.md).
+
+## Before the first published release
+
+Written on 2026-12-31 at V0.15.28. In this order:
+
+1. **A green CI run** (GATE-1). V0.15.17 to V0.15.20 repair what CI found on `main`. Open: *Edge with supplied certificates* once found port
+   443 taken on its runner, with no cause found.
+2. **A candidate first.** `v<version>-rc.1` builds everything and leaves a draft, and pushes no image. The server packages, the personal edition
+   for Linux and the tries of V0.15.22 to V0.15.25 have never run: expect a repair or two. Nothing of them was built on the maintainer's
+   machine either.
+3. **The update key, before the first file anyone installs:** the secret `TAURI_SIGNING_PRIVATE_KEY` (and its password) and the variable
+   `REPOMEMO_UPDATE_PUBKEY`. An app built without the key never looks for updates, so its owner has to install the next one by hand.
+4. **The website's token** (`SITE_WORKFLOW_TOKEN`), and the commit v0.1.18 of RepoMemo-Site pushed.
+5. **By hand, on a real desktop:** *On this computer* on Windows, Ubuntu and Fedora (a keyring and a tray are needed, which a container has
+   not), and a server `.rpm` with SELinux enforcing.
+6. **Publish.** The images are built and pushed only then, so `docker compose pull` finds them some time after the page is up. Then make the
+   four packages public on GitHub: they start private, and the quick start cannot pull them until they are.
+
+Not needed for it: certificates (D2). Without them Windows warns, and the guides say what to do.
 
 ## Decisions to agree before V0.15.1
 
 | # | Decision | Options | Proposed |
 |---|---|---|---|
-| D1 | Reference machine | (a) the maintainer's computer; (b) the CI runner; (c) both | (c): CI for change against change, the maintainer's for the published figures |
-| D2 | Budgets | (a) block a merge; (b) warn | (b) for a month, then (a) |
-| D3 | Large lists | (a) a windowing library; (b) our own hook over fixed row heights | (b) where rows have one height; a library only if a list cannot |
+| D1 | Who publishes | (a) the `repomemo` organization; (b) the maintainer's account with a move later | (a), if it is the maintainer's; an address in an installed app cannot be changed |
+| D2 | Signing certificates | (a) buy Windows and Apple ones; (b) ship unsigned with checks written down | (a) before 1.0 for Windows and macOS; the rows work unsigned until then |
+| D3 | Linux packages | (a) AppImage, `.deb`, `.rpm`; (b) also Flatpak and Snap | (a) plus Flatpak; Snap when someone asks |
+| D4 | Oldest systems | (a) Windows 10, macOS 12, Ubuntu 22.04; (b) newer only | (a) |
 
 ## Verification and handoff
 

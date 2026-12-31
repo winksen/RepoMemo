@@ -10,7 +10,7 @@
 
 **Tracks:** FV. Capture without thinking (V0.17.1 to V0.17.14) · FW. Notes worth writing in (V0.17.15 to V0.17.39) · FX. Each day (V0.17.40 to V0.17.47) · FY. Links between things (V0.17.48 to V0.17.55) · FZ. Coming from another tool (V0.17.56 to V0.17.79) · GA. Leaving whenever you like (V0.17.80 to V0.17.85) · GB. In the browser (V0.17.86 to V0.17.98) · GC. On a phone (V0.17.99 to V0.17.113) · GD. Reading (V0.17.114 to V0.17.124) · GE. Plans and time (V0.17.125 to V0.17.137) · GF. Papers and files of a life (V0.17.138 to V0.17.146) · GG. Study and research (V0.17.147 to V0.17.161) · GH. Looking back (V0.17.162 to V0.17.167) · GI. CAIRN for one person (V0.17.168 to V0.17.177) · GJ. Comfort (V0.17.178 to V0.17.185) · GK. Private by default (V0.17.186 to V0.17.190) · GL. The first week (V0.17.191 to V0.17.196) · GM. Closing (V0.17.197 to V0.17.199).
 
-**Entry:** The personal edition installs on the three systems (0.16).
+**Entry:** The personal edition installs on Windows and Linux (0.15).
 
 **Exit:** A person imports an existing collection, works in it for two weeks from a computer and a phone, and exports it whole, with each problem recorded.
 

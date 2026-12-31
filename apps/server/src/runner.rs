@@ -1,8 +1,8 @@
 //! Running the server until it is asked to stop: what `main` and the Windows service both do (V0.4.33).
 
-use std::future::Future;
+use std::{future::Future, io::Read};
 
-use tokio::net::TcpListener;
+use tokio::{net::TcpListener, sync::oneshot};
 use tracing::info;
 
 use crate::{init_logging, serve, stderr_line, ServerConfig};
@@ -98,7 +98,36 @@ pub async fn run_server(shutdown: impl Future<Output = ()>) -> i32 {
     }
 }
 
-/// Resolves on Ctrl-C, or SIGTERM on Unix (what service managers and
+/// Set by the desktop app, which holds the other end of its server's input for as long as it lives.
+const EXIT_WITH_APP: &str = "REPOMEMO_EXIT_WITH_APP";
+
+/// Resolves when `input` ends: whoever held the other end is gone, however it went.
+fn input_ended(mut input: impl Read + Send + 'static) -> oneshot::Receiver<()> {
+    let (ended, waiting) = oneshot::channel();
+    // A thread of its own: a blocking task would keep the runtime from stopping on any other signal.
+    std::thread::spawn(move || {
+        if let Err(error) = std::io::copy(&mut input, &mut std::io::sink()) {
+            tracing::warn!(%error, "The input of the app that started this server could not be read");
+        }
+        if ended.send(()).is_err() {
+            tracing::debug!("The server was already stopping when its app ended");
+        }
+    });
+    waiting
+}
+
+/// Resolves when the app that started this server has ended; never for a server started any other way.
+async fn app_gone() {
+    if std::env::var(EXIT_WITH_APP).as_deref() != Ok("1") {
+        return std::future::pending().await;
+    }
+    // An error means the thread is gone without a word: the server stops, as when its app ends.
+    if input_ended(std::io::stdin()).await.is_err() {
+        tracing::warn!("The app that started this server can no longer be watched");
+    }
+}
+
+/// Resolves when the desktop app that started the server ends, on Ctrl-C, or SIGTERM on Unix (what service managers and
 /// containers send), so in-flight requests finish before the process exits.
 pub async fn shutdown_signal() {
     let ctrl_c = async {
@@ -124,6 +153,17 @@ pub async fn shutdown_signal() {
     tokio::select! {
         _ = ctrl_c => {}
         _ = terminate => {}
+        _ = app_gone() => {}
     }
     info!("Shutdown requested; finishing in-flight requests");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn the_end_of_the_apps_input_is_noticed() {
+        assert!(input_ended(std::io::Cursor::new(b"ignored".to_vec())).await.is_ok());
+    }
 }

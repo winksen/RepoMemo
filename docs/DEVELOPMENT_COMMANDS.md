@@ -89,7 +89,7 @@ The configuration folder, the saved session, the web view's data and the (absent
 ## The Desktop App On Linux
 
 The *Desktop Linux* workflow (V0.4.59; run it by hand from the Actions page, or take a tag's) builds on Ubuntu 22.04 and keeps the artifact
-`desktop-linux-x64`: `RepoMemo_<version>_amd64.AppImage`, `RepoMemo_<version>_amd64.deb`, the bare `repomemo-desktop` program and
+`desktop-linux-x64`: `RepoMemo_<version>_amd64.AppImage`, `RepoMemo_<version>_amd64.deb`, `RepoMemo-<version>-1.x86_64.rpm` (for Fedora and RHEL-like systems; CI reads it but installs none), the bare `repomemo-desktop` program and
 `SHA256SUMS`. Ubuntu 22.04 is used on purpose: it has the oldest glibc and WebKitGTK 4.1 that a current Ubuntu or Debian still carries, so
 the AppImage runs on newer systems too. CI starts the AppImage and the installed `.deb` on a display of its own and requires a live window
 titled RepoMemo, and checks that the package registers `repomemo://` links.
@@ -102,26 +102,16 @@ titled RepoMemo, and checks that the package registers `repomemo://` links.
 - **Preset and file.** `REPOMEMO_PRESET_SERVER` at build time and `repomemo-desktop.json` work as on Windows; the file goes beside the program
   (next to the AppImage, or `/usr/bin` for the package) or in `~/.config/com.repomemo.desktop/`. `desktop:package --from` is Windows-shaped
   (a zip with an `.exe`); on Linux hand out the AppImage or the `.deb` with the file beside it.
-- **Not yet.** Linux arm64, and signed updates for Linux (the feed carries Windows only; a Linux app is updated by installing again).
+- **The personal edition** (V0.15.21) is the `personal` job of the same workflow: the server is built first and packed beside the app
+  (`tauri.personal.conf.json`), the files are named `RepoMemo-Personal_*` and kept as `desktop-linux-personal-x64`. CI opens it on Ubuntu, tries
+  its server with `node scripts/try-personal.mjs <server program>`, and installs and removes the packages in Debian and Fedora containers.
+- **Not yet.** Linux arm64. (Updates: the feeds list the AppImage, the `.deb` and the `.rpm` since V0.15.23; a package is installed with the person's
+  password.)
 
 ## The Desktop App On macOS
 
-The *Desktop macOS* workflow (V0.4.60; by hand from the Actions page, or a tag's) builds one **universal** `RepoMemo_<version>_universal.dmg` on
-a macOS runner, a single app that runs on Apple silicon and on Intel, and keeps it with `SHA256SUMS` as the artifact `desktop-macos-universal`.
-CI checks that the program holds both architectures (`lipo`), that the bundle is correctly signed (`codesign --verify --deep --strict`) and
-registers `repomemo://` links, and opens it once. macOS 10.15 or later.
-
-- **Signed and notarized, when the repository has the Apple credentials:** the secrets `APPLE_CERTIFICATE` (a base64 `.p12` of a *Developer ID
-  Application* certificate), `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY` sign the app; adding `APPLE_ID`, `APPLE_PASSWORD` (an
-  app-specific password) and `APPLE_TEAM_ID` has Apple notarize it, and CI then requires `spctl --assess` and `stapler validate` to pass. Only the
-  build step reads them. The app then opens with a double click.
-- **Without them** the app is signed *ad hoc* (an Apple-silicon Mac will not start a program with no signature at all) and is not notarized; the
-  log says so. Gatekeeper then asks: control-click the app, *Open*, *Open*; or for a downloaded file, `xattr -dr com.apple.quarantine
-  /Applications/RepoMemo.app`. IT can allow it by its team or by the hash in `SHA256SUMS`.
-- **Preset and file.** `REPOMEMO_PRESET_SERVER` at build time and `repomemo-desktop.json` work as on the other systems; the file goes in
-  `~/Library/Application Support/com.repomemo.desktop/`, or beside the program inside the bundle (`RepoMemo.app/Contents/MacOS/`, which breaks the
-  signature, so prefer the folder). The session is kept in the Keychain.
-- **Not yet.** Signed updates for macOS (the feed carries Windows only).
+Not built, checked or released for now (V0.15.41): the apps are for Windows and Linux. The app's own code for macOS stays, untested. The workflow
+that built, signed and notarized a universal `.dmg` is in the history: `git log -- .github/workflows/desktop-macos.yml`.
 
 ## Check That The Desktop App Stays The Web Client
 
@@ -287,6 +277,10 @@ software bills of materials (`*.cdx.json`), and `latest.json` when the repositor
 `TAURI_SIGNING_PRIVATE_KEY`). A tag ending in `-rc.N` is a candidate of the version in `package.json`: it is marked as a pre-release,
 and publishing it pushes no images. Try a new tag in a fork first.
 
+Publishing also starts `website.yml`, which has repomemo.com read the new release. For that, make a fine-grained token for
+`RepoMemo/RepoMemo-Site` alone with *Actions: read and write*, and keep it here as the secret `SITE_WORKFLOW_TOKEN`. Without it the website
+finds the release at its own hourly run.
+
 ## Run It In Containers
 
 The server and a Caddy front door (TLS and the web app) as two containers, with the data in a volume:
@@ -332,16 +326,55 @@ After changing a data transfer object in `crates/domain/src/lib.rs`, run
 `types:generate` and commit the result. `src/types.ts` re-exports the generated
 types that match; only types the client shapes differently are written by hand.
 
-CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
-request: the version check, Rust tests on Linux and Windows (the desktop crate
-is left out), the web type check, the web client tests, the accessibility check, the generated-types check, `npm audit --omit=dev`, `cargo deny`
-(policy in `deny.toml`), `cargo fmt --all --check`, clippy with `-D warnings`, and the two
-linters whose backlog may only shrink: ESLint and `clippy:check`.
-Licenses and banned crates are checked as well; duplicate versions only warn.
-Two jobs try the container for real: one writes a `.env` with throwaway secrets, runs
-`docker compose up --build --detach --wait` and asks `/health/ready` through the proxy, and one builds the
-server and proxy images for `linux/arm64` on an arm64 runner and checks their architecture (nothing is
-published). Both build the Rust server in the image, so they take a while.
+## What CI Checks, And When
+
+| When | What runs | Workflow |
+| --- | --- | --- |
+| Every push to a pull request or to `main` | The checks of every push, below | `ci.yml` |
+| A pull request with the label `full-check`, on adding the label and on each push while it is there | Everything | `ci.yml` |
+| Each night that `main` has changed | Everything, and the release images for both processors | `nightly.yml` |
+| A `v*` tag | Everything, beside the builds of the release; the draft waits for all of it | `release.yml` |
+| By hand, on any branch | Everything | *Actions*, *CI*, *Run workflow* |
+| Weekly | Whether the image reuses its built dependencies; the [security sweep](SECURITY_SWEEPS.md) | `image-cache.yml`, `security-sweep.yml` |
+
+```powershell
+gh pr edit <number> --add-label full-check      # ask for everything; --remove-label goes back to the short set at the next push
+gh workflow run ci.yml --ref <branch>           # everything on a branch without a pull request
+```
+
+**The checks of every push:**
+
+| Job | What it proves |
+| --- | --- |
+| Repository rules | Versions, migrations, documents, addresses, routes, templates, both lint backlogs, licences of what is shipped, and each check's own tests |
+| Container files | The init scripts, the quick start, the compose files and the two proxy samples, with nothing built |
+| Web client | Types, lint, generated types, OpenAPI and its clients, accessibility, tests, build, first load, production advisories |
+| rustfmt and clippy | Format, and clippy with `-D warnings` |
+| Rust tests | The workspace on Linux, with SQLite |
+| Desktop shell tests | The app's own Rust code on Linux |
+| Licenses, bans and advisories | `cargo deny` over the whole workspace (`deny.toml`) |
+| Images | The server, web and proxy images of the commit, built once for every job that runs them |
+| The stack | `docker compose up`, the first hour, the API as every role, the personal edition's rules |
+| Browser journeys (advisory) | A person's first day in a browser, with a scripted AI provider |
+
+**What the full check adds:**
+
+| Jobs | What they prove |
+| --- | --- |
+| Rust tests and desktop shell tests on Windows | The same code on the other system |
+| Storage and server on PostgreSQL 15 | The suites of both on the oldest supported PostgreSQL |
+| Server | The archives, `.deb`, `.rpm` and `.msi`, built, installed as services and removed |
+| Windows and Linux apps | The installers of both editions, built, installed, opened, updated and removed |
+| Images for arm64 | Built and walked through the first hour on an arm64 machine |
+| Upgrades and restores | From the previous release, from a single volume, by the upgrade script, and into a second stack |
+| Ways to run it | Without the edge, with a certificate of one's own, the API alone, one address, two origins, Prometheus |
+| Image scan | High and critical vulnerabilities in the four images |
+
+**All checks** is the one result to require before a merge. It waits for every job of the level that ran and fails when one of them
+failed or was cancelled; the browser journeys are left out while they are advisory.
+
+A fault that only Windows or PostgreSQL shows is therefore found by the full check, not by each push: add the label before
+merging a change of storage, of an installer or of a workflow.
 
 ## Check A Running Server
 
@@ -526,6 +559,7 @@ reader). Do not set them. The performance runs read `REPOMEMO_PERF_PASSAGES`,
 | `REPOMEMO_PROFILE` | `team` | `personal` is the one-person server the desktop app runs (`--profile personal --bind 127.0.0.1:<port> --data <full path>` say the same): it listens on `127.0.0.1` only, closes registration, sends no mail, ignores `REPOMEMO_SYSTEM_ADMIN_EMAILS`, shows no setup pages, makes its own session key in `secrets/` beside the data folder, and, unless `REPOMEMO_AI_ALLOWED_HOSTS` is set, may reach LM Studio (`1234`) and llama.cpp (`8080`) on loopback besides the usual defaults. It backs up every 24 hours and keeps 14 unless `REPOMEMO_BACKUP_INTERVAL_HOURS` or `REPOMEMO_BACKUP_KEEP` say otherwise.
 
 `repomemo-server restore-backup <backup folder> --data <data folder>` puts a backup in place of the data while no server runs on it, keeping what was there as `data.before-<time>`; a sealed backup needs `REPOMEMO_BACKUP_KEY`. |
+| `REPOMEMO_EXIT_WITH_APP` | unset | Set to `1` by the desktop app for the server it starts: the server stops when its standard input closes, which is when the app ends in any way. Not for an operator to set. |
 | `REPOMEMO_LOCAL_PROOF_KEY` | unset | Personal profile only: set by the desktop app each time it starts its server, which answers `GET /v1/local/proof` with it so the app knows the port is its own. Not for an operator to set. |
 | `REPOMEMO_BOOTSTRAP_SECRET_FILE` | unset | Personal profile only: a file of at least 32 characters from which the owner's account is made on the first start. The file is removed once read. A later file replaces the secret the owner's app signs in with (`POST /v1/local/session`). |
 | `REPOMEMO_IDLE_TIMEOUT_SECONDS` | `300` | A connection on which nothing moves either way for this long is closed. Keep it above `REPOMEMO_REQUEST_TIMEOUT_SECONDS`. `0` turns it off. |
@@ -627,4 +661,3 @@ reverse proxy. Do not mix `localhost` and `127.0.0.1`. `npm run build`
 writes `apps/desktop/dist/content-security-policy.txt`: send its content as the
 `Content-Security-Policy` header from whatever serves `dist/`, after building
 with `VITE_REPOMEMO_API_URL` set to the API address people will use.
-

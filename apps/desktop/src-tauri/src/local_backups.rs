@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
 
-use crate::local_server;
+use crate::{files::write_whole, local_server};
 
 const KEY_ACCOUNT: &str = "backup-key";
 /// What the person chose, beside the data folder and outside every backup.
@@ -46,7 +46,7 @@ fn change_settings(home: &Path, change: impl FnOnce(&mut Settings)) -> Result<()
     change(&mut settings);
     let bytes = serde_json::to_vec_pretty(&settings).map_err(|error| error.to_string())?;
     fs::create_dir_all(home).map_err(|error| error.to_string())?;
-    fs::write(home.join(SETTINGS_FILE), bytes).map_err(|error| error.to_string())
+    write_whole(&home.join(SETTINGS_FILE), &bytes).map_err(|error| error.to_string())
 }
 
 /// Where backups go: the folder the person chose, or `backups` beside the data. A chosen folder that is not there (a

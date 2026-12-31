@@ -8,7 +8,8 @@ check that runs on its own schedule, and each check says where its findings go. 
 
 | When | Check | What it reads | Where | Blocks |
 |---|---|---|---|---|
-| Every push and pull request | Rust advisories, npm production advisories (high), image scan, action and image pins, rustfmt and clippy, headers and origins through the real images | Server dependencies, the four images, the workflows, the proxies | `.github/workflows/ci.yml` | Once `main` is [protected](CODE_QUALITY.md#1-gate-the-pipeline) (GATE-3); until then a red job is repaired before anything else lands |
+| Every push and pull request | Rust advisories, npm production advisories (high), action and image pins, rustfmt and clippy | Dependencies of the workspace, the workflows | `.github/workflows/ci.yml` | Once `main` is [protected](CODE_QUALITY.md#1-gate-the-pipeline) (GATE-3); until then a red job is repaired before anything else lands |
+| A full check: the label `full-check`, each night that `main` changed, a release tag | Image scan, headers and origins through the real images | The four images, the proxies | `.github/workflows/ci.yml` | A release is not drafted without it |
 | Every month | Dependabot | Cargo, npm, actions, base images, compose images | `.github/dependabot.yml` | Opens pull requests |
 | Every week (Monday, 04:17 UTC) and by hand | **Security sweep** workflow | The whole Rust workspace with the desktop crate; every npm dependency at moderate; every commit for secrets (gitleaks); the tree for vulnerabilities, secrets and misconfiguration (Trivy); the **released** images again; the workflows (zizmor); the code (Semgrep, reported) | `.github/workflows/security-sweep.yml` | No: a red job is triaged the same week |
 | When you want, on your machine | Local scan | cargo-deny, npm audit, and osv-scanner and gitleaks when installed | `node scripts/security-scan.mjs` | Exit code |

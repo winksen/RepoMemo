@@ -8,7 +8,7 @@ use std::{
 
 use crate::AppState;
 
-const FEED: &str = "https://api.github.com/repos/repomemo/repomemo/releases/latest";
+const FEED: &str = "https://api.github.com/repos/winksen/RepoMemo/releases/latest";
 const EVERY: Duration = Duration::from_secs(24 * 3600);
 /// How soon a server notices that the setting was turned on.
 const LOOK: Duration = Duration::from_secs(60);

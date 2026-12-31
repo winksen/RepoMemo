@@ -11,6 +11,16 @@ permissions:
   contents: read
 
 jobs:
+  # Everything CI knows, on the tag's commit (V0.15.34): the draft waits for it, the builds do not. The two last permissions are
+  # those of the build workflows that ci.yml names and leaves to the jobs below on a tag.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
   server:
     name: Server
     uses: ./.github/workflows/server-archives.yml
@@ -36,19 +46,15 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   linux:
-    name: Linux app
+    name: Linux apps
     uses: ./.github/workflows/desktop-linux.yml
-
-  macos:
-    name: macOS app
-    uses: ./.github/workflows/desktop-macos.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     secrets:
-      APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   # Builds the images to see that they build. It pushes nothing: that happens when the draft is published.
   images:
@@ -56,6 +62,7 @@ jobs:
     uses: ./.github/workflows/release-images.yml
     permissions:
       contents: read
+      actions: read
       packages: write
       id-token: write
       attestations: write
@@ -93,7 +100,7 @@ jobs:
 
   draft:
     name: Draft the release
-    needs: [server, windows, linux, macos, images, sbom]
+    needs: [checks, server, windows, linux, images, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The only job that writes to the repository.
@@ -130,21 +137,33 @@ jobs:
           path: built
           name: sbom
       - name: The page, written from the changelog entry of this version
-        run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" > release-notes.md
-      # The update feed (V0.4.56): only when the repository has the update key, from the installer and its signature.
+        run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" --files built > release-notes.md
+      # The update feeds (V0.4.56; Linux since V0.15.23): only when the repository has the update key, from each file and its
+      # signature. On Linux the app asks for the kind of file it was installed from.
       - name: The signed update feed
         if: vars.REPOMEMO_UPDATE_PUBKEY != ''
         run: |
           version="$(node -p "require('./package.json').version")"
-          test -s "built/RepoMemo_${version}_x64-setup.exe.sig" || { echo "the build was not signed (no signing key); no update is published"; exit 1; }
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out built/latest.json \
-            --platform windows-x86_64 --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RepoMemo_${version}_x64-setup.exe" \
-            --signature "built/RepoMemo_${version}_x64-setup.exe.sig"
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          export SOURCE_DATE_EPOCH
+          # feed <name> then, for each file, its platform and its name.
+          feed() {
+            out="$1"; shift
+            files=()
+            while [ $# -gt 0 ]; do
+              test -s "built/$2.sig" || { echo "$2 was not signed (no signing key); no update is published"; exit 1; }
+              files+=(--platform "$1" --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$2" --signature "built/$2.sig")
+              shift 2
+            done
+            node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out "built/$out" "${files[@]}"
+          }
+          feed latest.json windows-x86_64 "RepoMemo_${version}_x64-setup.exe" \
+            linux-x86_64-appimage "RepoMemo_${version}_amd64.AppImage" \
+            linux-x86_64-deb "RepoMemo_${version}_amd64.deb" linux-x86_64-rpm "RepoMemo-${version}-1.x86_64.rpm"
           # The personal edition's own, so that it is never replaced by the installer without a server.
-          test -s "built/RepoMemo-Personal_${version}_x64-setup.exe.sig" || { echo "the personal installer was not signed"; exit 1; }
-          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/update-feed.mjs --version "$version" --notes release-notes.md --out built/latest-personal.json \
-            --platform windows-x86_64 --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/RepoMemo-Personal_${version}_x64-setup.exe" \
-            --signature "built/RepoMemo-Personal_${version}_x64-setup.exe.sig"
+          feed latest-personal.json windows-x86_64 "RepoMemo-Personal_${version}_x64-setup.exe" \
+            linux-x86_64-appimage "RepoMemo-Personal_${version}_amd64.AppImage" \
+            linux-x86_64-deb "RepoMemo-Personal_${version}_amd64.deb" linux-x86_64-rpm "RepoMemo-Personal_${version}_x86_64.rpm"
           cat built/latest.json built/latest-personal.json
       - name: One SHA256SUMS for every file, checked
         run: |

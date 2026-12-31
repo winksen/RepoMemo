@@ -1,5 +1,11 @@
 # Only for the browser journeys in CI (V0.11.65): a scripted AI provider on the stack's network.
 services:
+  server:
+    environment:
+      # The server calls only the AI hosts its operator names, and this one is not among the built-in ones.
+      REPOMEMO_AI_ALLOWED_HOSTS: scripted-provider:8080
+      # Off by default; the last journey previews a public page.
+      REPOMEMO_PUBLIC_PUBLISHING: "true"
   scripted-provider:
     image: node:22-bookworm-slim@sha256:a6385bc33f0f9d6a08482c87f52baee537a9184e2b47dea1ed97caac62f8960c
     command: ["node", "/e2e/scripted-provider.mjs"]

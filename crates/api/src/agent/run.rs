@@ -22,10 +22,12 @@ use repomemo_domain::{
 };
 use serde_json::{json, Value};
 
+use super::evidence::{cited_numbers, rewrite_markers};
 use super::instructions::instructions_block;
 use super::ledger::{check_answer, trust_summary, trust_warnings};
 use super::tools::atoms::{
-    EvidenceLedger, ToolOutput, EVIDENCE_SEARCH_MAX, LIST_FILES_MAX, READ_FILE_CHUNKS_MAX, TOOL_OUTPUT_CHARS,
+    untrusted_label, EvidenceKind, EvidenceLedger, ToolOutput, EVIDENCE_SEARCH_MAX, LIST_FILES_MAX,
+    READ_FILE_CHUNKS_MAX, TOOL_OUTPUT_CHARS,
 };
 use super::tools::{tool_for, CairnTool};
 use super::trace::RunTrace;
@@ -641,13 +643,15 @@ impl RepoMemoCore {
                         }
                         let proposed = !reply.proposals.is_empty();
                         gathered.proposals.extend(reply.proposals);
-                        let mut text = reply.reply_markdown;
+                        let (mut text, handles) = self
+                            .cite_by_handle(ledger, &reply.reply_markdown, &reply.citations)
+                            .await;
                         if proposed {
                             text.push_str("\n\n(This is a proposal. Nothing changes until the person confirms it.)");
                         }
                         Ok(ToolOutput {
                             for_model: shorten(&text, TOOL_OUTPUT_CHARS),
-                            handles: Vec::new(),
+                            handles,
                         })
                     }
                     Err(error) => Err(error),
@@ -676,6 +680,46 @@ impl RepoMemoCore {
                 (problem.clone(), Vec::new(), Some(shorten(&problem, 200)), summary)
             }
         }
+    }
+
+    /// A job numbers the passages it cites (`[1]`) and an answer of the loop cites by handle (`[E1]`). The cited passages get handles
+    /// and the job's markers name them, so an answer that rests on the job can cite what the job read (V0.15.38).
+    async fn cite_by_handle(
+        &self,
+        ledger: &mut EvidenceLedger,
+        text: &str,
+        citations: &[repomemo_domain::Citation],
+    ) -> (String, Vec<String>) {
+        let mut named = Vec::new();
+        for number in cited_numbers(text, citations.len()) {
+            let citation = &citations[number - 1];
+            let Ok(file) = self.storage.get_artifact_summary(&citation.artifact_id).await else {
+                continue;
+            };
+            let lifecycle = self.storage.get_artifact_lifecycle(&file.id).await.ok();
+            let handle = ledger.handle_for(
+                match citation.chunk_id {
+                    Some(_) => EvidenceKind::Passage,
+                    None => EvidenceKind::File,
+                },
+                &file.id,
+                citation.chunk_id.as_deref(),
+                &file.title,
+                &file.path,
+                Some(lifecycle.as_ref().map_or("active", |found| found.status.as_str())),
+            );
+            ledger.set_lines(&handle, citation.start_line, citation.end_line);
+            ledger.set_locator(&handle, citation.locator.clone());
+            if let Some(label) = untrusted_label(&file.artifact_type, &file.path) {
+                ledger.mark_untrusted(&handle, label);
+            }
+            named.push((number, handle));
+        }
+        let text = rewrite_markers(text, |number| {
+            let (_, handle) = named.iter().find(|(known, _)| *known == number)?;
+            Some(handle.clone())
+        });
+        (text, named.into_iter().map(|(_, handle)| handle).collect())
     }
 
     /// The review state of each file an answer cites, from what the run read, and for outside content when its source was last synced.

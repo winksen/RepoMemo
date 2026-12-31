@@ -24,6 +24,7 @@ use url::{Host, Url};
 
 use crate::{
     config::ConfigState,
+    files::write_whole,
     trust::{self, Route},
 };
 
@@ -416,7 +417,7 @@ pub fn remember_local(app: AppHandle, connection: State<'_, Connection>) -> Resu
         ..SavedServer::default()
     };
     let text = serde_json::to_string_pretty(&saved).map_err(|error| error.to_string())?;
-    fs::write(saved_server_path(&app)?, text).map_err(|error| error.to_string())
+    write_whole(&saved_server_path(&app)?, text.as_bytes()).map_err(|error| error.to_string())
 }
 
 /// Keeps the chosen server for the next start.
@@ -429,7 +430,7 @@ pub fn remember_server(app: AppHandle, connection: State<'_, Connection>) -> Res
         ..SavedServer::default()
     };
     let text = serde_json::to_string_pretty(&saved).map_err(|error| error.to_string())?;
-    fs::write(saved_server_path(&app)?, text).map_err(|error| error.to_string())
+    write_whole(&saved_server_path(&app)?, text.as_bytes()).map_err(|error| error.to_string())
 }
 
 /// Forgets the server and its session and starts again, so the next run asks for an address.
