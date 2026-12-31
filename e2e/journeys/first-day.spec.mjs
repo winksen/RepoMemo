@@ -52,25 +52,17 @@ test.beforeEach(async ({ page }) => signIn(page));
 test("sign in and create a workspace", async ({ page, request }) => {
   await page.getByRole("button", { name: "Create new" }).click();
   await page.getByRole("menuitem", { name: "New workspace" }).click();
+  // Template, then name and look, then people.
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByLabel("Workspace name").fill("Harbour");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page).toHaveURL(/\/spaces\/[^/]+/);
   workspaceId = new URL(page.url()).pathname.split("/")[2];
   const call = await api(request);
-  await call("PUT", `/v1/workspaces/${workspaceId}/ai-providers`, {
-    id: null,
-    provider_type: "openai_compatible",
-    name: "Scripted",
-    base_url: "http://scripted-provider:8080/v1",
-    model: "scripted",
-    api_key: null,
-    enabled: true,
-    cloud_content_acknowledged: false,
-    purpose: "text",
-    tool_mode: "json",
-    context_tokens: 8000,
-    cairn_mode: "agent",
-  });
+  const connection = await call("POST", "/v1/cairn/connections", { kind: "openai_compatible", name: "Scripted", base_url: "http://scripted-provider:8080/v1", cloud_content_acknowledged: true });
+  const model = await call("POST", "/v1/cairn/models", { connection_id: connection.id, model_id: "scripted", purpose: "text", tool_mode: "json", context_tokens: 8000 });
+  await call("PUT", `/v1/organizations/${organizationId}/cairn`, { enabled_model_ids: [model.id], default_model_id: model.id, agent_mode: "agent", expected_version: 0 });
 });
 
 test("upload a file", async ({ page, request }) => {

@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.20 (2026-12-31)
+
+Checks that follow the product
+
+### Fixed
+- The API checks and the browser journeys follow today's product: CAIRN's model comes from a connection and the organization's settings, a new workspace is made in steps, two system routes ask for the system scope, tokens last at least 7 days, and a viewer may keep views of their own.
+- The mail check finds the link of a short mail.
+
+### Checks
+- `node --check` passes on every changed script. The checks need the containers of CI and were not run; the journeys after the first one have not run in CI for a while and may show more.
+
 ## V0.15.19 (2026-12-31)
 
 Web server without known faults

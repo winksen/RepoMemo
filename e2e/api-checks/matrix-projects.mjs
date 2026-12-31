@@ -1,6 +1,7 @@
 // The permission matrix for project work (V0.11.439): projects, milestones, recurring tasks, task views, labels, workflow
 // states and outbound webhooks, by workspace role and by token scope. The rules it expects, from the handlers:
 //   - reading needs the workspace (owner, admin, member, viewer); writing needs a writer (owner, admin, member);
+//   - a view changes no task, so a viewer keeps views of their own;
 //   - deleting or merging a label and changing workflow states need a workspace admin (owner, admin);
 //   - outbound webhooks need a workspace admin, and of tokens only an `admin` one (ManagingSubject);
 //   - a read token only reads; a write token writes but manages nothing; an admin token does what its owner may.
@@ -19,9 +20,11 @@ async function person(tag, orgId, role) {
   if (!invitation.j?.token) { log("invite fail", tag, invitation.s, invitation.t); process.exit(1); }
   const made = await api("POST", "/v1/auth/register", { body: { email, display_name: tag, password: PW, invitation_token: invitation.j.token } });
   await api("POST", "/v1/invitations/accept", { token: made.j.access_token, body: { token: invitation.j.token } });
-  return { t: made.j.access_token, email };
+  return { t: made.j.access_token, id: made.j.user.id, email };
 }
 const P = { OWN: await person("own", org, "admin") };
+// Whoever owns the organization owns its workspaces, and only a workspace's owner makes an administrator.
+await api("POST", `/v1/organizations/${org}/transfer-ownership`, { token: SYS, body: { user_id: P.OWN.id } });
 const W = (await api("POST", "/v1/workspaces", { token: P.OWN.t, body: { name: "Project work", organization_id: org } })).j.workspace.id;
 P.ADM = await person("adm", org, "member");
 P.MEM = await person("mem", org, "member");
@@ -30,7 +33,7 @@ P.OUT = await person("out", other, "member");
 for (const [who, role] of [["ADM", "admin"], ["MEM", "member"], ["VIEW", "viewer"]]) {
   await api("PUT", `/v1/workspaces/${W}/members`, { token: P.OWN.t, body: { email: P[who].email, role } });
 }
-const token = async (scope) => (await api("POST", "/v1/profile/tokens", { token: P.OWN.t, body: { name: scope, scope, expires_in_days: 1, current_password: PW } })).j.secret;
+const token = async (scope) => (await api("POST", "/v1/profile/tokens", { token: P.OWN.t, body: { name: scope, scope, expires_in_days: 7, current_password: PW } })).j.secret;
 P.READ = { t: await token("read") };
 P.WRITE = { t: await token("write") };
 P.ADMIN = { t: await token("admin") };
@@ -65,7 +68,7 @@ const rows = [
   ["Recurring tasks", "list recurring tasks", reads, (t) => api("GET", `/v1/workspaces/${W}/recurring-tasks`, { token: t })],
   ["Recurring tasks", "pause a recurring task", writes, (t) => api("POST", `/v1/recurring-tasks/${recurring}/pause`, { token: t })],
   ["Task views", "list task views", reads, (t) => api("GET", `/v1/workspaces/${W}/task-views`, { token: t })],
-  ["Task views", "save a view of one's own", writes, (t) => api("POST", `/v1/workspaces/${W}/task-views`, { token: t, body: { name: name(), query: {} } })],
+  ["Task views", "save a view of one's own", reads.filter((who) => who !== "READ"), (t) => api("POST", `/v1/workspaces/${W}/task-views`, { token: t, body: { name: name(), query: {} } })],
   ["Task views", "share the owner's view", ["OWN", "WRITE", "ADMIN"], (t) => api("PUT", `/v1/task-views/${view}/sharing`, { token: t, body: { shared: true } })],
   ["Labels", "list labels", reads, (t) => api("GET", `/v1/workspaces/${W}/task-labels`, { token: t })],
   ["Labels", "create a label", writes, (t) => api("POST", `/v1/workspaces/${W}/task-labels`, { token: t, body: { name: "l" + Math.random().toString(36).slice(2, 8) } })],

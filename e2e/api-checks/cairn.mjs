@@ -16,11 +16,11 @@ const sfx = Date.now().toString(36);
 const org = (await api("POST", "/v1/organizations", { token: admin, body: { name: "CAIRN " + sfx } })).j.id;
 const workspace = (await api("POST", "/v1/workspaces", { token: admin, body: { name: "Harbour", organization_id: org } })).j.workspace.id;
 await api("POST", `/v1/workspaces/${workspace}/artifacts/text`, { token: admin, body: { title: "Bookings", content: "A booking that is not confirmed within 24 hours is released." } });
-let r = await api("PUT", `/v1/workspaces/${workspace}/ai-providers`, {
-  token: admin,
-  body: { id: null, provider_type: "openai_compatible", name: "Scripted", base_url: providerUrl, model: "scripted", api_key: null, enabled: true, cloud_content_acknowledged: false, purpose: "text", tool_mode: "json", context_tokens: 8000, cairn_mode: "agent" },
-});
-check("A1", "the scripted model is the workspace's provider", r.s >= 200 && r.s < 300, r.s + " " + r.t);
+let r = await api("POST", "/v1/cairn/connections", { token: admin, body: { kind: "openai_compatible", name: "Scripted " + sfx, base_url: providerUrl, cloud_content_acknowledged: true } });
+if (r.s === 201) r = await api("POST", "/v1/cairn/models", { token: admin, body: { connection_id: r.j.id, model_id: "scripted", purpose: "text", tool_mode: "json", context_tokens: 8000 } });
+const model = r.j?.id;
+if (r.s === 201) r = await api("PUT", `/v1/organizations/${org}/cairn`, { token: admin, body: { enabled_model_ids: [model], default_model_id: model, agent_mode: "agent", expected_version: 0 } });
+check("A1", "the organization answers with the scripted model", r.s === 200, r.s + " " + r.t);
 const ask = (message) => api("POST", `/v1/workspaces/${workspace}/agent/messages`, { token: admin, body: { message } });
 
 r = await ask("What happens to bookings that are not confirmed?");

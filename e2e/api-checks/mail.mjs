@@ -27,7 +27,8 @@ const person = `mail-${sfx}@test.local`;
 async function arrival(to, marker, seconds = 120) {
   for (let waited = 0; waited < seconds; waited++) {
     const found = catcher.messages.find((message) => message.to.includes(to) && message.text.includes(marker));
-    if (found) return { ...found, link: /https?:\/\/[^\s<>"]+/.exec(found.text.slice(found.text.indexOf(marker) - 200))?.[0] };
+    // A marker near the start leaves less than 200 characters before it; a negative start would count from the end.
+    if (found) return { ...found, link: /https?:\/\/[^\s<>"]+/.exec(found.text.slice(Math.max(0, found.text.indexOf(marker) - 200)))?.[0] };
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   return null;
