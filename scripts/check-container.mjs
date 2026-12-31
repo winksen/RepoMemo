@@ -379,7 +379,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
 {
   if (/^\s+build:/m.test(compose)) problems.push("docker-compose.yml builds an image; the build belongs to docker-compose.build.yml");
   for (const name of ["server", "converter", "web", "edge"]) {
-    if (!compose.includes(`/repomemo-${name}:\${REPOMEMO_VERSION:-latest}`) || !compose.includes("${REPOMEMO_REGISTRY:-ghcr.io/repomemo}")) problems.push(`docker-compose.yml does not run the released ${name} image from the registry`);
+    if (!compose.includes(`/repomemo-${name}:\${REPOMEMO_VERSION:-latest}`) || !compose.includes("${REPOMEMO_REGISTRY:-ghcr.io/winksen}")) problems.push(`docker-compose.yml does not run the released ${name} image from the registry`);
     if (!new RegExp(`image:.*repomemo-${name}:\\$\\{REPOMEMO_VERSION:-local\\}`).test(composeBuild)) problems.push(`docker-compose.build.yml does not tag the ${name} image it builds with a local name`);
   }
   if (!/^docker-compose\.build\.yml text eol=lf/m.test(attributes)) problems.push(".gitattributes does not keep docker-compose.build.yml on LF line endings");

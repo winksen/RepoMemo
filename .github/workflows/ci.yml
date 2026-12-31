@@ -961,7 +961,7 @@ jobs:
           node-version: 22
       - run: sh deploy/init.sh --no-edge
       - name: The compose file names the released images and builds nothing
-        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/repomemo
+        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
       - name: Another registry is one setting
         run: REPOMEMO_VERSION=9.9.9 REPOMEMO_REGISTRY=registry.example.com/acme docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 registry.example.com/acme
       - name: The build file is what adds a build
@@ -999,7 +999,7 @@ jobs:
         run: |
           sh deploy/init.sh --no-edge
           grep -q '^REPOMEMO_VERSION=9.9.9$' .env
-          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/repomemo
+          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/winksen
       - name: A download that does not match its sums unpacks nothing
         run: |
           echo tampered > "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"

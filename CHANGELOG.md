@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.1 (2026-12-31)
+
+Published addresses
+
+### Security
+- Update feeds, the look for newer versions, the quick start, the default image registry, the verification commands and the guides now name `winksen/RepoMemo`, which makes the releases. They named `repomemo/repomemo`, which does not exist: an installed app would have asked whoever registered it for its updates.
+- Upgrading: an install that pulls images without `REPOMEMO_REGISTRY` now pulls from `ghcr.io/winksen`.
+
+### Checks
+- `release-notes`, `update-feed` and `container:check` script tests pass. **Not run**: a build or a release.
+
 ## V0.15.0 (2026-12-31)
 
 Installs come before speed

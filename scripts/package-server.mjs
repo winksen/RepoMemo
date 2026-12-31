@@ -184,7 +184,7 @@ Try it without installing anything
   The data is written to workspace-data/ under the folder you start it from.
 
 For a server that stays up, use the service files and the guide: mindmap/technical/operations.md in the source tree,
-or https://github.com/repomemo/repomemo. Behind a front door (TLS), set REPOMEMO_PUBLIC_URL and REPOMEMO_TRUST_PROXY.
+or https://github.com/winksen/RepoMemo. Behind a front door (TLS), set REPOMEMO_PUBLIC_URL and REPOMEMO_TRUST_PROXY.
 `;
 }
 

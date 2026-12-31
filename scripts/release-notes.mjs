@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The text of a release page (V0.4.39), written from the changelog so that nobody edits it by hand.
 //
-//   node scripts/release-notes.mjs [--version 0.4.39] [--owner repomemo] [--repo repomemo/repomemo]
+//   node scripts/release-notes.mjs [--version 0.4.39] [--owner repomemo] [--repo winksen/RepoMemo]
 //
 // It prints the changelog entry of the version (without its heading), then what the release holds: the four images on
 // GHCR, the three server archives with their checksum file and the installers inside them. The version defaults to the
@@ -67,7 +67,7 @@ function option(name, fallback) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const version = option("version", JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version);
-    const repo = option("repo", "repomemo/repomemo");
+    const repo = option("repo", "winksen/RepoMemo");
     const owner = option("owner", repo.split("/")[0]);
     process.stdout.write(releaseNotes({ changelog: readFileSync(join(root, "CHANGELOG.md"), "utf8"), version, owner, repo }));
   } catch (error) {

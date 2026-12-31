@@ -107,7 +107,7 @@ export function OverviewSection({ accessToken }: { accessToken: string }) {
         <PanelHeading description={<>up {formatDuration(instance.uptime_seconds)}</>} icon={Server} title="Back end" />
         <Facts items={[
           ["Service", `${instance.service_name} ${instance.version}`],
-          ...(overview.newer_version ? [["Newer version", <a href={`https://github.com/repomemo/repomemo/releases/tag/v${overview.newer_version}`} key="newer" rel="noreferrer" target="_blank">{overview.newer_version} is out: what changed</a>] satisfies [string, ReactNode]] : []),
+          ...(overview.newer_version ? [["Newer version", <a href={`https://github.com/winksen/RepoMemo/releases/tag/v${overview.newer_version}`} key="newer" rel="noreferrer" target="_blank">{overview.newer_version} is out: what changed</a>] satisfies [string, ReactNode]] : []),
           ["Host", `${instance.host_name} · ${instance.operating_system}/${instance.architecture}`],
           ["Process", String(instance.process_id)],
           ["Listening on", instance.bind_address],

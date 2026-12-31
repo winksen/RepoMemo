@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.0` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.1` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -26,7 +26,7 @@
 | Release | Status | Track | Type | Area | What changes | Done when |
 |---|---|---|---|---|---|---|
 | **V0.15.0** | 🧪 2026-12-31 | FF. Addresses and identity | 📘 | The line opens | Read this index against the code, drop rows that already hold, take the decisions below and record what the 0.14 line left | Every row still describes a gap in the code, and each decision has its date |
-| **V0.15.1** | 🔜 | FF. Addresses and identity | 🔒 | Published addresses (was V0.11.275) | Make update feeds, quick start, images and verification commands name the repository that makes the releases | Every address a person or an installed app follows belongs to the maintainer |
+| **V0.15.1** | 🧪 2026-12-31 | FF. Addresses and identity | 🔒 | Published addresses (was V0.11.275) | Make update feeds, quick start, images and verification commands name the repository that makes the releases | Every address a person or an installed app follows belongs to the maintainer |
 | **V0.15.2** | 🔜 | FF. Addresses and identity | 🔧 | One place for the addresses | Read owner, feed and documentation addresses from one file in scripts, app and guides | A check fails when an address is written elsewhere |
 | **V0.15.3** | 🔜 | FH. macOS | 🔧 | Server ends with the app on macOS | Stop the server when the app ends in any way, as the Windows job does | Killing the app leaves no server |
 | **V0.15.4** | 🔜 | FT. The shell's own code | 🔧 | Settings file that survives | Write settings safely and recover from a damaged file | A cut during writing loses nothing |

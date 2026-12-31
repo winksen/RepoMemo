@@ -134,7 +134,7 @@ mod platform {
     use super::{parse_env_file, ServiceCommand, ServiceOptions};
 
     const DISPLAY_NAME: &str = "RepoMemo server";
-    const DESCRIPTION: &str = "RepoMemo: the team's technical memory. https://github.com/repomemo/repomemo";
+    const DESCRIPTION: &str = "RepoMemo: the team's technical memory. https://github.com/winksen/RepoMemo";
 
     /// What the service entry point needs, handed over from `run` (the dispatcher takes no arguments of ours).
     static RUNNING: Mutex<Option<ServiceOptions>> = Mutex::new(None);

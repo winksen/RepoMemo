@@ -10,11 +10,11 @@
 #   sh deploy/init.sh --host memo.example.com     makes .env with strong secrets (--no-edge behind a proxy of your own)
 #   docker compose pull && docker compose up -d --wait
 #
-# Options for mirrors and tests: --repo OWNER/NAME (default repomemo/repomemo), --base-url URL (the folder that holds
+# Options for mirrors and tests: --repo OWNER/NAME (default winksen/RepoMemo), --base-url URL (the folder that holds
 # v<version>/ with the files, instead of github.com/<repo>/releases/download).
 set -eu
 
-repo="repomemo/repomemo"
+repo="winksen/RepoMemo"
 version=""
 dir="repomemo"
 base=""

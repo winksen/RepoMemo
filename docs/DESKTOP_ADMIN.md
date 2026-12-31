@@ -131,7 +131,7 @@ yourself before you run one.
 2. **It was built by this project.** With the [GitHub CLI](https://cli.github.com):
 
    ```powershell
-   gh attestation verify .\RepoMemo_<version>_x64-setup.exe --repo repomemo/repomemo
+   gh attestation verify .\RepoMemo_<version>_x64-setup.exe --repo winksen/RepoMemo
    ```
 
    It names the workflow, the commit and the tag that built that exact file, and fails for any other file.

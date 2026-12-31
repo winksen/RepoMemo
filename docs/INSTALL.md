@@ -22,7 +22,7 @@ Find your line, download that file, follow that guide. The files are on the rele
 1. On a machine with Docker:
 
    ```bash
-   curl -fsSL https://github.com/repomemo/repomemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
+   curl -fsSL https://github.com/winksen/RepoMemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
    cd repomemo
    sh deploy/init.sh --host memo.example.com
    docker compose pull && docker compose up -d --wait

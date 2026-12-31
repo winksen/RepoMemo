@@ -20,9 +20,9 @@ use crate::config::{ConfigState, UpdateFeed};
 use crate::local_server;
 
 /// The release feed of the project: a `latest.json` that the release attaches (V0.4.56).
-pub const RELEASE_FEED: &str = "https://github.com/repomemo/repomemo/releases/latest/download/latest.json";
+pub const RELEASE_FEED: &str = "https://github.com/winksen/RepoMemo/releases/latest/download/latest.json";
 /// The personal edition's feed in the same release.
-pub const PERSONAL_FEED: &str = "https://github.com/repomemo/repomemo/releases/latest/download/latest-personal.json";
+pub const PERSONAL_FEED: &str = "https://github.com/winksen/RepoMemo/releases/latest/download/latest-personal.json";
 /// The public key the release's updates are signed with, given when the app is built.
 const RELEASE_KEY: Option<&str> = option_env!("REPOMEMO_UPDATE_PUBKEY");
 

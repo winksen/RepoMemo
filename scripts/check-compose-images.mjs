@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Reads `docker compose config --format json` on stdin and checks what the stack would run (V0.4.40).
 //
-//   docker compose config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/repomemo
+//   docker compose config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
 //   docker compose config --format json | node scripts/check-compose-images.mjs built 9.9.9
 //
 // "released": every image is <registry>/repomemo-<name>:<version> and no service has a build, so `docker compose pull && up`

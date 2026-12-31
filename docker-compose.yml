@@ -3,7 +3,7 @@
 #   cp .env.example .env     # then fill in the secrets and the host name; it asks for the edge (TLS) profile
 #   docker compose pull && docker compose up -d
 #
-# The images are the released ones (ghcr.io/repomemo/repomemo-<name>:${REPOMEMO_VERSION}), pulled, not built: no compiler is
+# The images are the released ones (ghcr.io/winksen/repomemo-<name>:${REPOMEMO_VERSION}), pulled, not built: no compiler is
 # needed. To build them from this checkout instead, add docker-compose.build.yml (see that file).
 #
 # deploy/init.sh makes that .env, with the database on PostgreSQL (the `postgres` profile below); --sqlite keeps it in one
@@ -37,7 +37,7 @@ x-logging: &logging
 
 services:
   server:
-    image: ${REPOMEMO_REGISTRY:-ghcr.io/repomemo}/repomemo-server:${REPOMEMO_VERSION:-latest}
+    image: ${REPOMEMO_REGISTRY:-ghcr.io/winksen}/repomemo-server:${REPOMEMO_VERSION:-latest}
     restart: unless-stopped
     stop_grace_period: 45s
     logging: *logging
@@ -157,7 +157,7 @@ services:
     profiles:
       - previews
     # The released converter image by default; REPOMEMO_CONVERTER_IMAGE starts a converter image of its own instead (V0.4.12).
-    image: ${REPOMEMO_CONVERTER_IMAGE:-${REPOMEMO_REGISTRY:-ghcr.io/repomemo}/repomemo-converter:${REPOMEMO_VERSION:-latest}}
+    image: ${REPOMEMO_CONVERTER_IMAGE:-${REPOMEMO_REGISTRY:-ghcr.io/winksen}/repomemo-converter:${REPOMEMO_VERSION:-latest}}
     restart: unless-stopped
     stop_grace_period: 10s
     logging: *logging
@@ -184,7 +184,7 @@ services:
   # The web client over plain HTTP (V0.4.18): the app, /config.json, and /v1 and /health forwarded to the server. It
   # publishes its port on this machine's loopback only; behind your own proxy, point that at it. TLS is the edge's.
   web:
-    image: ${REPOMEMO_REGISTRY:-ghcr.io/repomemo}/repomemo-web:${REPOMEMO_VERSION:-latest}
+    image: ${REPOMEMO_REGISTRY:-ghcr.io/winksen}/repomemo-web:${REPOMEMO_VERSION:-latest}
     restart: unless-stopped
     stop_grace_period: 10s
     logging: *logging
@@ -219,7 +219,7 @@ services:
   edge:
     profiles:
       - edge
-    image: ${REPOMEMO_REGISTRY:-ghcr.io/repomemo}/repomemo-edge:${REPOMEMO_VERSION:-latest}
+    image: ${REPOMEMO_REGISTRY:-ghcr.io/winksen}/repomemo-edge:${REPOMEMO_VERSION:-latest}
     restart: unless-stopped
     stop_grace_period: 10s
     logging: *logging

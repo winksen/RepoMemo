@@ -50,7 +50,7 @@ These come from `scripts/load-test.mjs` over a workspace of 100,000 passages. Th
 ### With containers
 
 ```bash
-curl -fsSL https://github.com/repomemo/repomemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
+curl -fsSL https://github.com/winksen/RepoMemo/releases/latest/download/quickstart.sh | sh -s -- --dir repomemo
 cd repomemo
 sh deploy/init.sh --host memo.example.com          # a public name: Let's Encrypt gets the certificate (--no-edge behind your own proxy)
 docker compose pull && docker compose up -d --wait

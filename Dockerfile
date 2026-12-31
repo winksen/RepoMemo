@@ -103,7 +103,7 @@ EXPOSE 3020
 HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=3 \
     CMD ["repomemo-server", "--health"]
 # Labels, last so that a new commit does not rebuild what is above (V0.4.9).
-ARG REPOMEMO_SOURCE_URL=https://github.com/repomemo/repomemo
+ARG REPOMEMO_SOURCE_URL=https://github.com/winksen/RepoMemo
 ARG REPOMEMO_BUILD_COMMIT=unknown
 ARG REPOMEMO_BUILD_DATE=unknown
 ARG REPOMEMO_IMAGE_TAG=unknown
@@ -134,7 +134,7 @@ COPY --chmod=0755 docker/soffice-run.sh /usr/local/bin/repomemo-soffice-run
 USER repomemo
 ENV HOME=/tmp
 # Labels, last so that a new commit does not rebuild what is above (V0.4.9).
-ARG REPOMEMO_SOURCE_URL=https://github.com/repomemo/repomemo
+ARG REPOMEMO_SOURCE_URL=https://github.com/winksen/RepoMemo
 ARG REPOMEMO_BUILD_COMMIT=unknown
 ARG REPOMEMO_BUILD_DATE=unknown
 ARG REPOMEMO_IMAGE_TAG=unknown
@@ -156,7 +156,7 @@ COPY docker/Caddyfile.edge /etc/caddy/Caddyfile
 COPY --chmod=0755 docker/edge-entrypoint.sh /usr/local/bin/repomemo-edge-entrypoint
 EXPOSE 80 443 443/udp
 # Labels, last so that a new commit does not rebuild what is above (V0.4.9).
-ARG REPOMEMO_SOURCE_URL=https://github.com/repomemo/repomemo
+ARG REPOMEMO_SOURCE_URL=https://github.com/winksen/RepoMemo
 ARG REPOMEMO_BUILD_COMMIT=unknown
 ARG REPOMEMO_BUILD_DATE=unknown
 ARG REPOMEMO_IMAGE_TAG=unknown
@@ -196,7 +196,7 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=5s --retries=3 \
     CMD ["wget", "--quiet", "--output-document=/dev/null", "http://127.0.0.1:8080/healthz"]
 ENTRYPOINT ["repomemo-web-entrypoint"]
 # Labels, last so that a new commit does not rebuild what is above (V0.4.9).
-ARG REPOMEMO_SOURCE_URL=https://github.com/repomemo/repomemo
+ARG REPOMEMO_SOURCE_URL=https://github.com/winksen/RepoMemo
 ARG REPOMEMO_BUILD_COMMIT=unknown
 ARG REPOMEMO_BUILD_DATE=unknown
 ARG REPOMEMO_IMAGE_TAG=unknown
