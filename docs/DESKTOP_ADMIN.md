@@ -117,7 +117,7 @@ Neither stops someone from running a copy of their own: what an account may do i
 - **One person, keeping the app:** *Change server* in the account area forgets the server and the sign-in (absent when you locked the server).
 - **Forget the sign-in without removing the app:** start the program with `--forget-session` (it opens no window).
 - **Remove the app:** Windows: *Apps* in Settings or `uninstall.exe` (it asks whether to forget the server and the sign-in; `/S` keeps them, so
-  run `--forget-session` first to forget); macOS: drag the app to the bin; Linux: `sudo apt remove repomemo` or delete the AppImage.
+  run `--forget-session` first to forget); macOS: drag the app to the bin; Linux: `sudo apt remove repo-memo` (or `sudo dnf remove repo-memo`) or delete the AppImage.
 - **Remove the configuration and data:** delete the folders in [DESKTOP_FILES.md](DESKTOP_FILES.md); that page also has the commands that
   delete a saved sign-in by hand.
 - **Stop one account from using the app:** the account lives on the server. Deactivate it or revoke its sessions there (*System › Users*);

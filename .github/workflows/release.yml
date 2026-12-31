@@ -36,8 +36,12 @@ jobs:
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
 
   linux:
-    name: Linux app
+    name: Linux apps
     uses: ./.github/workflows/desktop-linux.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
 
   macos:
     name: macOS app

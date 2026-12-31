@@ -102,6 +102,9 @@ titled RepoMemo, and checks that the package registers `repomemo://` links.
 - **Preset and file.** `REPOMEMO_PRESET_SERVER` at build time and `repomemo-desktop.json` work as on Windows; the file goes beside the program
   (next to the AppImage, or `/usr/bin` for the package) or in `~/.config/com.repomemo.desktop/`. `desktop:package --from` is Windows-shaped
   (a zip with an `.exe`); on Linux hand out the AppImage or the `.deb` with the file beside it.
+- **The personal edition** (V0.15.21) is the `personal` job of the same workflow: the server is built first and packed beside the app
+  (`tauri.personal.conf.json`), the files are named `RepoMemo-Personal_*` and kept as `desktop-linux-personal-x64`. CI opens it on Ubuntu, tries
+  its server with `node scripts/try-personal.mjs <server program>`, and installs and removes the packages in Debian and Fedora containers.
 - **Not yet.** Linux arm64, and signed updates for Linux (the feed carries Windows only; a Linux app is updated by installing again).
 
 ## The Desktop App On macOS

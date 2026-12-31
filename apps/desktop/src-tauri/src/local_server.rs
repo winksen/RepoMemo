@@ -40,17 +40,30 @@ fn new_secret() -> String {
     format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple())
 }
 
+/// What a person can do when the credential store does not answer. On Linux it is a program of the desktop, which a
+/// computer may not have.
+fn keyring_problem(error: keyring::Error) -> String {
+    if cfg!(target_os = "linux") {
+        format!(
+            "RepoMemo keeps the key to your data in the system's keyring, which did not answer. Install GNOME Keyring or \
+             KWallet, sign in to the computer again and retry. ({error})"
+        )
+    } else {
+        error.to_string()
+    }
+}
+
 /// A secret of this computer kept under `account`, made the first time it is asked for. Answers whether it is new.
 pub fn kept_secret(account: &str) -> Result<(String, bool), String> {
-    let entry = keyring::Entry::new(SECRET_SERVICE, account).map_err(|error| error.to_string())?;
+    let entry = keyring::Entry::new(SECRET_SERVICE, account).map_err(keyring_problem)?;
     match entry.get_password() {
         Ok(secret) => Ok((secret, false)),
         Err(keyring::Error::NoEntry) => {
             let secret = new_secret();
-            entry.set_password(&secret).map_err(|error| error.to_string())?;
+            entry.set_password(&secret).map_err(keyring_problem)?;
             Ok((secret, true))
         }
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(keyring_problem(error)),
     }
 }
 
@@ -160,7 +173,8 @@ fn this_computer() -> String {
     format!("{}/{}", named("COMPUTERNAME"), named("USERNAME"))
 }
 
-/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows, or a portable copy's own folder.
+/// Where the personal edition keeps everything: `%LOCALAPPDATA%\RepoMemo` on Windows, `~/.local/share/RepoMemo` on
+/// Linux, or a portable copy's own folder.
 /// The data folder is `data` inside it; its log and secrets are beside that, because the server takes a data folder that
 /// holds nothing but its own files.
 pub fn home(app: &AppHandle) -> Result<PathBuf, String> {

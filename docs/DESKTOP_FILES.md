@@ -37,7 +37,7 @@ A certificate bundle named in `repomemo-desktop.json` (`"certificate": "repomemo
   -s RepoMemo -a https://memo.example.com`. On Linux: `secret-tool clear service RepoMemo username https://memo.example.com`.
 - **Remove the app.** Windows: *Apps* in Settings or `%LOCALAPPDATA%\RepoMemo\uninstall.exe`; it asks whether to forget the server and the
   sign-in (a silent `/S` keeps them; run `--forget-session` first to forget). macOS: drag `RepoMemo.app` to the bin. Linux: `sudo apt remove
-  repomemo` or delete the AppImage. None of these removes the configuration folder or the web view's data; delete those too for a clean
+  repo-memo` (or `sudo dnf remove repo-memo`) or delete the AppImage. None of these removes the configuration folder or the web view's data; delete those too for a clean
   machine, and the sessions as above if `--forget-session` was not run.
 - **Reset the page's own choices** (theme, remembered searches, *Check for updates*): delete the web view's data folder above.
 

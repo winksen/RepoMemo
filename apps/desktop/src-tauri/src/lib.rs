@@ -84,7 +84,12 @@ pub fn run() {
             start_log::step(app.handle(), "window made");
             // Only the personal edition stays in the tray (V0.11.257).
             if local_server::available() {
-                tray::install(app.handle())?;
+                // On Linux the tray's library is looked for by name, and its absence is a panic: the app then opens
+                // without a tray, and closing its window ends it.
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| tray::install(app.handle()))) {
+                    Ok(installed) => installed?,
+                    Err(_) => start_log::step(app.handle(), "no tray on this system"),
+                }
             }
 
             // A link opened while the app runs, and the one that started it (the page takes that one when it is ready).

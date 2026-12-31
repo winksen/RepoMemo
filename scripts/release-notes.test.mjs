@@ -50,6 +50,8 @@ test("the page lists the four images, the three archives, the sums and the insta
 test("the files of a release are listed with their system, size and reader", () => {
   const table = fileTable([
     { name: "RepoMemo-Personal_1.2.4_x64-setup.exe", bytes: 52_428_800 },
+    { name: "RepoMemo-Personal_1.2.4_x86_64.rpm", bytes: 1_048_576 },
+    { name: "RepoMemo-1.2.4-1.x86_64.rpm", bytes: 2_097_152 },
     { name: "RepoMemo_1.2.4_x64-setup.exe", bytes: 10_485_760 },
     { name: "RepoMemo_1.2.4_x64-setup.exe.sig", bytes: 100 },
     { name: "SHA256SUMS", bytes: 100 },
@@ -57,6 +59,8 @@ test("the files of a release are listed with their system, size and reader", () 
   ]);
   assert.ok(table.includes("| `RepoMemo-Personal_1.2.4_x64-setup.exe` | Windows x64 | 50.0 MB | One person, on their own computer |"));
   assert.ok(table.includes("| 10.0 MB | A team's server |"));
+  assert.ok(table.includes("| Linux x64 | 1.0 MB | One person, on their own computer |"));
+  assert.ok(table.includes("| Linux x64 | 2.0 MB | A team's server |"));
   assert.ok(!table.includes(".sig") && !table.includes("SHA256SUMS"));
   assert.ok(table.includes("| Windows x64 | 1.0 MB | An administrator, without the server |"));
   assert.equal(fileTable([]), "");

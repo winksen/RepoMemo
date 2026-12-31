@@ -36,6 +36,7 @@ export function changelogEntry(changelog, version) {
 const KINDS = [
   [/^RepoMemo-Personal_.*-setup\.exe$/, "Windows x64", "One person, on their own computer"],
   [/portable.*\.zip$/i, "Windows x64", "One person, without installing"],
+  [/^RepoMemo-Personal_.*\.(AppImage|deb|rpm)$/, "Linux x64", "One person, on their own computer"],
   [/_x64-offline\.exe$/, "Windows x64", "A team's server, on a computer without a network"],
   [/_x64-setup\.exe$|\.msi$/, "Windows x64", "A team's server"],
   [/\.dmg$/, "macOS", "A team's server"],
@@ -77,8 +78,9 @@ export function releaseNotes({ changelog, version, owner, repo, files = [] }) {
   lines.push("- `SHA256SUMS`: check a download with `sha256sum --check --ignore-missing SHA256SUMS`", "");
   lines.push("### Apps", "");
   lines.push(`- Windows, on your own computer: \`RepoMemo-Personal_${version}_x64-setup.exe\`, or the portable zip`);
+  lines.push(`- Linux, on your own computer: \`RepoMemo-Personal_${version}_amd64.AppImage\`, \`.deb\` (Debian, Ubuntu) or \`_x86_64.rpm\` (Fedora)`);
   lines.push(`- Windows, for a team's server: \`RepoMemo_${version}_x64-setup.exe\` (\`_x64-offline.exe\` carries WebView2)`);
-  lines.push("- Linux: an AppImage, a .deb and an .rpm; macOS: a universal .dmg");
+  lines.push("- Linux, for a team's server: an AppImage, a .deb and an .rpm; macOS: a universal .dmg");
   lines.push(`- The Windows files are not signed yet: [verify and run an unsigned download](https://github.com/${repo}/blob/v${version}/docs/PERSONAL.md#verify-and-run-an-unsigned-download)`, "");
   lines.push("### Installers", "");
   lines.push("- Linux: `sudo sh service/install.sh --generate-secrets --start` from the unpacked archive (a systemd service)");

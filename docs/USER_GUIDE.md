@@ -814,7 +814,7 @@ What the app adds to the pages of the browser:
 
 ## 13a. On your own computer: the personal edition
 
-If you are not part of a team server, the personal edition runs everything on your Windows computer, with no account to make:
+If you are not part of a team server, the personal edition runs everything on your Windows or Linux computer, with no account to make:
 
 - It signs you in by itself; **Profile › Security › Two-step and lock** adds a password.
 - It backs up every day. **Backups and restore…** in the user menu chooses the folder, saves the backup key and restores.

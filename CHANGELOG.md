@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.21 (2026-12-31)
+
+Personal edition for Linux
+
+### Added
+- The personal edition comes as an AppImage, a `.deb` and an `.rpm` with the server inside, so *On this computer* works on Linux. The release page lists them for one person.
+- CI opens the app, tries its server against the personal edition's rules, and installs and removes the packages on Ubuntu, Debian and Fedora.
+
+### Changed
+- Where the tray's library is missing the app opens without a tray instead of stopping, and when no keyring answers the message says what to install.
+- The Linux files of a release carry a build attestation, as the Windows ones do.
+
+### Fixed
+- The Linux build could never finish: it looked for a package named `repomemo`, and the package is `repo-memo`. The guides name it rightly too.
+
+### Checks
+- The desktop shell passes `cargo clippy` on Windows; the Linux-only paths are compiled by CI. No package was built here, and the steps after the failed one have never run.
+- *On this computer* itself, with a keyring, is to be tried by hand on a Linux desktop.
+
 ## V0.15.20 (2026-12-31)
 
 Checks that follow the product

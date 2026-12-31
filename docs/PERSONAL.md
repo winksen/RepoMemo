@@ -1,15 +1,22 @@
 # RepoMemo on your own computer
 
-The **personal edition** is RepoMemo for one person on Windows. The app and its server install together; your work stays on your computer, and there is no account to make.
+The **personal edition** is RepoMemo for one person on Windows or Linux. The app and its server install together; your work stays on your computer, and there is no account to make.
 
 ## Install
 
-Take one of the two from the `desktop-windows-personal-x64` build:
+Take one file for your system from the release:
 
-| File | What it does |
-|---|---|
-| `RepoMemo-Personal_<version>_x64-setup.exe` | Installs for you only. No administrator rights. |
-| `RepoMemo-Personal_<version>_x64-portable.zip` | Unzip and run `repomemo-desktop.exe`. Everything stays in that folder. |
+| System | File | What it does |
+|---|---|---|
+| Windows | `RepoMemo-Personal_<version>_x64-setup.exe` | Installs for you only. No administrator rights. |
+| Windows | `RepoMemo-Personal_<version>_x64-portable.zip` | Unzip and run `repomemo-desktop.exe`. Everything stays in that folder. |
+| Debian, Ubuntu | `RepoMemo-Personal_<version>_amd64.deb` | `sudo apt install ./RepoMemo-Personal_<version>_amd64.deb` |
+| Fedora | `RepoMemo-Personal_<version>_x86_64.rpm` | `sudo dnf install ./RepoMemo-Personal_<version>_x86_64.rpm` |
+| Other Linux | `RepoMemo-Personal_<version>_amd64.AppImage` | Make it executable and run it. It needs FUSE 2 (`libfuse2`). |
+
+On Linux you need an x64 processor and a system as recent as Ubuntu 22.04 or Debian 12. RepoMemo keeps the key to your data in your desktop's keyring (GNOME Keyring or KWallet), so one must be running.
+
+### On Windows
 
 The downloads are not signed, so Windows SmartScreen warns the first time. Check the file against `SHA256SUMS`:
 
@@ -18,6 +25,16 @@ Get-FileHash .\RepoMemo-Personal_<version>_x64-setup.exe -Algorithm SHA256
 ```
 
 If the line matches, choose **More info**, then **Run anyway**.
+
+### On Linux
+
+Check the file before you install it:
+
+```bash
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The package takes the place of the RepoMemo app without a server, if you had that one: the personal edition can also open a team's server.
 
 ## First run
 
@@ -53,7 +70,7 @@ On a new computer, install RepoMemo, choose the folder that holds your backups, 
 
 RepoMemo stays in the tray when you close its window. Right-click its icon and choose **Capture…**: type a note, or let it take what you just copied, pick a workspace and save. It lands in that workspace's `Inbox` folder.
 
-**Quit** in the same menu closes RepoMemo and its server.
+**Quit** in the same menu closes RepoMemo and its server. A Linux desktop that shows no tray icons (GNOME without its AppIndicator extension) has no such menu.
 
 ## Moving to a team server
 
@@ -63,7 +80,7 @@ When your team has a RepoMemo server and you have an account on it, open the wor
 
 Turn on **Check for updates** in the account menu. When a newer release exists, RepoMemo shows what is new; **Install and restart**
 downloads it, checks its signature, and replaces the app and its server together. Your work is not touched. A portable copy is not
-updated this way: unzip the newer one over it.
+updated this way: unzip the newer one over it. On Linux, install the newer file over the old one.
 
 ## What is not included
 
@@ -71,7 +88,7 @@ The personal edition leaves out what needs more than one person or a reachable s
 
 ## Where your work is
 
-`%LOCALAPPDATA%\RepoMemo` (or the folder of a portable copy):
+`%LOCALAPPDATA%\RepoMemo` on Windows (or the folder of a portable copy), `~/.local/share/RepoMemo` on Linux:
 
 | Folder | What is in it |
 |---|---|
@@ -83,6 +100,8 @@ The personal edition leaves out what needs more than one person or a reachable s
 ## Uninstalling
 
 Remove **RepoMemo** in Windows' installed apps. It asks **Also remove my data?** — answer No to keep your work for a later install. For a portable copy, quit it and delete the folder.
+
+On Linux: `sudo apt remove repo-memo`, `sudo dnf remove repo-memo`, or delete the AppImage. Your work stays; delete `~/.local/share/RepoMemo` too if you do not want to keep it.
 
 ## Verify and run an unsigned download
 

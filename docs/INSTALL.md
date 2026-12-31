@@ -5,6 +5,7 @@ Find your line, download that file, follow that guide. The files are on the rele
 | You are | Download | Guide |
 |---|---|---|
 | One person, keeping your own notes and files on Windows | `RepoMemo-Personal_<version>_x64-setup.exe` | [On your own computer](PERSONAL.md) |
+| The same on Linux | `RepoMemo-Personal_<version>_amd64.deb`, `_x86_64.rpm` or `_amd64.AppImage` | [On your own computer](PERSONAL.md) |
 | Setting up a server for a team, with Docker | `quickstart.sh` | [Quick start](QUICK_START.md) |
 | Setting up a server on Windows, without Docker | `repomemo-server-<version>-windows-x64.msi` | [Windows installer](DEPLOYMENT.md#with-the-windows-installer) |
 | Setting up a server on Linux, without Docker | `repomemo-server-<version>-linux-x64.tar.gz` (or `arm64`) | [Direct install](DEPLOYMENT.md#as-a-direct-install) |
@@ -13,7 +14,7 @@ Find your line, download that file, follow that guide. The files are on the rele
 
 ## On your own computer
 
-1. Download the personal installer and run it. Windows warns because it is not signed: **More info**, then **Run anyway**.
+1. Download the personal edition for your system and install it. Windows warns because it is not signed: **More info**, then **Run anyway**. On Linux: `sudo apt install ./<file>.deb` or `sudo dnf install ./<file>.rpm`.
 2. Open RepoMemo and choose **On this computer**.
 3. Add a file or a note. [What else it does](PERSONAL.md).
 
