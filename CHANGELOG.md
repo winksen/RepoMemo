@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.5 (2026-12-31)
+
+Data folder permissions
+
+### Security
+- On macOS and Linux the personal edition's folder, with its data, logs, backups and first secret, is readable by its owner only, also one an earlier version made. A backup folder chosen elsewhere keeps its own permissions.
+
+### Checks
+- `cargo check --tests` passes for the desktop app. **Not run**: its tests, which check the mode on Unix only.
+
 ## V0.15.4 (2026-12-31)
 
 Settings file that survives

@@ -16,7 +16,7 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{config::ConfigState, connection, connection::Connection, local_backups, notice};
+use crate::{config::ConfigState, connection, connection::Connection, files::owner_only, local_backups, notice};
 
 const PROGRAM: &str = if cfg!(windows) {
     "repomemo-server.exe"
@@ -224,6 +224,8 @@ struct Running {
 impl Running {
     fn spawn(&mut self, home: &Path, port: u16) -> Result<(), String> {
         let mut command = server_command()?;
+        // Everything of the person's is under this folder: the data, the logs, the backups and the first secret.
+        owner_only(home).map_err(|error| error.to_string())?;
         let logs = home.join("logs");
         fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
         let log = logs.join("server.log");

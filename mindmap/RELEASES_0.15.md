@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.4` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.5` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -30,7 +30,7 @@
 | **V0.15.2** | 🧪 2026-12-31 | FF. Addresses and identity | 🔧 | One place for the addresses | Read owner, feed and documentation addresses from one file in scripts, app and guides | A check fails when an address is written elsewhere |
 | **V0.15.3** | 🧪 2026-12-31 | FH. macOS | 🔧 | Server ends with the app on macOS | Stop the server when the app ends in any way, as the Windows job does | Killing the app leaves no server |
 | **V0.15.4** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Settings file that survives | Write settings safely and recover from a damaged file | A cut during writing loses nothing |
-| **V0.15.5** | 🔜 | FR. Safe on a person's computer | 🔧 | Data folder permissions | Create and check folders readable by their owner only on the three systems | Another account on the computer reads nothing |
+| **V0.15.5** | 🧪 2026-12-31 | FR. Safe on a person's computer | 🔧 | Data folder permissions | Create and check folders readable by their owner only on the three systems | Another account on the computer reads nothing |
 | **V0.15.6** | 🔜 | FH. macOS | 🔧 | Old macOS named | State and check the oldest supported version | An older one shows a readable message |
 | **V0.15.7** | 🔜 | FG. Windows | 🔧 | Installer languages | Add French to the installer and its own messages | Windows in French installs in French |
 | **V0.15.8** | 🔜 | FF. Addresses and identity | 📘 | Files of a release, listed | List every file with its system, size and who it is for in one table the workflow fills | A person finds their file in one look |
@@ -191,8 +191,8 @@
 | **V0.15.163** | 🔜 | FQ. At home on each system | 🔧 | Preview without opening | Show a file with the space key | The keyboard moves through a list with the preview open |
 | **V0.15.164** | 🔜 | FQ. At home on each system | 🔧 | Downloads in their place | Save to the system's folder and show where | An interrupted download resumes or says so |
 | **V0.15.165** | 🔜 | FQ. At home on each system | 🔧 | Help and shortcuts in the shell | Open help, shortcuts and the version from the system's usual places | F1 or its equal opens the right page |
-| **V0.15.166** | 🔜 | FR. Safe on a person's computer | 🔧 | One app at a time | Bring the open window forward instead of starting twice | Two quick starts make one window |
-| **V0.15.167** | 🔜 | FR. Safe on a person's computer | 🔧 | Port taken | Choose another port when one is in use and keep the app working | A second program on the port changes nothing visible |
+| **V0.15.166** | dropped (already holds: the single-instance plugin brings the first window forward, V0.4.51) | FR. Safe on a person's computer | 🔧 | One app at a time | Bring the open window forward instead of starting twice | Two quick starts make one window |
+| **V0.15.167** | dropped (already holds: the server takes a free port of the system at every start, V0.11.251) | FR. Safe on a person's computer | 🔧 | Port taken | Choose another port when one is in use and keep the app working | A second program on the port changes nothing visible |
 | **V0.15.168** | 🔜 | FR. Safe on a person's computer | 🔧 | Sleep while working | Pause and resume indexing, uploads and answers over sleep | Nothing repeats and nothing is lost |
 | **V0.15.169** | 🔜 | FR. Safe on a person's computer | 🔧 | Data in a synced folder | Warn when the data folder is inside OneDrive, iCloud, Dropbox or a network drive, and offer to move it | The database is never placed there without a clear yes |
 | **V0.15.170** | 🔜 | FR. Safe on a person's computer | 🔧 | Data on another drive | Allow it and say what to do when the drive is missing | Plugging it back in goes on |
