@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.10` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.11` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -36,7 +36,7 @@
 | **V0.15.8** | 🧪 2026-12-31 | FF. Addresses and identity | 📘 | Files of a release, listed | List every file with its system, size and who it is for in one table the workflow fills | A person finds their file in one look |
 | **V0.15.9** | 🧪 2026-12-31 | FL. Connected to a team | ✨ | Company certificates | Use the system's certificate store beside the file given today | A server behind a company authority works without a setting |
 | **V0.15.10** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Uninstall of a server | Document and script the removal of service, files and accounts, keeping data | A before and after listing differs only by kept data |
-| **V0.15.11** | 🔜 | FT. The shell's own code | 🔧 | Shell tests on three systems | Run the shell's own tests on the three systems for every change | A failure on one stops the merge |
+| **V0.15.11** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Shell tests on three systems | Run the shell's own tests on the three systems for every change | A failure on one stops the merge |
 | **V0.15.12** | 🔜 | FI. Linux | ✨ | `.rpm` package | Build and test an `.rpm` with its dependencies | It installs, opens and uninstalls on Fedora |
 | **V0.15.13** | 🔜 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
 | **V0.15.14** | 🔜 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
