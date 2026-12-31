@@ -92,9 +92,10 @@ test("search finds it, and Ask answers with a citation", async ({ page }) => {
   await expect(page.getByText("decisions.md").first()).toBeVisible();
   await page.getByLabel("Question about the evidence").fill("What happens to a booking that is not confirmed?");
   await page.getByRole("button", { name: "Ask CAIRN" }).click();
-  // In the reply: the search result above it holds the same words.
-  await expect(page.locator(".shared-assistant-reply").getByText("is released").first()).toBeVisible();
-  await expect(page.getByText("decisions.md").first()).toBeVisible();
+  const reply = page.locator(".shared-assistant-reply");
+  await expect(reply.getByText("released after 24 hours").first()).toBeVisible();
+  await reply.getByText("What CAIRN read").click();
+  await expect(reply.getByRole("button", { name: /decisions\.md/ }).first()).toBeVisible();
 });
 
 test("verify a memory card", async ({ page, request }) => {

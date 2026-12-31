@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.38 (2026-12-31)
+
+Ask keeps its sources
+
+### Fixed
+- In Agent mode, *Ask CAIRN* and the *Ask a question* job lost the sources of their answer. The job numbers the passages it cites and the loop cites by handle, so nothing of the job could be cited unless the model searched a second time. The passages a job cites have handles now, with their lines, their review state and the mark of outside content.
+- The CAIRN checks of the API confirmed one change where a set is confirmed, and expected a refusal where CAIRN stops and says that the AI allowance is used up. The browser journey of Ask opens *What CAIRN read* and finds the file there.
+
+### Checks
+- `cargo fmt` and clippy pass on the crate and its tests. The scripted model was asked for its three replies on this machine.
+- Not run: the new Rust test, the API checks and the journeys, which run in CI.
+
 ## V0.15.37 (2026-12-31)
 
 The refusals are reached
@@ -178,7 +190,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.111).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.112).
 
 ## V0.15.23 (2026-12-31)
 

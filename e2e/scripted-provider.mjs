@@ -14,8 +14,12 @@ function reply(messages) {
   // CAIRN's loop on the JSON protocol: a task request is proposed once, everything else is answered at once.
   const asked = messages.filter((message) => message.role === "user").map((message) => String(message.content)).join("\n");
   const proposed = messages.some((message) => message.role === "assistant" && String(message.content).includes("propose_task"));
+  // Ask, picked from the menu or the evidence page: its tool first, then an answer that cites the passage the tool names.
+  const said = messages.filter((message) => message.role === "assistant").map((message) => String(message.content)).join("\n");
+  if (system.includes("Call the tool ask_question first") && !said.includes("ask_question")) return JSON.stringify({ tool: "ask_question", arguments: { subject: asked } });
+  const handle = asked.match(/\[E\d+\]/)?.[0];
   if (/create a task/i.test(asked) && !proposed) return JSON.stringify({ tool: "propose_task", arguments: { title: TASK_TITLE } });
-  return JSON.stringify({ answer: proposed ? "I have proposed the task. Confirm it to make it." : "Unconfirmed bookings are released after 24 hours." });
+  return JSON.stringify({ answer: proposed ? "I have proposed the task. Confirm it to make it." : `Unconfirmed bookings are released after 24 hours${handle ? ` ${handle}` : ""}.` });
 }
 
 createServer((request, response) => {
