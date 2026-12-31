@@ -21,6 +21,15 @@ if (r.s === 201) r = await api("POST", "/v1/cairn/models", { token: admin, body:
 const model = r.j?.id;
 if (r.s === 201) r = await api("PUT", `/v1/organizations/${org}/cairn`, { token: admin, body: { enabled_model_ids: [model], default_model_id: model, agent_mode: "agent", expected_version: 0 } });
 check("A1", "the organization answers with the scripted model", r.s === 200, r.s + " " + r.t);
+// CAIRN answers in a workspace once an administrator approved its brief of it (V0.9.157).
+const brief = `/v1/workspaces/${workspace}/cairn/brief`;
+r = await api("POST", `${brief}/prepare`, { token: admin, body: {} });
+for (let attempt = 0; attempt < 30 && r.j?.state === "preparing"; attempt++) {
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  r = await api("GET", brief, { token: admin });
+}
+if (r.j?.state === "ready") r = await api("POST", `${brief}/approve`, { token: admin, body: {} });
+check("A1b", "CAIRN's brief is prepared and approved", r.j?.state === "approved", r.s + " " + r.t);
 const ask = (message) => api("POST", `/v1/workspaces/${workspace}/agent/messages`, { token: admin, body: { message } });
 
 r = await ask("What happens to bookings that are not confirmed?");

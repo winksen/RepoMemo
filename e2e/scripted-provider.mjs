@@ -7,6 +7,8 @@ const TASK_TITLE = "Walk the marina";
 
 function reply(messages) {
   const system = messages.filter((message) => message.role === "system").map((message) => String(message.content)).join("\n");
+  // The brief a workspace needs before CAIRN answers in it (V0.9.157): the two sections it cannot be without.
+  if (system.includes("You write the brief of a workspace")) return JSON.stringify({ purpose: { text: "The rules of a marina's bookings." }, structure: { text: "One note with its decisions." } });
   // Ask and the summaries take plain text.
   if (!system.includes("exactly one JSON object")) return ANSWER;
   // CAIRN's loop on the JSON protocol: a task request is proposed once, everything else is answered at once.

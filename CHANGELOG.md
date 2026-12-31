@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.36 (2026-12-31)
+
+CAIRN is set up before it is tried
+
+### Fixed
+- The CAIRN checks of the API and the browser journeys were refused with *CAIRN has not been set up in this workspace yet*. Since V0.9.157 a workspace has CAIRN once an administrator approved its brief, and the scripted model of the tests could not write one. It writes one now, and both prepare and approve it first.
+- Two CI jobs could not start the stack, because GitHub's own machine holds port 443 of `127.0.0.2` with a proxy. The edge is published on `127.0.0.1` in CI (`e2e/edge-on-loopback.yml`). Nothing changes for an install, which publishes on every address.
+
+### Checks
+- The scripted model was asked for a brief on this machine, and the composed files give the three ports on `127.0.0.1` alone. The container check passes, and refuses a job that starts the edge without the file.
+- Not run: the API checks, the journeys and the stack, which run in CI.
+
 ## V0.15.35 (2026-12-31)
 
 One result, and updates are tried
@@ -155,7 +167,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.109).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.110).
 
 ## V0.15.23 (2026-12-31)
 

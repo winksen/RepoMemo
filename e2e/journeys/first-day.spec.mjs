@@ -78,6 +78,11 @@ test("upload a file", async ({ page, request }) => {
   }, { timeout: 60_000 }).toBeTruthy();
   const artifacts = await call("GET", `/v1/workspaces/${workspaceId}/artifacts`);
   artifactId = (artifacts.items ?? artifacts)[0].id;
+  // CAIRN answers in a workspace once an administrator approved its brief of it (V0.9.157).
+  const brief = `/v1/workspaces/${workspaceId}/cairn/brief`;
+  await call("POST", `${brief}/prepare`, {});
+  await expect.poll(async () => (await call("GET", brief)).state, { timeout: 30_000 }).toBe("ready");
+  await call("POST", `${brief}/approve`, {});
 });
 
 test("search finds it, and Ask answers with a citation", async ({ page }) => {

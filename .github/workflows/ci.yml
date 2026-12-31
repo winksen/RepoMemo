@@ -347,7 +347,7 @@ jobs:
     timeout-minutes: 60
     env:
       # The API checks' mail catcher, fixture repository and scripted model (V0.11.442, V0.11.443, V0.11.445) join the stack.
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.checks.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/api-checks/compose.checks.yml:e2e/edge-on-loopback.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -477,7 +477,7 @@ jobs:
     timeout-minutes: 60
     continue-on-error: true
     env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:docker-compose.e2e.yml:e2e/edge-on-loopback.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1104,6 +1104,8 @@ jobs:
     if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/edge-on-loopback.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1190,7 +1192,7 @@ jobs:
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
     env:
-      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
+      COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml:e2e/edge-on-loopback.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -1223,10 +1225,7 @@ jobs:
           NODE_TLS_REJECT_UNAUTHORIZED: "0"
       - name: What the stack logged
         if: failure()
-        run: |
-          # On 2026-12-31 something already held port 443 here, once: whoever listens is named.
-          sudo ss --listening --tcp --udp --numeric --processes || true
-          docker compose logs --no-color --tail 200
+        run: docker compose logs --no-color --tail 200
 
   rust-tests:
     name: Rust tests (${{ matrix.os }})

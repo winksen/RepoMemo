@@ -189,6 +189,9 @@ if (!/docker compose up\b[^\n]*--no-build[^\n]*--wait\b/.test(ci)) problems.push
     if (name !== "all-checks" && !advisory.includes(name) && !waitsFor.includes(name)) problems.push(`"All checks" of ci.yml does not wait for the ${name} job`);
   }
   if (!/^    if: always\(\)$/m.test(verdict) || !/\.level\.result == "success"/.test(verdict)) problems.push('"All checks" of ci.yml can be skipped, which GitHub counts as passed');
+  for (const [name, body] of jobs) {
+    if (/COMPOSE_PROFILES=edge"/.test(body) && /docker compose up/.test(body) && !/COMPOSE_FILE: \S*:e2e\/edge-on-loopback\.yml/.test(body)) problems.push(`the ${name} job of ci.yml publishes the edge on every address, which a runner's own proxy may refuse`);
+  }
   const builders = ["images", "images-arm64", "upgrade-script"];
   for (const [name, body] of jobs) {
     if (builders.includes(name)) continue;
