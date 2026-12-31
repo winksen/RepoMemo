@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.39 (2026-12-31)
+
+Milestones have their tab
+
+### Fixed
+- The browser journey of a milestone looked for *New milestone* on a project's first tab. Milestones have a tab of their own since V0.11.380, and the journey opens it.
+
+### Checks
+- Read from the page tree of the failed run, in which the six journeys before it passed, Ask with its source among them. The page of the last journey was read in the source.
+- Not run: the two last journeys, which run in CI.
+
 ## V0.15.38 (2026-12-31)
 
 Ask keeps its sources
@@ -190,7 +201,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.112).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.113).
 
 ## V0.15.23 (2026-12-31)
 

@@ -139,6 +139,7 @@ test("a project gets a milestone", async ({ page }) => {
   await page.getByRole("dialog").getByLabel("Name").fill("Online booking");
   await page.getByRole("dialog").getByRole("button", { name: "Create project" }).click();
   await page.getByText("Online booking").first().click();
+  await page.getByRole("navigation", { name: "Project sections" }).getByRole("button", { name: "Milestones" }).click();
   await page.getByRole("button", { name: "New milestone" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("First booking");
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
