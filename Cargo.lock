@@ -4269,7 +4269,7 @@ checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "repomemo-ai"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4285,7 +4285,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-api"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4311,7 +4311,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-console"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "nu-ansi-term",
  "repomemo-domain",
@@ -4326,7 +4326,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-desktop"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "bytes",
  "futures-util",
@@ -4357,7 +4357,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-domain"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "chardetng",
@@ -4368,7 +4368,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-git"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "repomemo-domain",
@@ -4377,7 +4377,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-indexer"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "hex",
@@ -4409,7 +4409,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-ingestion"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4430,7 +4430,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-mail"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -4445,7 +4445,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-retrieval"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "chrono",
@@ -4458,7 +4458,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-server"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "argon2",
@@ -4496,7 +4496,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-storage"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4518,7 +4518,7 @@ dependencies = [
 
 [[package]]
 name = "repomemo-templates"
-version = "0.15.16"
+version = "0.15.17"
 dependencies = [
  "serde",
  "serde_json",

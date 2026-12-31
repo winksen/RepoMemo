@@ -172,6 +172,37 @@ impl StorageEngine {
         self.get_source(source_id).await
     }
 
+    /// As [`Self::update_source`], unless the source has changed since `seen` was read; answers whether it was saved.
+    pub async fn update_source_unchanged(
+        &self,
+        seen: &Source,
+        name: &str,
+        status: &str,
+        metadata: &Value,
+        indexed: bool,
+    ) -> Result<bool> {
+        let saved = self
+            .db
+            .write(
+                r#"
+            UPDATE sources
+            SET name = ?2, status = ?3, metadata_json = ?4, updated_at = ?5,
+                last_indexed_at = CASE WHEN ?6 = 1 THEN ?5 ELSE last_indexed_at END
+            WHERE id = ?1 AND updated_at = ?7
+            "#,
+            )
+            .bind(&seen.id)
+            .bind(name)
+            .bind(status)
+            .bind(serde_json::to_string(metadata)?)
+            .bind(Utc::now().to_rfc3339())
+            .bind(indexed)
+            .bind(&seen.updated_at)
+            .execute()
+            .await?;
+        Ok(saved == 1)
+    }
+
     pub async fn set_source_status(&self, source_id: &str, status: &str) -> Result<()> {
         self.db
             .write("UPDATE sources SET status = ?2, updated_at = ?3 WHERE id = ?1")
