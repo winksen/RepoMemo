@@ -38,7 +38,7 @@ const KINDS = [
   [/portable.*\.zip$/i, "Windows x64", "One person, without installing"],
   [/^RepoMemo-Personal_.*\.(AppImage|deb|rpm)$/, "Linux x64", "One person, on their own computer"],
   [/_x64-offline\.exe$/, "Windows x64", "A team's server, on a computer without a network"],
-  [/_x64-setup\.exe$|\.msi$/, "Windows x64", "A team's server"],
+  [/_x64-setup\.exe$/, "Windows x64", "A team's server"],
   [/^RepoMemo[_-].*\.(AppImage|deb|rpm)$/, "Linux x64", "A team's server"],
   [/^repomemo-server-.*-linux-arm64\./, "Linux arm64", "Whoever runs the server"],
   [/^repomemo-server-.*-linux-x64\./, "Linux x64", "Whoever runs the server"],
