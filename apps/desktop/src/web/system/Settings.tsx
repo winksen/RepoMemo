@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { EmptyState } from "../../components/ui/empty-state";
 import { Disclosure } from "../../components/ui/disclosure";
-import { SearchField } from "../../components/ui/search-field";
+import { SettingSearch, type SettingMatch } from "./SettingSearch";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { InstanceSettings } from "../../components/InstanceSettings";
 import { IdentitySettings } from "../../components/IdentitySettings";
@@ -84,8 +83,18 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
   const [draft, setDraft] = useState<Record<string, boolean | number | string>>({});
   const [isBusy, setIsBusy] = useState(false);
   const [find, setFind] = useState("");
-  // Another section chosen (a link, Back) is what the person wants to see now, not the last search.
-  useEffect(() => setFind(""), [openPage]);
+  // The setting chosen in the search, brought into view once its screen is drawn.
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (!target) return;
+    const timer = window.setTimeout(() => {
+      const control = document.getElementById(`system-setting-${target}`);
+      control?.scrollIntoView?.({ block: "center" });
+      control?.focus({ preventScroll: true });
+      setTarget(null);
+    }, 50);
+    return () => window.clearTimeout(timer);
+  }, [target]);
 
   const groups = useMemo(() => {
     const byGroup = new Map<string, SystemSetting[]>();
@@ -130,7 +139,6 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
   // App administrators read the settings; system administrators change them.
   const readOnly = !session.is_system_admin;
   return <>
-    {header(<SearchField aria-label="Find a setting" className="rm-system-find" onValueChange={setFind} placeholder="Find a setting" value={find} />)}
     {readOnly ? <p className="shared-muted-copy">Read only: only system administrators change these settings.</p> : null}
     {(() => {
     const settingRow = (setting: SystemSetting) => {
@@ -154,43 +162,49 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
     </section>;
     const sections: SectionOfSettings[] = [
       // What the sign-in page says about this server; someone who only reads sees what whoever runs it chose.
-      { key: "general", icon: <InstanceIcon size={ICON_SIZE.md} />, label: "General", content: session.is_system_admin ? <InstanceSettings accessToken={accessToken} /> : environmentFacts },
-      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), icon: groupIcon(group), label: group, content:
+      { key: "general", group: "general", icon: <InstanceIcon size={ICON_SIZE.md} />, label: "General", content: session.is_system_admin ? <InstanceSettings accessToken={accessToken} /> : environmentFacts },
+      ...groups.map(([group, entries]): SectionOfSettings => ({ key: groupKey(group), group: "rules", icon: groupIcon(group), label: group, content:
       <section className="shared-settings-group">
         <PanelHeading icon={Adjustments} title={group} />
         <div className="rm-system-settings">{entries.map(settingRow)}</div>
         </section>
       })),
-      { key: "ai", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI", content: <section className="shared-settings-group">
+      { key: "ai", group: "services", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI", content: <section className="shared-settings-group">
         <PanelHeading title="AI" />
         <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
         <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
       </section> },
-      { key: "mail", icon: <MailIcon size={ICON_SIZE.md} />, label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
+      { key: "mail", group: "services", icon: <MailIcon size={ICON_SIZE.md} />, label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
       ...(session.is_system_admin ? [
-        { key: "sign-in", icon: <SignInIcon size={ICON_SIZE.md} />, label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
-        { key: "environment", icon: <Server size={ICON_SIZE.md} />, label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
+        { key: "sign-in", group: "server", icon: <SignInIcon size={ICON_SIZE.md} />, label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },
+        { key: "environment", group: "server", icon: <Server size={ICON_SIZE.md} />, label: "Environment", content: <EnvironmentGroup accessToken={accessToken} /> },
       ] : []),
-      ...(session.is_system_admin ? [{ key: "file", icon: <FileIcon size={ICON_SIZE.md} />, label: "Settings file", content: <SettingsFile accessToken={accessToken} label={settingValueLabel} onSaved={setSettings} settings={settings} /> }] : []),
-      { key: "server", icon: <Server size={ICON_SIZE.md} />, label: "Set by the server", content: environmentFacts },
+      ...(session.is_system_admin ? [{ key: "file", group: "server", icon: <FileIcon size={ICON_SIZE.md} />, label: "Settings file", content: <SettingsFile accessToken={accessToken} label={settingValueLabel} onSaved={setSettings} settings={settings} /> }] : []),
+      { key: "server", group: "server", icon: <Server size={ICON_SIZE.md} />, label: "Set by the server", content: environmentFacts },
     ];
     const choose = (key: string) => {
       if (pages.some((page) => page.key === key)) onOpenPage?.(key);
       else if (openPage) navigate(`/system/settings?section=${key}`);
       else openSection(key);
     };
-    // Find a setting (V0.11.354): the settings whose name or description holds every word, and the panels named by them.
+    // Find a setting by name: every word in the name or description of a setting, or in the name of a screen.
     const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const holds = (...texts: string[]) => words.every((word) => texts.some((text) => text.toLowerCase().includes(word)));
-    const found = words.length ? groups.map(([group, entries]) => [group, entries.filter((setting) => holds(setting.label, setting.description))] as const).filter(([, entries]) => entries.length) : [];
-    const panels = words.length ? sections.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(String(section.label), section.key)) : [];
+    const holds = (...texts: string[]) => words.every((word) => texts.join(" ").toLowerCase().includes(word));
+    const listed = [sections[0], ...pages.map((page) => ({ ...page, group: "tools" })), ...sections.slice(1)];
+    const matches: SettingMatch[] = words.length ? [
+      ...groups.flatMap(([group, entries]) => entries.filter((setting) => holds(setting.label, setting.description))
+        .map((setting) => ({ id: setting.key, label: setting.label, place: group, section: groupKey(group), setting: setting.key }))),
+      ...listed.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(String(section.label)))
+        .map((section) => ({ id: section.key, label: String(section.label), place: "Screen", section: section.key })),
+    ] : [];
+    const open = (match: SettingMatch) => {
+      setFind("");
+      choose(match.section);
+      if (match.setting) setTarget(match.setting);
+    };
     return <>
-      {!words.length ? <SectionedSettings label="Server settings sections" named onOpen={choose} open={openPage} sections={[sections[0], ...pages, ...sections.slice(1)]} selected="general" />
-        : found.length || panels.length ? <div className="rm-system-found">
-          {found.map(([group, entries]) => <section className="shared-settings-group" key={group}><PanelHeading icon={Adjustments} title={group} /><div className="rm-system-settings">{entries.map(settingRow)}</div></section>)}
-          {panels.map((panel) => <div key={panel.key}>{panel.content}</div>)}
-        </div>
-        : <EmptyState action={<Button onClick={() => setFind("")} variant="secondary">Clear the search</Button>} description="No setting's name or description holds those words." title={`Nothing matches “${find.trim()}”`} />}
+      {header(<SettingSearch matches={matches} onChoose={open} onValueChange={setFind} value={find} />)}
+      <SectionedSettings label="Server settings sections" named onOpen={choose} open={openPage} sections={listed} selected="general" />
     </>;
     })()}
     {readOnly ? null : <SaveBar busy={isBusy} changes={changed} disabled={hasProblem} onDiscard={() => setDraft({})} onSave={() => void save()} />}

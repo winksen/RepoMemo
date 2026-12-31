@@ -31,7 +31,7 @@ const SECTION_LABELS: Record<SystemSection, { label: string; icon: ReactNode }> 
 };
 
 /** What is there to read has a tab of its own; every other section is listed beside the settings. */
-const TABS = ["overview", "usage", "logs", "audit", "settings"] as const;
+const TABS = ["overview", "users", "usage", "logs", "audit", "settings"] as const;
 type SystemTab = (typeof TABS)[number];
 const tabOf = (section: SystemSection): SystemTab => (TABS as readonly SystemSection[]).includes(section) ? section as SystemTab : "settings";
 
@@ -72,7 +72,6 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
 }) {
   // The other pages of the server, in the list beside the settings; only the open one is drawn.
   const pages: Array<[Exclude<SystemSection, SystemTab>, ReactNode]> = [
-    ["users", <UsersSection accessToken={accessToken} session={session} />],
     ["jobs", <JobsSection accessToken={accessToken} canChange={session.is_system_admin === true} />],
     ["console", <SystemConsole accessToken={accessToken} />],
   ];
@@ -81,7 +80,8 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   return <section className="shared-page-content rm-system-page">
     {tab === "overview" ? <OverviewSection accessToken={accessToken} header={header} />
       : tab === "settings" ? <SettingsSection accessToken={accessToken} header={header} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />
-      : <>{header()}{tab === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />
+      : <>{header()}{tab === "users" ? <UsersSection accessToken={accessToken} session={session} />
+        : tab === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />
         : tab === "logs" ? <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />
         : <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />}</>}
   </section>;

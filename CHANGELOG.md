@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.50 (2026-12-31)
+
+Menus parted, settings found by name
+
+### Changed
+- A line parts the groups of each settings menu, without a title.
+- *Find a setting* lists the matching settings by name under the field; choosing one opens its screen and focuses it.
+- *Users* is a tab of System.
+
+### Checks
+- The web client type-checks. Not run: the tests and the linter.
+
 ## V0.15.49 (2026-12-31)
 
 What is read has a tab
@@ -327,7 +339,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.123).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.124).
 
 ## V0.15.23 (2026-12-31)
 

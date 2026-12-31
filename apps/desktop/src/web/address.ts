@@ -62,7 +62,7 @@ const ITEMS = [
 
 const isSystemPage = (name: string) => name !== "overview" && name !== "settings" && (SYSTEM_SECTIONS as readonly string[]).includes(name);
 /** The pages listed beside the settings, which their address says; the others are tabs of their own. */
-const LISTED_WITH_SETTINGS = ["users", "jobs", "console"];
+const LISTED_WITH_SETTINGS = ["jobs", "console"];
 
 /** An address as its path parts and its query. */
 function split(address: string) {

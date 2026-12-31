@@ -9,7 +9,7 @@ export interface SettingsSection {
   label: ReactNode;
   /** Drawn before the label in the side list. */
   icon?: ReactNode;
-  /** The heading of the group the section belongs to in the side list; sections of one group sit together. */
+  /** The group the section belongs to: sections of one group sit together, and a line parts it from the next. */
   group?: string;
   /** Drawn only while this section is open. */
   content: ReactNode;
@@ -41,7 +41,7 @@ export function openSection(key: string): void {
 
 /**
  * A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it.
- * Sections with a `group` sit under its heading, one subject per section (V0.11.349).
+ * A line parts each `group` of sections from the one before it, one subject per section.
  */
 export function SectionedSettings({ label, sections, selected, open: given, onOpen, named = false }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string; /** The open key, for a page whose sections have addresses of their own. */ open?: string; /** Replaces writing the key into the address. */ onOpen?: (key: string) => void; /** The address always names the open section: `/settings` becomes `/settings/general`. */ named?: boolean }) {
   const keys = sections.map((section) => section.key);
@@ -98,8 +98,8 @@ export function SectionedSettings({ label, sections, selected, open: given, onOp
   return <div className="rm-sectioned-settings" ref={root}>
     <nav aria-label={label}>
       {sections.map((section, index) => <Fragment key={section.key}>
-        {section.group && section.group !== sections[index - 1]?.group ? <p className="rm-sectioned-settings-group">{section.group}</p> : null}
-        <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.group && "is-grouped", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.icon}{section.label}</button>
+        {index && section.group !== sections[index - 1].group ? <hr className="rm-sectioned-settings-separator" /> : null}
+        <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.icon}{section.label}</button>
       </Fragment>)}
     </nav>
     <div className="rm-sectioned-settings-body" ref={body}>{current.content}</div>
