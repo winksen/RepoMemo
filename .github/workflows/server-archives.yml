@@ -30,8 +30,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: linux, arch: x64, runner: ubuntu-latest, binary: repomemo-server }
-          - { os: linux, arch: arm64, runner: ubuntu-24.04-arm, binary: repomemo-server }
+          # Ubuntu 22.04 has the oldest C library the server has to run with (Debian 12, Ubuntu 22.04): a program built on a
+          # newer one asks for a newer one.
+          - { os: linux, arch: x64, runner: ubuntu-22.04, binary: repomemo-server }
+          - { os: linux, arch: arm64, runner: ubuntu-22.04-arm, binary: repomemo-server }
           - { os: windows, arch: x64, runner: windows-latest, binary: repomemo-server.exe }
     needs: release-tests
     runs-on: ${{ matrix.runner }}
@@ -118,6 +120,52 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null || { cat server.log; exit 1; }
           kill "$server"
+      - name: The .deb and the .rpm (V0.15.24), from the archive just packed
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends dpkg-dev rpm
+          sh deploy/direct/package-linux.sh dist-server/repomemo-server-*.tar.gz dist-server
+      - name: The .deb installs a service that answers, a second install changes no setting, and removing it keeps the data
+        if: matrix.os == 'linux'
+        run: |
+          deb="./$(ls dist-server/repomemo-server-*.deb)"
+          answers() {
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then return 0; fi
+              sleep 1
+            done
+            sudo journalctl -u repomemo --no-pager -n 80
+            return 1
+          }
+          sudo apt-get install -y "$deb"
+          answers
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          systemctl is-enabled repomemo
+          ps -o user= -C repomemo-server | grep -qx repomemo
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo apt-get install -y --reinstall "$deb"
+          answers
+          test "$before" = "$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo apt-get remove -y repomemo-server
+          if systemctl is-active --quiet repomemo; then echo "the service still runs"; exit 1; fi
+          if [ -e /opt/repomemo ] || ls -d /opt/repomemo-* 2> /dev/null; then echo "the program is still there"; exit 1; fi
+          sudo test -s /etc/repomemo/repomemo.env
+          sudo test -d /var/lib/repomemo/workspace-data
+      - name: The packages install and go on Debian 12 and Fedora, and the server finds its libraries
+        if: matrix.os == 'linux'
+        run: |
+          docker run --rm -v "$PWD/dist-server:/files:ro" debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends /files/repomemo-server-*.deb
+            /opt/repomemo-*/bin/repomemo-server --version
+            apt-get remove -y repomemo-server
+            if ls -d /opt/repomemo-* 2> /dev/null; then exit 1; fi'
+          docker run --rm -v "$PWD/dist-server:/files:ro" fedora:43@sha256:f01112b9a1f1d0504ad962d9adfa401425033f8ab067e0a821904ebdde5b8ca5 sh -ec '
+            dnf install -y /files/repomemo-server-*.rpm
+            /opt/repomemo-*/bin/repomemo-server --version
+            dnf remove -y repomemo-server
+            if ls -d /opt/repomemo-* 2> /dev/null; then exit 1; fi'
       # The Windows installer (V0.11.261), from the files of the archive just packed.
       - name: The Windows installer
         if: matrix.os == 'windows'

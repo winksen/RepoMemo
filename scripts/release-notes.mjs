@@ -40,7 +40,7 @@ const KINDS = [
   [/_x64-offline\.exe$/, "Windows x64", "A team's server, on a computer without a network"],
   [/_x64-setup\.exe$|\.msi$/, "Windows x64", "A team's server"],
   [/\.dmg$/, "macOS", "A team's server"],
-  [/\.AppImage$|\.deb$|\.x86_64\.rpm$/, "Linux x64", "A team's server"],
+  [/^RepoMemo[_-].*\.(AppImage|deb|rpm)$/, "Linux x64", "A team's server"],
   [/^repomemo-server-.*-linux-arm64\./, "Linux arm64", "Whoever runs the server"],
   [/^repomemo-server-.*-linux-x64\./, "Linux x64", "Whoever runs the server"],
   [/^repomemo-server-.*-windows-x64\./, "Windows x64", "Whoever runs the server"],
@@ -83,6 +83,8 @@ export function releaseNotes({ changelog, version, owner, repo, files = [] }) {
   lines.push("- Linux, for a team's server: an AppImage, a .deb and an .rpm; macOS: a universal .dmg");
   lines.push(`- The Windows files are not signed yet: [verify and run an unsigned download](https://github.com/${repo}/blob/v${version}/docs/PERSONAL.md#verify-and-run-an-unsigned-download)`, "");
   lines.push("### Installers", "");
+  lines.push(`- Debian and Ubuntu: \`sudo apt install ./repomemo-server-${version}-linux-x64.deb\`; Fedora: \`sudo dnf install ./repomemo-server-${version}-linux-x64.rpm\` (or \`arm64\`)`);
+  lines.push(`- Windows: run \`repomemo-server-${version}-windows-x64.msi\``);
   lines.push("- Linux: `sudo sh service/install.sh --generate-secrets --start` from the unpacked archive (a systemd service)");
   lines.push("- Windows: `.\\service\\install.ps1 -GenerateSecrets -Start` from the unpacked archive, in an administrator PowerShell (a Windows service)");
   lines.push(`- Upgrading and rolling back: [docs/DIRECT_UPGRADE.md](https://github.com/${repo}/blob/v${version}/docs/DIRECT_UPGRADE.md)`, "");

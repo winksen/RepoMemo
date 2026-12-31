@@ -341,7 +341,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   const archives = workflows.find(([name]) => name === "server-archives.yml")?.[1] ?? "";
   if (!archives) problems.push(".github/workflows/server-archives.yml is missing");
   else {
-    for (const platform of ["os: linux, arch: x64, runner: ubuntu-latest", "os: linux, arch: arm64, runner: ubuntu-24.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
+    for (const platform of ["os: linux, arch: x64, runner: ubuntu-22.04", "os: linux, arch: arm64, runner: ubuntu-22.04-arm", "os: windows, arch: x64, runner: windows-latest"]) {
       if (!archives.includes(platform)) problems.push(`the server archives are not built for ${platform}`);
     }
     if (!/^  workflow_call:/m.test(archives) || /pull_request/.test(archives) || /tags:\s*\["v\*"\]/.test(archives)) problems.push("the archives workflow is called by release.yml (or run by hand), never by a pull request or a tag of its own");

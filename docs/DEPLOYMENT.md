@@ -78,6 +78,20 @@ A newer installer upgrades in place; removing it leaves the data and `repomemo.e
 `service\install.ps1` below, if `C:\ProgramData\RepoMemo` or its settings file is there but was not made by an administrator: look at
 it, then move it away.
 
+### With a Linux package
+
+For Debian 12, Ubuntu 22.04 and Fedora, or later, on x64 or arm64.
+
+1. Download the package and `SHA256SUMS` from the release, and check it: `sha256sum --check --ignore-missing SHA256SUMS`.
+2. Install it: `sudo apt install ./repomemo-server-<version>-linux-x64.deb`, or `sudo dnf install ./repomemo-server-<version>-linux-x64.rpm`.
+   It makes the `repomemo` user, `/etc/repomemo/repomemo.env` with new secrets, and a service that runs now and at each start, on
+   `127.0.0.1:3020`. Keep a copy of `REPOMEMO_SECRET_KEY` from that file.
+3. Put a front door in front of it ([FRONT_DOORS.md](FRONT_DOORS.md)), set `REPOMEMO_PUBLIC_URL`, `REPOMEMO_ALLOWED_ORIGIN` and
+   `REPOMEMO_TRUST_PROXY` in that file, then `sudo systemctl restart repomemo`. The setup code: `sudo journalctl -u repomemo`.
+
+**Upgrade** by installing the newer package. **Remove** with `sudo apt remove repomemo-server` or `sudo dnf remove repomemo-server`: the data in
+`/var/lib/repomemo` and the settings stay.
+
 ### As a direct install
 
 An administrator who only needs the console downloads `repomemo-console-<version>-<system>-<processor>` by itself, checks it against

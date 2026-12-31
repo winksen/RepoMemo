@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.24 (2026-12-31)
+
+Server package for Debian and Ubuntu
+
+### Added
+- The server comes as a `.deb` and an `.rpm`, for x64 and arm64: `apt install` or `dnf install` gives a running service with its user, settings and secrets. Removing the package keeps the data and the settings.
+
+### Changed
+- The Linux archives are built on Ubuntu 22.04, so the server also runs on Ubuntu 22.04 and Debian 12.
+
+### Checks
+- The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.102).
+
 ## V0.15.23 (2026-12-31)
 
 Update feed for Linux

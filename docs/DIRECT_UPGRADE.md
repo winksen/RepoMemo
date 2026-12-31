@@ -6,6 +6,9 @@ For a server installed from the archive ([operations guide](../mindmap/technical
 **Always begin with a backup.** A release can change the database in a way an older release cannot read, so the backup is the way back
 across an upgrade, and the only one.
 
+**Installed from a `.deb` or an `.rpm`?** Back up, then install the newer package over the old one. The old release is not kept: to go back,
+install the older package again (`apt install --allow-downgrades`, `dnf downgrade`), and mind the refusal described under *Rolling back*.
+
 ## Upgrading
 
 1. **Back up.** In the web app: System > Backups > Make a backup, and wait for it to finish; copy the backup folder

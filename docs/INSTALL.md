@@ -8,7 +8,8 @@ Find your line, download that file, follow that guide. The files are on the rele
 | The same on Linux | `RepoMemo-Personal_<version>_amd64.deb`, `_x86_64.rpm` or `_amd64.AppImage` | [On your own computer](PERSONAL.md) |
 | Setting up a server for a team, with Docker | `quickstart.sh` | [Quick start](QUICK_START.md) |
 | Setting up a server on Windows, without Docker | `repomemo-server-<version>-windows-x64.msi` | [Windows installer](DEPLOYMENT.md#with-the-windows-installer) |
-| Setting up a server on Linux, without Docker | `repomemo-server-<version>-linux-x64.tar.gz` (or `arm64`) | [Direct install](DEPLOYMENT.md#as-a-direct-install) |
+| Setting up a server on Debian, Ubuntu or Fedora, without Docker | `repomemo-server-<version>-linux-x64.deb` or `.rpm` (or `arm64`) | [Linux package](DEPLOYMENT.md#with-a-linux-package) |
+| Setting up a server on another Linux, without Docker | `repomemo-server-<version>-linux-x64.tar.gz` (or `arm64`) | [Direct install](DEPLOYMENT.md#as-a-direct-install) |
 | Joining a server your team already runs | Nothing: use your browser. A desktop app is optional | [User guide](USER_GUIDE.md#3-getting-started) |
 | Handing the desktop app to a team | `RepoMemo_<version>_x64-setup.exe` | [Desktop administrator guide](DESKTOP_ADMIN.md) |
 

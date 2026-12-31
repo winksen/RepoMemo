@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.23` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.24` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -49,7 +49,7 @@
 | **V0.15.21** | 🧪 2026-12-31 | FI. Linux | ✨ | Personal edition for Linux | Pack the server in the AppImage, `.deb` and `.rpm` | *On this computer* works on Ubuntu, Fedora and Debian |
 | **V0.15.22** | 🧪 2026-12-31 | FP. Built by CI, every time | 🔧 | Release build: the personal edition on each system | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.23** | 🧪 2026-12-31 | FJ. Updates everywhere | ✨ | Update feed for Linux | Sign and list the AppImage in the feed; packages point to their manager | An AppImage updates itself |
-| **V0.15.24** | 🔜 | FM. The server and console as programs | ✨ | Server package for Debian and Ubuntu | Build a `.deb` of the server with its service and configuration | `apt install` gives a running service |
+| **V0.15.24** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Server package for Debian and Ubuntu | Build a `.deb` of the server with its service and configuration | `apt install` gives a running service |
 | **V0.15.25** | 🔜 | FM. The server and console as programs | 🔧 | Images for both processors tested | Run the container tests on arm64 as on x64 | Both pass the first hour |
 | **V0.15.26** | 🔜 | FP. Built by CI, every time | ✨ | Website told of a release | Have repomemo.com rebuild itself when a release is published, and offer every Windows and Linux file of the personal edition | A published release is on the download page without a hand |
 | **V0.15.27** | 🔜 | FU. Closing | 📘 | Install guides per system | Write one page per system with pictures, verification and removal | A person who never saw RepoMemo installs it from the page |
@@ -127,7 +127,7 @@
 | **V0.15.99** | 🔜 | FL. Connected to a team | 🔧 | Settings by policy | Read managed settings from the registry, a profile or `/etc` | IT sets server and updates on each system |
 | **V0.15.100** | 🔜 | FL. Connected to a team | 🔧 | Diagnostics page | Show versions, web view, server reachability and logs with Copy | Support needs one screenshot less |
 | **V0.15.101** | 🔜 | FL. Connected to a team | ✨ | Crash reports kept here | Keep the last crash with a button to copy it, sending nothing | A crash names its version and place |
-| **V0.15.102** | 🔜 | FM. The server and console as programs | ✨ | Server package for Fedora and RHEL | Build an `.rpm` of the server | The same on RHEL-like systems with SELinux enforcing |
+| **V0.15.102** | 🔜 | FM. The server and console as programs | ✨ | Server package for Fedora and RHEL | Try the `.rpm` built since V0.15.24 as a service on RHEL-like systems | The same on RHEL-like systems with SELinux enforcing |
 | **V0.15.103** | 🔜 | FM. The server and console as programs | ✨ | Server for macOS | Build a server archive and a launchd service | A Mac mini serves a small team |
 | **V0.15.104** | 🔜 | FM. The server and console as programs | ✨ | Server for Windows on Arm | Build the archive and MSI for arm64 | The service runs on an arm64 machine |
 | **V0.15.105** | 🔜 | FM. The server and console as programs | 🔧 | Service hardening on Linux | Tighten the systemd unit and record its score | The score improves and previews still work |
