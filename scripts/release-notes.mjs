@@ -7,7 +7,7 @@
 // GHCR, the three server archives with their checksum file and the installers inside them. The version defaults to the
 // one in package.json. It reads files only.
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -32,8 +32,33 @@ export function changelogEntry(changelog, version) {
   return entry;
 }
 
+// Which system and whom each file is for, by its name. The first pattern that fits decides.
+const KINDS = [
+  [/^RepoMemo-Personal_.*-setup\.exe$/, "Windows x64", "One person, on their own computer"],
+  [/portable.*\.zip$/i, "Windows x64", "One person, without installing"],
+  [/_x64-offline\.exe$/, "Windows x64", "A team's server, on a computer without a network"],
+  [/_x64-setup\.exe$|\.msi$/, "Windows x64", "A team's server"],
+  [/\.dmg$/, "macOS", "A team's server"],
+  [/\.AppImage$|\.deb$/, "Linux x64", "A team's server"],
+  [/^repomemo-server-.*-linux-arm64\./, "Linux arm64", "Whoever runs the server"],
+  [/^repomemo-server-.*-linux-x64\./, "Linux x64", "Whoever runs the server"],
+  [/^repomemo-server-.*-windows-x64\./, "Windows x64", "Whoever runs the server"],
+  [/^repomemo-compose-.*\.tar\.gz$|^quickstart\.sh$/, "Any with Docker", "Whoever runs the server"],
+];
+
+/** A table of the files a release holds, from `{ name, bytes }`. Signatures, sums, feeds and bills of materials are left out. */
+export function fileTable(files) {
+  const rows = files
+    .flatMap(({ name, bytes }) => {
+      const kind = KINDS.find(([pattern]) => pattern.test(name));
+      return kind ? [`| \`${name}\` | ${kind[1]} | ${(bytes / 1048576).toFixed(1)} MB | ${kind[2]} |`] : [];
+    })
+    .sort();
+  return rows.length === 0 ? "" : ["### Files", "", "| File | System | Size | For |", "|---|---|---|---|", ...rows].join("\n");
+}
+
 /** The whole page: the entry, then what the release holds. */
-export function releaseNotes({ changelog, version, owner, repo }) {
+export function releaseNotes({ changelog, version, owner, repo, files = [] }) {
   const registry = `ghcr.io/${owner.toLowerCase()}`;
   const lines = [changelogEntry(changelog, version), "", "---", "", "## What this release holds", ""];
   lines.push("### Container images", "");
@@ -56,6 +81,8 @@ export function releaseNotes({ changelog, version, owner, repo }) {
   lines.push("- Linux: `sudo sh service/install.sh --generate-secrets --start` from the unpacked archive (a systemd service)");
   lines.push("- Windows: `.\\service\\install.ps1 -GenerateSecrets -Start` from the unpacked archive, in an administrator PowerShell (a Windows service)");
   lines.push(`- Upgrading and rolling back: [docs/DIRECT_UPGRADE.md](https://github.com/${repo}/blob/v${version}/docs/DIRECT_UPGRADE.md)`, "");
+  const table = fileTable(files);
+  if (table) lines.push(table, "");
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
@@ -69,7 +96,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const version = option("version", JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version);
     const repo = option("repo", "winksen/RepoMemo");
     const owner = option("owner", repo.split("/")[0]);
-    process.stdout.write(releaseNotes({ changelog: readFileSync(join(root, "CHANGELOG.md"), "utf8"), version, owner, repo }));
+    const folder = option("files", "");
+    const files = folder ? readdirSync(folder).map((name) => ({ name, bytes: statSync(join(folder, name)).size })) : [];
+    process.stdout.write(releaseNotes({ changelog: readFileSync(join(root, "CHANGELOG.md"), "utf8"), version, owner, repo, files }));
   } catch (error) {
     console.error(`release-notes: ${error.message}`);
     process.exit(1);

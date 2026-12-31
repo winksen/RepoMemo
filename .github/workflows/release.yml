@@ -130,7 +130,7 @@ jobs:
           path: built
           name: sbom
       - name: The page, written from the changelog entry of this version
-        run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" > release-notes.md
+        run: node scripts/release-notes.mjs --version "$(node -p "require('./package.json').version")" --repo "$GITHUB_REPOSITORY" --files built > release-notes.md
       # The update feed (V0.4.56): only when the repository has the update key, from the installer and its signature.
       - name: The signed update feed
         if: vars.REPOMEMO_UPDATE_PUBKEY != ''
