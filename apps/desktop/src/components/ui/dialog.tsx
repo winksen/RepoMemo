@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useId, useRef, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { currentOpener, restoreFocus, type FocusAnchor } from "../../lib/focusReturn";
 import { XIcon as X } from "@phosphor-icons/react";
 import { Button } from "./button";
@@ -12,8 +12,41 @@ export type DialogSize = "sm" | "md" | "lg";
 const FIRST_FIELD = "input:not([type=hidden]):not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly]), select:not([disabled]), [role=combobox]:not([disabled])";
 
 /**
+ * Many dialogs are removed from the page when they close, which would cut the closing animation. This sits inside the
+ * backdrop and the box, and on such a removal leaves an inert copy behind that eases out and removes itself.
+ */
+function LeaveCopy() {
+  const marker = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = marker.current?.parentElement;
+    return () => {
+      // Already `closed` when `open` went false: it has had its animation.
+      if (!node || node.dataset.state !== "open") return;
+      const copy = node.cloneNode(true) as HTMLElement;
+      queueMicrotask(() => {
+        // Still on the page: React only replayed the effect.
+        if (node.isConnected) return;
+        copy.dataset.state = "closed";
+        copy.setAttribute("aria-hidden", "true");
+        copy.setAttribute("inert", "");
+        copy.removeAttribute("id");
+        copy.removeAttribute("role");
+        copy.style.pointerEvents = "none";
+        document.body.append(copy);
+        // Without an animation (reduced motion) there is nothing to wait for.
+        const animation = getComputedStyle(copy).animationName;
+        if (!animation || animation === "none") { copy.remove(); return; }
+        copy.addEventListener("animationend", () => copy.remove());
+        window.setTimeout(() => copy.remove(), 400);
+      });
+    };
+  }, []);
+  return <span hidden ref={marker} />;
+}
+
+/**
  * A centered modal with a title, optional description and a footer of actions.
- * It focuses its first field when it opens (Radix focuses the first control otherwise),
+ * It focuses its first field when it opens, or itself when it has none,
  * Escape closes it, focus returns to what opened it (or, if that is gone, to its neighbour),
  * and Cancel comes before the decisive action in the footer.
  * Give it `onSubmit` for a dialog with fields: Enter in a field runs it, and the
@@ -21,17 +54,7 @@ const FIRST_FIELD = "input:not([type=hidden]):not([disabled]):not([readonly]), t
  * A dialog with a body starts with a skip link (V0.3.25), reached by going back from the first field,
  * that jumps over a long body to the buttons.
  */
-export function Dialog({
-  children,
-  className,
-  description,
-  footer,
-  onClose,
-  onSubmit,
-  open,
-  size,
-  title,
-}: {
+export function Dialog(props: {
   children?: ReactNode;
   className?: string;
   description?: ReactNode;
@@ -43,6 +66,11 @@ export function Dialog({
   size?: DialogSize;
   title: string;
 }) {
+  // A closing dialog shows what it last showed: callers often clear what it was about in the same step that closes it.
+  const shown = useRef(props);
+  if (props.open) shown.current = props;
+  const { children, className, description, footer, onClose, onSubmit, size, title } = shown.current;
+  const { open } = props;
   const content = useRef<HTMLDivElement>(null);
   const opener = useRef<FocusAnchor | null>(null);
   const wasOpen = useRef(false);
@@ -66,22 +94,20 @@ export function Dialog({
   return (
     <DialogPrimitive.Root onOpenChange={(next) => { if (!next) onClose(); }} open={open}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="rm-dialog-overlay" />
+        <DialogPrimitive.Overlay className="rm-dialog-overlay"><LeaveCopy /></DialogPrimitive.Overlay>
         <DialogPrimitive.Content
           className={className ? `rm-dialog ${width} ${className}` : `rm-dialog ${width}`}
           onOpenAutoFocus={(event) => {
-            const field = content.current?.querySelector<HTMLElement>(FIRST_FIELD);
-            // Without a field the first control takes it, which must not be the skip link.
-            const target = field ?? content.current?.querySelector<HTMLElement>("button:not(:disabled), [href]:not(.rm-dialog-skip), [tabindex]:not([tabindex='-1'])");
-            if (!target) return;
+            // Without a field the dialog itself takes focus: a focused button would open its tooltip unasked.
             event.preventDefault();
-            target.focus();
+            (content.current?.querySelector<HTMLElement>(FIRST_FIELD) ?? content.current)?.focus();
           }}
           onCloseAutoFocus={(event) => {
             if (opener.current && restoreFocus(opener.current)) event.preventDefault();
           }}
           ref={content}
         >
+          <LeaveCopy />
           <DialogPrimitive.Close asChild>
             <IconButton appearance="plain" className="rm-dialog-close" label="Close dialog" size="sm" type="button"><X size={ICON_SIZE.md} /></IconButton>
           </DialogPrimitive.Close>

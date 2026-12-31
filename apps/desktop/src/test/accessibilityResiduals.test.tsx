@@ -27,7 +27,7 @@ describe("a skip link in dialogs", () => {
   it("is not what a dialog without a field focuses, and a question has none", () => {
     const { rerender } = render(<Form withField={false} />);
     expect(document.activeElement).not.toBe(screen.getByRole("link", { name: "Skip to the buttons" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close dialog" }));
+    expect(document.activeElement).toBe(screen.getByRole("dialog"));
     rerender(<Dialog footer={<DialogCancel onClick={() => undefined} />} onClose={() => undefined} open title="Delete it?" />);
     expect(screen.queryByRole("link", { name: "Skip to the buttons" })).toBeNull();
   });

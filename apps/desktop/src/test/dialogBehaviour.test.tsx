@@ -43,3 +43,18 @@ describe("dialog behaviour", () => {
     expect(screen.getByRole("dialog").className).toContain("rm-dialog-lg");
   });
 });
+
+describe("a dialog removed from the page", () => {
+  it("leaves a copy that eases out, then removes it", async () => {
+    const style = vi.spyOn(window, "getComputedStyle").mockReturnValue({ animationName: "rm-dialog-out" } as CSSStyleDeclaration);
+    const { unmount } = render(<Rename />);
+    unmount();
+    await Promise.resolve();
+    const copy = document.querySelector<HTMLElement>(".rm-dialog");
+    expect(copy?.dataset.state).toBe("closed");
+    expect(copy?.getAttribute("aria-hidden")).toBe("true");
+    document.querySelectorAll(".rm-dialog, .rm-dialog-overlay").forEach((node) => node.dispatchEvent(new Event("animationend")));
+    expect(document.querySelector(".rm-dialog")).toBeNull();
+    style.mockRestore();
+  });
+});
