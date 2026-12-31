@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.15` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.16` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -41,7 +41,7 @@
 | **V0.15.13** | 🧪 2026-12-31 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
 | **V0.15.14** | 🧪 2026-12-31 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
 | **V0.15.15** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Console as its own download | Publish `repomemo-console` for each system | An administrator installs it without the server |
-| **V0.15.16** | 🔜 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
+| **V0.15.16** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
 | **V0.15.17** | 🔜 | FI. Linux | 🐞 | Repository renamed while it syncs | Keep a name and rules changed during a sync instead of writing back those read when it began | A rename in the middle of a sync is still there after it |
 | **V0.15.18** | 🔜 | FG. Windows | 🐞 | Health check in one piece | Send the health question in one write, so that an answer that comes early is still read | The probe's test holds on Windows every time |
 | **V0.15.19** | 🔜 | FM. The server and console as programs | 🔒 | Web server without known faults | Build Caddy for the images with the fixed Go and libraries until its own release has them | The image scan finds nothing high or critical with a fix |
@@ -167,7 +167,7 @@
 | **V0.15.139** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows installer and MSI | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.140** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows arm64 files | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.141** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the portable copy | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.142** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the macOS disk image | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.142** | dropped (already holds: the macOS workflow builds, signs when it can, opens the app and keeps the `.dmg`, on pull requests too) | FP. Built by CI, every time | 🔧 | Release build: the macOS disk image | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.143** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the AppImage for both processors | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.144** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the `.deb` and `.rpm` packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
 | **V0.15.145** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Flatpak | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |

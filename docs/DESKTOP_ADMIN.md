@@ -37,6 +37,9 @@ Two ways, and what each gives:
 | The program alone talks to | your server and no other | whatever the file beside it says; delete the file and it asks for an address |
 | Use it when | people must not reach another server | you want a quick handout, and trust the team with a file |
 
+**A slow start.** `start.log` holds one line for each step of a start with the milliseconds since it began: in the personal edition beside
+the server's log (*Open logs*), otherwise in the app's log folder. It holds no address or content.
+
 On **Linux** and **macOS**, a `repomemo-desktop.json` in `/etc/repomemo/` or `/Library/Application Support/RepoMemo/` is read before any
 other. Only an administrator can write there, so a person cannot change what it fixes.
 

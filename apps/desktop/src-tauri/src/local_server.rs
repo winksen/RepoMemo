@@ -16,7 +16,9 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use tauri::{AppHandle, Manager, State};
 
-use crate::{config::ConfigState, connection, connection::Connection, files::owner_only, local_backups, notice};
+use crate::{
+    config::ConfigState, connection, connection::Connection, files::owner_only, local_backups, notice, start_log,
+};
 
 const PROGRAM: &str = if cfg!(windows) {
     "repomemo-server.exe"
@@ -439,12 +441,14 @@ pub async fn start_local_server(app: AppHandle) -> Result<String, String> {
                 running.stopping = false;
                 running.spawn(&home, port)?;
                 watch(app.clone(), home.clone(), running.generation);
+                start_log::step(&app, "server on this computer started");
                 port
             }
         }
     };
     let origin = format!("http://127.0.0.1:{port}");
     wait_until_healthy(&app, &origin).await?;
+    start_log::step(&app, "server on this computer answered");
     // The server removes it once read; nothing of it is left either way.
     let _ = fs::remove_file(home.join("bootstrap"));
     connection::use_local(&app, &app.state::<Connection>(), &app.state::<ConfigState>(), &origin)?;

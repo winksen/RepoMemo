@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.16 (2026-12-31)
+
+Startup that explains itself
+
+### Added
+- The desktop app writes `start.log`: one line for each step of a start with the milliseconds since it began, without addresses or content, kept small.
+
+### Checks
+- `cargo check --tests` and Clippy pass for the desktop app. **Not run**: its tests, and a start of the app.
+
 ## V0.15.15 (2026-12-31)
 
 Console as its own download
