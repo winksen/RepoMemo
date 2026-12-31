@@ -1,12 +1,12 @@
 import type { TemplateDetail } from "../generated/domain";
-import { FILE_CATEGORIES, WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
+import { ADMIN_WORKSPACE_SECTIONS, FILE_CATEGORIES, WORKSPACE_SECTIONS, type WorkspaceSection } from "./constants";
 import { artifactTypeLabel } from "./format";
 import { isPulseCard, PULSE_CARD_TITLES } from "./workspace/pulseCards";
 
 /** The words for the sections as the tabs use them when a template renames none. */
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
   overview: "Overview", evidence: "Evidence", documents: "Documents", repositories: "Repositories", retrieval: "Retrieval", map: "Map",
-  health: "Health", review: "Review", memory: "Memory", decisions: "Decisions", tasks: "Tasks", projects: "Projects", people: "People & activity", settings: "Settings",
+  health: "Health", review: "Review", memory: "Memory", decisions: "Decisions", tasks: "Tasks", projects: "Projects", people: "People & activity", "ai-usage": "AI usage", settings: "Settings",
 };
 
 type Previewable = Pick<TemplateDetail, "sections" | "labels" | "overview" | "assistant" | "ranking" | "health" | "review" | "map" | "repositories">;
@@ -74,7 +74,7 @@ function favoured(ranking: TemplateDetail["ranking"]): string {
 /** What a template would make of a workspace, in lines a person can read before choosing it: one line for each thing it arranges. */
 export function previewLines(template: Previewable): Array<{ label: string; text: string }> {
   const name = (section: string) => template.labels.sections[section] ?? (isSection(section) ? SECTION_NAMES[section] : section);
-  const visible = (sections: string[]) => sections.filter((section) => section !== "people" && section !== "settings").map(name);
+  const visible = (sections: string[]) => sections.filter((section) => !ADMIN_WORKSPACE_SECTIONS.has(section as WorkspaceSection)).map(name);
   const renamed = Object.entries(template.labels.sections).map(([section, label]) => `${isSection(section) ? SECTION_NAMES[section] : section} → ${label}`);
   const cards = template.overview.cards.filter(isPulseCard).map((card) => PULSE_CARD_TITLES[card]);
   const headline = template.overview.headline && isPulseCard(template.overview.headline) ? PULSE_CARD_TITLES[template.overview.headline] : "its name only";

@@ -13,7 +13,6 @@ import { ConnectorSettings } from "../../components/ConnectorsPanel";
 import { OutboundWebhooksPanel } from "../settings/OutboundWebhooksPanel";
 import { ChatDestinationsPanel } from "../settings/ChatDestinationsPanel";
 import { ImportPanel } from "../settings/ImportPanel";
-import { AiUsagePanel } from "../settings/AiUsagePanel";
 import { PublicationsPanel } from "../settings/PublicationsPanel";
 import { WorkspaceImport } from "../../components/WorkspaceImport";
 import { WorkspaceExportSettings } from "../../components/WorkspaceExportSettings";
@@ -27,7 +26,7 @@ import { type WorkspacePage } from "./page";
 import { SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { DangerZone } from "./DangerZone";
 import { formatNumber } from "../../lib/locale";
-import { ChartBarIcon as UsageIcon, ChatCircleIcon as ChatIcon, DownloadSimpleIcon as ImportIcon, EyeSlashIcon as ExclusionIcon, GitBranchIcon as RepositoryIcon, GlobeIcon as PublicationIcon, MagnifyingGlassIcon as MeaningIcon, PaletteIcon as LookIcon, PlugsIcon as ConnectorIcon, ScanIcon, ShieldCheckIcon as PolicyIcon, SquaresFourIcon as TemplateIcon, TranslateIcon as LanguageIcon, TrashIcon, UploadSimpleIcon as ExportIcon, WarningIcon as DangerIcon, WebhooksLogoIcon as WebhookIcon } from "@phosphor-icons/react";
+import { ChatCircleIcon as ChatIcon, DownloadSimpleIcon as ImportIcon, EyeSlashIcon as ExclusionIcon, GitBranchIcon as RepositoryIcon, GlobeIcon as PublicationIcon, MagnifyingGlassIcon as MeaningIcon, PaletteIcon as LookIcon, PlugsIcon as ConnectorIcon, ScanIcon, ShieldCheckIcon as PolicyIcon, SquaresFourIcon as TemplateIcon, TranslateIcon as LanguageIcon, TrashIcon, UploadSimpleIcon as ExportIcon, WarningIcon as DangerIcon, WebhooksLogoIcon as WebhookIcon } from "@phosphor-icons/react";
 import { CairnIcon } from "../../components/CairnIcon";
 import { ICON_SIZE } from "../../components/ui/icon";
 
@@ -68,7 +67,6 @@ export function SettingsSection({ page }: { page: WorkspacePage }) {
     { key: "template", icon: <TemplateIcon size={ICON_SIZE.md} />, label: "Template", content: <TemplateSettings accessToken={accessToken} key={`template-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },
     { key: "cairn", icon: <CairnIcon size={ICON_SIZE.md} />, label: "CAIRN and models", content: ai(<WorkspaceCairnPanel accessToken={accessToken} embeddingStatus={embeddingStatus} key={`cairn-${workspace.workspace.id}`} organization={page.organizationName ? { id: workspace.organization_id, name: page.organizationName } : undefined} workspaceId={workspace.workspace.id} />) },
     { key: "policy", icon: <PolicyIcon size={ICON_SIZE.md} />, label: "AI policy", content: ai(<AiPolicySettings accessToken={accessToken} key={`ai-policy-${workspace.workspace.id}`} onSaved={() => void load()} workspaceId={workspace.workspace.id} />) },
-    { key: "usage", icon: <UsageIcon size={ICON_SIZE.md} />, label: "AI usage", content: ai(<AiUsagePanel accessToken={accessToken} key={`ai-usage-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} />) },
     { key: "repositories", icon: <RepositoryIcon size={ICON_SIZE.md} />, label: "Repositories", content: <RepositorySettings accessToken={accessToken} key={`repositories-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
     { key: "connectors", icon: <ConnectorIcon size={ICON_SIZE.md} />, label: "Connectors", content: <ConnectorSettings accessToken={accessToken} key={`connectors-${workspace.workspace.id}`} onChanged={() => void load()} workspaceId={workspace.workspace.id} /> },
     { key: "webhooks", icon: <WebhookIcon size={ICON_SIZE.md} />, label: "Webhooks", content: <OutboundWebhooksPanel accessToken={accessToken} key={`outbound-${workspace.workspace.id}`} workspaceId={workspace.workspace.id} /> },

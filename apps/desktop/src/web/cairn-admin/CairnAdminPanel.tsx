@@ -59,13 +59,14 @@ export function allowedSections(view: CairnAdminView | null | undefined, setupFi
   return setupFirst && allowed.includes("setup") ? ["setup", ...allowed.filter((section) => section !== "setup")] : allowed;
 }
 
-/** Tabs of the CAIRN administration: Overview, and Settings for every other section, listed beside them (V0.14.197). */
+/** Tabs of the CAIRN administration: Overview, Activity (what there is to read), and Settings for every other section, listed beside them. */
 export function CairnAdminNavigation({ active, onNavigate, sections }: { active: CairnAdminSection; onNavigate: (section: CairnAdminSection) => void; sections: CairnAdminSection[] }) {
   const { ref: tabsRef, indicator } = useTabIndicator();
-  const rest = sections.filter((section) => section !== "overview");
+  const rest = sections.filter((section) => section !== "overview" && section !== "activity");
   const tabs = [
     ...(sections.includes("overview") ? [{ label: "Overview", icon: SECTION_LABELS.overview.icon, open: active === "overview", to: "overview" as const }] : []),
-    ...(rest.length ? [{ label: "Settings", icon: <Gear size={ICON_SIZE.md} />, open: active !== "overview", to: rest[0] }] : []),
+    ...(sections.includes("activity") ? [{ label: "Activity", icon: SECTION_LABELS.activity.icon, open: active === "activity", to: "activity" as const }] : []),
+    ...(rest.length ? [{ label: "Settings", icon: <Gear size={ICON_SIZE.md} />, open: active !== "overview" && active !== "activity", to: rest[0] }] : []),
   ];
   return <nav aria-label="CAIRN administration sections" className="shared-workspace-topbar">
     <div className="shared-workspace-tabs" ref={tabsRef}>
@@ -173,8 +174,8 @@ export function CairnAdminPanel({ accessToken, section, sections, view, isLoadin
   const { label, intro, empty } = SECTION_LABELS[section];
   const body = section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />;
   return <section className="shared-page-content rm-system-page">
-    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} Read only.`} breadcrumb={breadcrumbs(["CAIRN administration", "/cairn/admin"], ...(section === "overview" ? [] : [["Settings"] as [string]]), [label])} title={label} />
-    {section === "overview" ? body : <SectionedSettings label="CAIRN settings sections" onOpen={(key) => onNavigate(key as CairnAdminSection)} open={section} sections={sections.filter((key) => key !== "overview").map((key) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? body : null }))} />}
+    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} Read only.`} breadcrumb={breadcrumbs(["CAIRN administration", "/cairn/admin"], ...(section === "overview" || section === "activity" ? [] : [["Settings"] as [string]]), [label])} title={label} />
+    {section === "overview" || section === "activity" ? body : <SectionedSettings label="CAIRN settings sections" onOpen={(key) => onNavigate(key as CairnAdminSection)} open={section} sections={sections.filter((key) => key !== "overview" && key !== "activity").map((key) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? body : null }))} />}
   </section>;
 }
 

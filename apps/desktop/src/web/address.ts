@@ -61,6 +61,8 @@ const ITEMS = [
 ];
 
 const isSystemPage = (name: string) => name !== "overview" && name !== "settings" && (SYSTEM_SECTIONS as readonly string[]).includes(name);
+/** The pages listed beside the settings, which their address says; the others are tabs of their own. */
+const LISTED_WITH_SETTINGS = ["users", "jobs", "console"];
 
 /** An address as its path parts and its query. */
 function split(address: string) {
@@ -128,8 +130,8 @@ export function publicAddress(address: string): string {
     out = ["orgs", shortId(second), ...(third === "administration" ? ["settings", ...submenu()] : parts.slice(2))];
   } else if (first === "system" && second) {
     if (second === "settings") out = [first, second, ...submenu()];
-    else if (isSystemPage(second)) out = [first, "settings", second];
-  } else if (first === "cairn" && second === "admin") { if (third) out = ["cairn", "admin", "settings", third]; }
+    else if (LISTED_WITH_SETTINGS.includes(second)) out = [first, "settings", second];
+  } else if (first === "cairn" && second === "admin") { if (third && third !== "activity") out = ["cairn", "admin", "settings", third]; }
   else if (first === "cairn" && second) out = ["cairn", longId(second)];
   else if (first === "profile") out = ["profile", ...submenu()];
   return out ? join(out, query, hash) : internal;

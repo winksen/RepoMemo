@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { KnowledgeMapPanel, RepositoriesPanel, ReviewQueuePanel, WorkspaceHealthPanel } from "../lazy";
 import type { WorkspaceSection } from "../constants";
+import { AiUsagePanel } from "../settings/AiUsagePanel";
 import { DecisionsSection } from "./DecisionsSection";
 import { EvidenceSection } from "./EvidenceSection";
 import { MemorySection } from "./MemorySection";
@@ -26,6 +27,7 @@ export const SECTION_HEADINGS: Record<Exclude<WorkspaceSection, "overview">, { t
   tasks: { title: "Tasks", description: "Assigned, trackable actions." },
   projects: { title: "Projects", description: "Tasks grouped toward a goal." },
   people: { title: "People & activity", description: "Who has access, and what people and the AI did." },
+  "ai-usage": { title: "AI usage", description: "How often AI was called here, and the daily limit." },
   settings: { title: "Workspace settings", description: "Look, access, AI and data." },
 };
 
@@ -46,6 +48,7 @@ export function SectionContent({ page }: { page: WorkspacePage }) {
     case "tasks": return <Grid width="tasks-only"><Panel><TasksSection key={workspaceId} page={page} /></Panel></Grid>;
     case "projects": return <Grid><Panel><ProjectsSection key={workspaceId} page={page} /></Panel></Grid>;
     case "people": return <Grid width="people-only"><Panel><PeopleSection key={workspaceId} page={page} /></Panel></Grid>;
+    case "ai-usage": return <div className="rm-system-page"><AiUsagePanel accessToken={accessToken} key={workspaceId} workspaceId={workspaceId} /></div>;
     case "settings": return <Grid width="settings-only"><SettingsSection key={workspaceId} page={page} /></Grid>;
   }
 }

@@ -80,7 +80,7 @@ export type AuthMode = "sign-in" | "sign-up";
 
 export type PageState = "restoring" | "unauthenticated" | "enrol" | "ready" | "error";
 
-export type WorkspaceSection = "overview" | "evidence" | "documents" | "repositories" | "retrieval" | "map" | "health" | "review" | "memory" | "decisions" | "tasks" | "projects" | "people" | "settings";
+export type WorkspaceSection = "overview" | "evidence" | "documents" | "repositories" | "retrieval" | "map" | "health" | "review" | "memory" | "decisions" | "tasks" | "projects" | "people" | "ai-usage" | "settings";
 
 /** The tabs of an organization's page (`/orgs/<id>`, `/orgs/<id>/workspaces`, `/orgs/<id>/administration`). */
 export type OrganizationSection = "overview" | "workspaces" | "administration";
@@ -97,11 +97,11 @@ export type OrganizationNavigation = {
   cancelOrganizationCreation: () => void;
 };
 
-export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "documents", "repositories", "retrieval", "map", "health", "review", "memory", "decisions", "tasks", "projects", "people", "settings"];
+export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "documents", "repositories", "retrieval", "map", "health", "review", "memory", "decisions", "tasks", "projects", "people", "ai-usage", "settings"];
 
-export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "settings"]);
+export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "ai-usage", "settings"]);
 
-/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People and Settings are tabs of their own. */
+/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People, AI usage and Settings are tabs of their own. */
 export type WorkspaceGroup = "overview" | "files" | "knowledge" | "work" | "insights";
 
 export const WORKSPACE_GROUPS: ReadonlyArray<{ key: WorkspaceGroup; label: string; sections: WorkspaceSection[] }> = [

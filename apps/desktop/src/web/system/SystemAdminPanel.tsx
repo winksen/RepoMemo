@@ -30,13 +30,18 @@ const SECTION_LABELS: Record<SystemSection, { label: string; icon: ReactNode }> 
   console: { label: "Console", icon: <Terminal size={ICON_SIZE.md} /> },
 };
 
-/** Tabs of the System area: Overview, and Settings for every other section, listed beside them (V0.14.197). */
+/** What is there to read has a tab of its own; every other section is listed beside the settings. */
+const TABS = ["overview", "usage", "logs", "audit", "settings"] as const;
+type SystemTab = (typeof TABS)[number];
+const tabOf = (section: SystemSection): SystemTab => (TABS as readonly SystemSection[]).includes(section) ? section as SystemTab : "settings";
+
+/** Tabs of the System area. */
 export function SystemNavigation({ active, onNavigate }: { active: SystemSection; onNavigate: (section: SystemSection) => void }) {
   const { ref: tabsRef, indicator } = useTabIndicator();
   return <nav aria-label="System sections" className="shared-workspace-topbar">
     <div className="shared-workspace-tabs" ref={tabsRef}>
-      {(["overview", "settings"] as const).map((tab) => {
-        const isActive = tab === (active === "overview" ? "overview" : "settings");
+      {TABS.map((tab) => {
+        const isActive = tab === tabOf(active);
         return <Button aria-current={isActive ? "page" : undefined} className={isActive ? "active" : ""} key={tab} onClick={() => onNavigate(tab)} type="button" variant="secondary">{SECTION_LABELS[tab].icon}<span className="shared-workspace-tab-label">{SECTION_LABELS[tab].label}</span></Button>;
       })}
       {indicator}
@@ -66,16 +71,18 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   workspaces: SharedWorkspace[];
 }) {
   // The other pages of the server, in the list beside the settings; only the open one is drawn.
-  const pages: Array<[Exclude<SystemSection, "overview" | "settings">, ReactNode]> = [
-    ["usage", <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />],
+  const pages: Array<[Exclude<SystemSection, SystemTab>, ReactNode]> = [
     ["users", <UsersSection accessToken={accessToken} session={session} />],
-    ["logs", <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />],
     ["jobs", <JobsSection accessToken={accessToken} canChange={session.is_system_admin === true} />],
-    ["audit", <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />],
     ["console", <SystemConsole accessToken={accessToken} />],
   ];
-  const header = (actions?: ReactNode) => <PageHeader actions={actions} breadcrumb={breadcrumbs(["System", "/system/overview"], ...(section === "overview" || section === "settings" ? [] : [["Settings", "/system/settings"] as [string, string]]), [SECTION_LABELS[section].label])} description={SECTION_INTRO[section]} title={SECTION_LABELS[section].label} />;
+  const tab = tabOf(section);
+  const header = (actions?: ReactNode) => <PageHeader actions={actions} breadcrumb={breadcrumbs(["System", "/system/overview"], ...(tab === "settings" && section !== "settings" ? [["Settings", "/system/settings"] as [string, string]] : []), [SECTION_LABELS[section].label])} description={SECTION_INTRO[section]} title={SECTION_LABELS[section].label} />;
   return <section className="shared-page-content rm-system-page">
-    {section === "overview" ? <OverviewSection accessToken={accessToken} header={header} /> : <SettingsSection accessToken={accessToken} header={header} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />}
+    {tab === "overview" ? <OverviewSection accessToken={accessToken} header={header} />
+      : tab === "settings" ? <SettingsSection accessToken={accessToken} header={header} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />
+      : <>{header()}{tab === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />
+        : tab === "logs" ? <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />
+        : <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />}</>}
   </section>;
 }
