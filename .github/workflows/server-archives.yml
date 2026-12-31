@@ -279,7 +279,8 @@ jobs:
           # A standard user, and what they could make under ProgramData before an install: a data folder of their own, and a
           # settings file of their own in a folder an administrator made.
           $password = "Check-" + [guid]::NewGuid().ToString("N") + "-a1"
-          net user rmcheck $password /add | Out-Null
+          # /y: it asks before it takes a password of more than 14 characters.
+          net user rmcheck $password /add /y | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "could not make the standard user" }
           $planted = Join-Path $env:ProgramData "RepoMemoPlanted"
           New-Item -ItemType Directory -Force -Path $planted | Out-Null
