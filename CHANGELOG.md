@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.9 (2026-12-31)
+
+Company certificates
+
+### Added
+- The desktop app trusts the authorities of the system's certificate store as well as the public ones, so a server behind a company authority works with no setting. A certificate named in `repomemo-desktop.json` keeps working as before.
+
+### Checks
+- `cargo check --tests` passes for the desktop app; the added crate (`rustls-native-certs`) was already locked. No test: it needs a server signed by an authority in the store. **Not run**: that case on any system.
+
 ## V0.15.8 (2026-12-31)
 
 Files of a release, listed
