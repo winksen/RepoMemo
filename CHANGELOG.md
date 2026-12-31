@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.22 (2026-12-31)
+
+Release build: the personal edition on each system
+
+### Changed
+- The personal installer and the portable zip for Windows are now installed, opened and tried in CI before they are kept, as the Linux files are since V0.15.21: the server beside the app must keep the personal edition's rules, and removing the app must keep the person's work. A file that fails stops the release.
+
+### Checks
+- The workflow was read and its container rules checked; it has not run.
+
 ## V0.15.21 (2026-12-31)
 
 Personal edition for Linux

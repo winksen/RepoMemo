@@ -21,6 +21,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "scripts/package-desktop.mjs"
+      - "scripts/try-personal.mjs"
       - ".github/workflows/desktop-windows.yml"
   workflow_dispatch:
 
@@ -311,6 +312,43 @@ jobs:
           Copy-Item apps/desktop/src-tauri/THIRD_PARTY_NOTICES.md $folder
           New-Item -ItemType File (Join-Path $folder "portable") | Out-Null
           Compress-Archive -Path $folder -DestinationPath "dist-personal-ci/RepoMemo-Personal_${version}_x64-portable.zip"
+      # The files a person downloads, tried as they would be used (V0.15.22): a broken one stops the release.
+      - name: The installer installs, opens, its server keeps the personal edition's rules, and removing it keeps the work
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $setup = (Resolve-Path "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe").Path
+          $run = Start-Process -FilePath $setup -ArgumentList "/S" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "the installer exited with code $($run.ExitCode)" }
+          $dir = Join-Path $env:LOCALAPPDATA "RepoMemo"
+          $server = Join-Path $dir "repomemo-server.exe"
+          if (-not (Test-Path $server)) { throw "the installer left no server beside the app" }
+          $program = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notin "uninstall.exe", "repomemo-server.exe" | Select-Object -First 1
+          $app = Start-Process -FilePath $program.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the installed app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          node scripts/try-personal.mjs $server
+          if ($LASTEXITCODE -ne 0) { throw "the installed server failed its try" }
+          # What stands for a person's work.
+          New-Item -ItemType Directory -Force (Join-Path $dir "data") | Out-Null
+          Set-Content -Path (Join-Path $dir "data\kept.txt") -Value "kept"
+          Start-Process -FilePath (Join-Path $dir "uninstall.exe") -ArgumentList "/S", "_?=$dir" -Wait
+          if (Test-Path $server) { throw "removing it left the server" }
+          if (-not (Test-Path (Join-Path $dir "data\kept.txt"))) { throw "a silent removal took the person's work" }
+      - name: The portable zip unpacks to a copy that opens, with a server that keeps the rules
+        shell: pwsh
+        run: |
+          $unpacked = Join-Path $env:RUNNER_TEMP "portable"
+          Expand-Archive -Path (Get-Item "dist-personal-ci/*-portable.zip").FullName -DestinationPath $unpacked
+          $dir = Join-Path $unpacked "RepoMemo"
+          if (-not (Test-Path (Join-Path $dir "portable"))) { throw "the zip lacks the file that makes the copy portable" }
+          $app = Start-Process -FilePath (Join-Path $dir "repomemo-desktop.exe") -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the portable app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
+          node scripts/try-personal.mjs (Join-Path $dir "repomemo-server.exe")
+          if ($LASTEXITCODE -ne 0) { throw "the portable server failed its try" }
       - name: One SHA256SUMS, and the sizes
         shell: pwsh
         run: |
