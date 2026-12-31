@@ -385,6 +385,9 @@ gh workflow run ci.yml --ref <branch>           # everything on a branch without
 | Ways to run it | Without the edge, with a certificate of one's own, the API alone, one address, two origins, Prometheus |
 | Image scan | High and critical vulnerabilities in the four images |
 
+**All checks** is the one result to require before a merge. It waits for every job of the level that ran and fails when one of them
+failed or was cancelled; the browser journeys are left out while they are advisory.
+
 A fault that only Windows, macOS or PostgreSQL shows is therefore found by the full check, not by each push: add the label before
 merging a change of storage, of an installer or of a workflow.
 

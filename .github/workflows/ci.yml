@@ -1389,3 +1389,48 @@ jobs:
     needs: level
     if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
     uses: ./.github/workflows/desktop-macos.yml
+
+  # The one result `main` asks for (V0.15.35), whichever level ran. A job that the level leaves out is skipped, and that is fine; one
+  # that was skipped because another failed is caught by the one that failed. `always()`: a job that is itself skipped would count
+  # as passed. The browser journeys are not in the list while they are advisory; `npm run container:check` refuses any other gap.
+  all-checks:
+    name: All checks
+    if: always()
+    needs:
+      - level
+      - versions
+      - web
+      - images
+      - container-files
+      - compose
+      - image-scan
+      - web-image
+      - same-origin
+      - cross-origin
+      - converter-image
+      - monitoring
+      - upgrade-from-previous
+      - volume-restore
+      - upgrade-script
+      - volume-migration
+      - compose-no-edge
+      - edge-certificates
+      - api-only
+      - images-arm64
+      - rust-tests
+      - postgres-tests
+      - shell-tests
+      - rust-lint
+      - rust-policy
+      - server-packages
+      - desktop-windows
+      - desktop-linux
+      - desktop-macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq --raw-output 'to_entries[] | "\(.value.result)\t\(.key)"' <<< "$NEEDS"
+          jq --exit-status '.level.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"

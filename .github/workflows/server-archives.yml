@@ -149,6 +149,38 @@ jobs:
           if [ -e /opt/repomemo ] || ls -d /opt/repomemo-* 2> /dev/null; then echo "the program is still there"; exit 1; fi
           sudo test -s /etc/repomemo/repomemo.env
           sudo test -d /var/lib/repomemo/workspace-data
+      # shortcut: the older one is the same program under the number 0.0.1, so it proves the package's part of an upgrade; CI's
+      # upgrade-from-previous job is the one that starts from the data of an older release.
+      - name: An older .deb is upgraded, and the new program runs on the same settings and data
+        if: matrix.os == 'linux'
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          older="$RUNNER_TEMP/older"
+          name="repomemo-server-0.0.1-linux-${{ matrix.arch }}"
+          mkdir -p "$older"
+          tar -xzf dist-server/repomemo-server-*.tar.gz -C "$older"
+          mv "$older"/repomemo-server-* "$older/$name"
+          echo 0.0.1 > "$older/$name/VERSION"
+          tar -czf "$older/$name.tar.gz" -C "$older" "$name"
+          sh deploy/direct/package-linux.sh "$older/$name.tar.gz" "$older"
+          runs() {
+            for attempt in $(seq 1 60); do
+              if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+              sleep 1
+            done
+            curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null || { sudo journalctl -u repomemo --no-pager -n 80; return 1; }
+            test "$(sudo readlink "/proc/$(pgrep -x repomemo-server)/exe")" = "/opt/repomemo-$1/bin/repomemo-server"
+          }
+          sudo apt-get install -y "$older/$name.deb"
+          runs 0.0.1
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo touch /var/lib/repomemo/workspace-data/kept
+          sudo apt-get install -y "./$(ls dist-server/repomemo-server-*.deb)"
+          runs "$version"
+          test "$before" = "$(sudo sha256sum /etc/repomemo/repomemo.env)"
+          sudo test -e /var/lib/repomemo/workspace-data/kept
+          if [ -e /opt/repomemo-0.0.1 ]; then echo "the older program is still there"; exit 1; fi
+          sudo apt-get remove -y repomemo-server
       - name: The packages install and go on Debian 12 and Fedora, and the server finds its libraries
         if: matrix.os == 'linux'
         run: |
@@ -200,6 +232,34 @@ jobs:
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
           if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
+      # shortcut: the same program under the number 0.0.1, as for the .deb.
+      - name: An older installer is upgraded, and the new server answers on the same settings
+        if: matrix.os == 'windows'
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          $source = (Get-ChildItem (Join-Path $env:RUNNER_TEMP "unpacked") -Directory | Select-Object -First 1).FullName
+          $older = Join-Path $env:RUNNER_TEMP "older.msi"
+          wix build deploy/windows-msi/RepoMemo.wxs -arch x64 -d "Version=0.0.1" -d "Source=$source" -b deploy/windows-msi -ext WixToolset.Util.wixext -ext WixToolset.UI.wixext -pdbtype none -o $older
+          if ($LASTEXITCODE -ne 0) { throw "the older installer did not build" }
+          $settings = Join-Path $env:ProgramData "RepoMemo\repomemo.env"
+          function Install([string]$Msi, [string]$Expected) {
+            $run = Start-Process msiexec -ArgumentList "/i", "`"$Msi`"", "/qn", "/l*v", "upgrade.log" -Wait -PassThru
+            if ($run.ExitCode -ne 0) { Get-Content upgrade.log -Tail 80; throw "msiexec exited with code $($run.ExitCode) for $Expected" }
+            $listed = @(Get-ItemProperty "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*" | Where-Object { $_.PSObject.Properties["DisplayName"] -and $_.DisplayName -eq "RepoMemo Server" })
+            if ($listed.Count -ne 1 -or $listed[0].DisplayVersion -ne $Expected) { throw "Windows lists '$($listed.DisplayVersion)', not $Expected alone" }
+            foreach ($attempt in 1..60) {
+              try { Invoke-WebRequest http://127.0.0.1:3020/health -UseBasicParsing | Out-Null; return } catch { Start-Sleep -Seconds 2 }
+            }
+            throw "the server of $Expected did not answer"
+          }
+          Install $older "0.0.1"
+          $before = (Get-FileHash $settings).Hash
+          $new = (Get-Item "dist-server/repomemo-server-*.msi").FullName
+          Install $new $version
+          if ((Get-FileHash $settings).Hash -ne $before) { throw "the upgrade changed the settings" }
+          $run = Start-Process msiexec -ArgumentList "/x", "`"$new`"", "/qn" -Wait -PassThru
+          if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
       # SW-1 and SW-3 of the sweep of 2026-12-10 (V0.11.447): each must be refused, or the job fails.
       - name: The installers refuse what a standard user planted, and a PORT that is not a number
         if: matrix.os == 'windows'

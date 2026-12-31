@@ -2,6 +2,20 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.35 (2026-12-31)
+
+One result, and updates are tried
+
+### Added
+- *All checks*: one result for a whole run, whichever level it was. It waits for every job that is not advisory and fails when one failed, was cancelled or never got to say how much to check. It is the one to require before a merge.
+- The full check updates what a person has installed. The personal edition for Windows goes from an older number to the new one as the app's updater would do it, and must keep the work, the saved server and open. The `.deb` and the server's Windows installer are upgraded the same way: the new program answers, the settings are the same bytes and the older version is gone.
+
+### Checks
+- The container check refuses a job that *All checks* does not wait for, and an *All checks* that could be skipped (tried on a broken copy). Its verdict was tried with a passed, failed, cancelled and skipped job. The syntax of the three changed workflows and the documents pass.
+- Not run: the update tries, which need the Windows and Linux machines of CI.
+- Not covered: the older installation is this commit under the number 0.0.1, since no release is published yet, so a change of the data between two releases is left to the upgrade job. The `.rpm`, the Linux app and the app's own updater, which needs the signed feed, are not updated here.
+- Not done: `main` does not ask for *All checks* yet. That is a setting of the repository, to make once it has passed.
+
 ## V0.15.34 (2026-12-31)
 
 Checks in three levels
@@ -141,7 +155,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.108).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.109).
 
 ## V0.15.23 (2026-12-31)
 

@@ -181,6 +181,14 @@ if (!/docker compose up\b[^\n]*--no-build[^\n]*--wait\b/.test(ci)) problems.push
   for (const [name, target] of [["server", "server"], ["web", "webapp"], ["edge", "edge"]]) {
     if (!new RegExp(`docker build[^\\n]*--target ${target}\\b[^\\n]*--tag repomemo-${name}:local`).test(images)) problems.push(`the images job of ci.yml does not build the ${name} image`);
   }
+  // The one result `main` asks for waits for every job, but the browser journeys while they are advisory (V0.15.35).
+  const verdict = jobs.find(([name]) => name === "all-checks")?.[1] ?? "";
+  const waitsFor = [...verdict.matchAll(/^      - ([\w-]+)$/gm)].map(([, name]) => name);
+  const advisory = jobs.filter(([, body]) => /^    continue-on-error: true$/m.test(body)).map(([name]) => name);
+  for (const [name] of jobs) {
+    if (name !== "all-checks" && !advisory.includes(name) && !waitsFor.includes(name)) problems.push(`"All checks" of ci.yml does not wait for the ${name} job`);
+  }
+  if (!/^    if: always\(\)$/m.test(verdict) || !/\.level\.result == "success"/.test(verdict)) problems.push('"All checks" of ci.yml can be skipped, which GitHub counts as passed');
   const builders = ["images", "images-arm64", "upgrade-script"];
   for (const [name, body] of jobs) {
     if (builders.includes(name)) continue;

@@ -326,6 +326,40 @@ jobs:
           Start-Process -FilePath (Join-Path $dir "uninstall.exe") -ArgumentList "/S", "_?=$dir" -Wait
           if (Test-Path $server) { throw "removing it left the server" }
           if (-not (Test-Path (Join-Path $dir "data\kept.txt"))) { throw "a silent removal took the person's work" }
+      # shortcut: the older one is this commit under the number 0.0.1, so it proves the installer's part of an update and not a change
+      # of the data; install the previous release's file here once one is published. The app's own updater needs the signed feed.
+      - name: An older installation is updated in place, and keeps the work and the settings
+        shell: pwsh
+        run: |
+          $version = node -p "require('./package.json').version"
+          @{ version = "0.0.1"; build = @{ beforeBuildCommand = "" } } | ConvertTo-Json | Set-Content apps/desktop/src-tauri/tauri.older.conf.json
+          Push-Location apps/desktop
+          npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json --config src-tauri/tauri.older.conf.json
+          if ($LASTEXITCODE -ne 0) { throw "the older installer did not build" }
+          Pop-Location
+          $dir = Join-Path $env:LOCALAPPDATA "RepoMemo"
+          $work = Join-Path $dir "data\updated.txt"
+          $settings = Join-Path $env:APPDATA "com.repomemo.desktop\server.json"
+          function Install([string]$Setup, [string[]]$With, [string]$Expected) {
+            $run = Start-Process -FilePath (Resolve-Path $Setup).Path -ArgumentList $With -Wait -PassThru
+            if ($run.ExitCode -ne 0) { throw "$Setup exited with code $($run.ExitCode)" }
+            $found = (Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\RepoMemo").DisplayVersion
+            if ($found -ne $Expected) { throw "Windows lists version '$found', not $Expected" }
+          }
+          Install "target/release/bundle/nsis/RepoMemo_0.0.1_x64-setup.exe" @("/S") "0.0.1"
+          New-Item -ItemType Directory -Force (Split-Path $work), (Split-Path $settings) | Out-Null
+          Set-Content -Path $work -Value "kept"
+          Set-Content -Path $settings -Value '{ "server_url": "https://memo.example.com" }'
+          # As the app's updater runs it.
+          Install "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe" @("/S", "/UPDATE") $version
+          $program = Get-ChildItem $dir -Filter *.exe | Where-Object Name -notin "uninstall.exe", "repomemo-server.exe" | Select-Object -First 1
+          if (-not $program.VersionInfo.FileVersion.StartsWith($version)) { throw "the program is still $($program.VersionInfo.FileVersion)" }
+          if (-not (Test-Path $work)) { throw "the update took the person's work" }
+          if ((Get-Content $settings -Raw) -notmatch "memo.example.com") { throw "the update changed the saved server" }
+          $app = Start-Process -FilePath $program.FullName -PassThru
+          Start-Sleep -Seconds 25
+          if ($app.HasExited) { throw "the updated app exited with code $($app.ExitCode)" }
+          Stop-Process -Id $app.Id -Force
       - name: The portable zip unpacks to a copy that opens, with a server that keeps the rules
         shell: pwsh
         run: |
