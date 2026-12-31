@@ -43,6 +43,9 @@ const KINDS = [
   [/^repomemo-server-.*-linux-arm64\./, "Linux arm64", "Whoever runs the server"],
   [/^repomemo-server-.*-linux-x64\./, "Linux x64", "Whoever runs the server"],
   [/^repomemo-server-.*-windows-x64\./, "Windows x64", "Whoever runs the server"],
+  [/^repomemo-console-.*-linux-arm64$/, "Linux arm64", "An administrator, without the server"],
+  [/^repomemo-console-.*-linux-x64$/, "Linux x64", "An administrator, without the server"],
+  [/^repomemo-console-.*-windows-x64\.exe$/, "Windows x64", "An administrator, without the server"],
   [/^repomemo-compose-.*\.tar\.gz$|^quickstart\.sh$/, "Any with Docker", "Whoever runs the server"],
 ];
 

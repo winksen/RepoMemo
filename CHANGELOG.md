@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.15 (2026-12-31)
+
+Console as its own download
+
+### Added
+- A release holds `repomemo-console` by itself for Linux x64 and arm64 and Windows x64, listed in the file table, summed, attested and, on Windows, signed when a certificate is set. macOS has no server build yet, so no console download either.
+
+### Checks
+- The release notes tests and `container:check` pass. **Not run**: the workflow.
+
 ## V0.15.14 (2026-12-31)
 
 Linux on Arm: the server

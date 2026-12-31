@@ -64,7 +64,7 @@ jobs:
         run: |
           npm ci
           VITE_REPOMEMO_API_URL="" npm run build
-          cargo build --release --locked -p repomemo-server
+          cargo build --release --locked -p repomemo-server -p repomemo-console
           node scripts/third-party-notices.mjs --out THIRD_PARTY_NOTICES.md
       - name: Sign the server (Windows, only when the repository has a certificate)
         if: matrix.os == 'windows'
@@ -72,13 +72,25 @@ jobs:
         env:
           WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
           WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-        run: ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe
+        run: |
+          ./scripts/sign-windows.ps1 -Path target/release/repomemo-server.exe
+          ./scripts/sign-windows.ps1 -Path target/release/repomemo-console.exe
       - name: Pack it
         shell: bash
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/package-server.mjs \
             --binary "target/release/${{ matrix.binary }}" --web apps/desktop/dist \
             --os "${{ matrix.os }}" --arch "${{ matrix.arch }}" --out dist-server --notices THIRD_PARTY_NOTICES.md
+      # The console on its own, for an administrator who does not install the server.
+      - name: The console as a download of its own
+        shell: bash
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          suffix=""
+          if [ "${{ matrix.os }}" = "windows" ]; then suffix=".exe"; fi
+          file="dist-server/repomemo-console-${version}-${{ matrix.os }}-${{ matrix.arch }}${suffix}"
+          cp "target/release/repomemo-console${suffix}" "$file"
+          "$file" --version
       - name: The binary is for this platform
         shell: bash
         run: |
@@ -193,11 +205,11 @@ jobs:
         if: github.ref_type == 'tag'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: dist-server/repomemo-server-*
+          subject-path: dist-server/repomemo-*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: server-${{ matrix.os }}-${{ matrix.arch }}
-          path: dist-server/repomemo-server-*
+          path: dist-server/repomemo-*
           if-no-files-found: error
       - name: Build evidence
         if: always()

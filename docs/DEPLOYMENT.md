@@ -80,6 +80,9 @@ it, then move it away.
 
 ### As a direct install
 
+An administrator who only needs the console downloads `repomemo-console-<version>-<system>-<processor>` by itself, checks it against
+`SHA256SUMS` and, on Linux, runs `chmod +x` on it. It needs no install.
+
 1. Download the archive for your system and `SHA256SUMS` from the release, and check it (`sha256sum --check --ignore-missing SHA256SUMS`).
 2. Unpack it and run its installer: Linux `sudo sh service/install.sh --generate-secrets --start`; Windows, in an administrator PowerShell,
    `.\service\install.ps1 -GenerateSecrets -Start`. For a PostgreSQL that is there already, put its address in a file and add

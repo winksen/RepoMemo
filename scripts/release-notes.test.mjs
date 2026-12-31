@@ -53,10 +53,12 @@ test("the files of a release are listed with their system, size and reader", () 
     { name: "RepoMemo_1.2.4_x64-setup.exe", bytes: 10_485_760 },
     { name: "RepoMemo_1.2.4_x64-setup.exe.sig", bytes: 100 },
     { name: "SHA256SUMS", bytes: 100 },
+    { name: "repomemo-console-1.2.4-windows-x64.exe", bytes: 1_048_576 },
   ]);
   assert.ok(table.includes("| `RepoMemo-Personal_1.2.4_x64-setup.exe` | Windows x64 | 50.0 MB | One person, on their own computer |"));
   assert.ok(table.includes("| 10.0 MB | A team's server |"));
   assert.ok(!table.includes(".sig") && !table.includes("SHA256SUMS"));
+  assert.ok(table.includes("| Windows x64 | 1.0 MB | An administrator, without the server |"));
   assert.equal(fileTable([]), "");
 });
 
