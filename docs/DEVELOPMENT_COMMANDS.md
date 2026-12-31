@@ -341,16 +341,52 @@ After changing a data transfer object in `crates/domain/src/lib.rs`, run
 `types:generate` and commit the result. `src/types.ts` re-exports the generated
 types that match; only types the client shapes differently are written by hand.
 
-CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
-request: the version check, Rust tests on Linux and Windows (the desktop crate
-is left out), the web type check, the web client tests, the accessibility check, the generated-types check, `npm audit --omit=dev`, `cargo deny`
-(policy in `deny.toml`), `cargo fmt --all --check`, clippy with `-D warnings`, and the two
-linters whose backlog may only shrink: ESLint and `clippy:check`.
-Licenses and banned crates are checked as well; duplicate versions only warn.
-Two jobs try the container for real: one writes a `.env` with throwaway secrets, runs
-`docker compose up --build --detach --wait` and asks `/health/ready` through the proxy, and one builds the
-server, web and proxy images for `linux/arm64` on an arm64 runner, checks their architecture, starts the stack from them and runs the
-same first hour (`scripts/smoke-test.mjs`) (nothing is published). Both build the Rust server in the image, so they take a while.
+## What CI Checks, And When
+
+| When | What runs | Workflow |
+| --- | --- | --- |
+| Every push to a pull request or to `main` | The checks of every push, below | `ci.yml` |
+| A pull request with the label `full-check`, on adding the label and on each push while it is there | Everything | `ci.yml` |
+| Each night that `main` has changed | Everything, and the release images for both processors | `nightly.yml` |
+| A `v*` tag | Everything, beside the builds of the release; the draft waits for all of it | `release.yml` |
+| By hand, on any branch | Everything | *Actions*, *CI*, *Run workflow* |
+| Weekly | Whether the image reuses its built dependencies; the [security sweep](SECURITY_SWEEPS.md) | `image-cache.yml`, `security-sweep.yml` |
+
+```powershell
+gh pr edit <number> --add-label full-check      # ask for everything; --remove-label goes back to the short set at the next push
+gh workflow run ci.yml --ref <branch>           # everything on a branch without a pull request
+```
+
+**The checks of every push:**
+
+| Job | What it proves |
+| --- | --- |
+| Repository rules | Versions, migrations, documents, addresses, routes, templates, both lint backlogs, licences of what is shipped, and each check's own tests |
+| Container files | The init scripts, the quick start, the compose files and the two proxy samples, with nothing built |
+| Web client | Types, lint, generated types, OpenAPI and its clients, accessibility, tests, build, first load, production advisories |
+| rustfmt and clippy | Format, and clippy with `-D warnings` |
+| Rust tests | The workspace on Linux, with SQLite |
+| Desktop shell tests | The app's own Rust code on Linux |
+| Licenses, bans and advisories | `cargo deny` over the whole workspace (`deny.toml`) |
+| Images | The server, web and proxy images of the commit, built once for every job that runs them |
+| The stack | `docker compose up`, the first hour, the API as every role, the personal edition's rules |
+| Browser journeys (advisory) | A person's first day in a browser, with a scripted AI provider |
+
+**What the full check adds:**
+
+| Jobs | What they prove |
+| --- | --- |
+| Rust tests and desktop shell tests on Windows, and the shell on macOS | The same code on the other systems |
+| Storage and server on PostgreSQL 15 | The suites of both on the oldest supported PostgreSQL |
+| Server | The archives, `.deb`, `.rpm` and `.msi`, built, installed as services and removed |
+| Windows, Linux and macOS apps | The installers of both editions, built, installed, opened, updated and removed |
+| Images for arm64 | Built and walked through the first hour on an arm64 machine |
+| Upgrades and restores | From the previous release, from a single volume, by the upgrade script, and into a second stack |
+| Ways to run it | Without the edge, with a certificate of one's own, the API alone, one address, two origins, Prometheus |
+| Image scan | High and critical vulnerabilities in the four images |
+
+A fault that only Windows, macOS or PostgreSQL shows is therefore found by the full check, not by each push: add the label before
+merging a change of storage, of an installer or of a workflow.
 
 ## Check A Running Server
 
@@ -637,4 +673,3 @@ reverse proxy. Do not mix `localhost` and `127.0.0.1`. `npm run build`
 writes `apps/desktop/dist/content-security-policy.txt`: send its content as the
 `Content-Security-Policy` header from whatever serves `dist/`, after building
 with `VITE_REPOMEMO_API_URL` set to the API address people will use.
-

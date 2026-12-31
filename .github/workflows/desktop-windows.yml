@@ -4,7 +4,7 @@
 name: Desktop Windows
 
 on:
-  # On a tag, release.yml calls this (V0.11.267).
+  # A full check of ci.yml calls this (V0.15.34), and release.yml on a tag (V0.11.267).
   workflow_call:
     secrets:
       WINDOWS_CERTIFICATE:
@@ -15,20 +15,7 @@ on:
         required: false
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
         required: false
-  pull_request:
-    paths:
-      - "apps/desktop/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - "scripts/package-desktop.mjs"
-      - "scripts/try-personal.mjs"
-      - ".github/workflows/desktop-windows.yml"
   workflow_dispatch:
-
-# A newer push ends the run of the older one.
-concurrency:
-  group: desktop-windows-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read

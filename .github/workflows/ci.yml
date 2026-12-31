@@ -1,18 +1,16 @@
-# Every push to main and every pull request (roadmap C8).
+# What is checked, and when (V0.15.34; the tables are in docs/DEVELOPMENT_COMMANDS.md).
 #
-# Blocking: versions agree, workspace templates valid, released migrations unchanged, Rust tests on Linux and Windows, the web type
-# check, web tests, accessibility rules and generated types, rustfmt and clippy, and security
-# advisories for the server's dependencies and the web client's production
-# dependencies. The container is tried for real (V0.3.23): the images are built once (V0.15.32), `docker compose up` starts the stack and
-# `/health/ready` answers through the proxy, and the server and proxy images are built for arm64 on a
-# native arm64 runner (nothing is published).
-# Advisory (reported, not blocking): duplicate crate versions.
+#   Every push: a pull request, and main. The rules of the repository, the web client, Rust on Linux, and one build of the images
+#   that the stack, the API checks and the browser journeys share. About a quarter of an hour.
+#   Everything: a pull request with the label `full-check`, each night that main has changed (nightly.yml), a release tag
+#   (release.yml) or by hand ("Run workflow"). Adds Windows, macOS, PostgreSQL, arm64, the installers, the server's packages,
+#   upgrades, restores and the image scan.
+#
+# A job that is only in the full check carries `if: needs.level.outputs.full == 'true'`.
+# Advisory (reported, not blocking): the browser journeys, and duplicate crate versions.
 #
 # Every action is pinned to a commit (the release it is, in the comment), and Dependabot proposes the next one
 # (.github/dependabot.yml); `npm run container:check` refuses an action that names a tag or branch.
-#
-# The desktop crate (apps/desktop/src-tauri) is left out of the Rust jobs: it
-# needs WebKit/GTK system libraries on Linux and is frozen as the local edition.
 
 name: CI
 
@@ -20,12 +18,17 @@ on:
   push:
     branches: [main]
   pull_request:
+    # `labeled`, so that adding full-check starts one. Any label starts a run; the labels decide what it checks.
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The event too: a push to main must not end the nightly run, nor the other way round.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -35,8 +38,21 @@ env:
   COMPOSE_FILE: docker-compose.yml:docker-compose.build.yml
 
 jobs:
+  level:
+    name: How much to check
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.level.outputs.full }}
+    steps:
+      - id: level
+        env:
+          FULL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' || contains(github.event.pull_request.labels.*.name, 'full-check') }}
+        run: |
+          echo "full=$FULL" >> "$GITHUB_OUTPUT"
+          if [ "$FULL" = "true" ]; then echo "Everything is checked." ; else echo "The checks of every push. Add the label full-check to the pull request for everything." ; fi | tee -a "$GITHUB_STEP_SUMMARY"
+
   versions:
-    name: Versions agree
+    name: Repository rules
     runs-on: ubuntu-latest
     steps:
       # The whole history, so a changed template can be compared with the file before it.
@@ -70,10 +86,10 @@ jobs:
         run: node --test scripts/check-routes.test.mjs
       - name: Templates are valid, and a changed one has a new version
         if: success() || failure()
-        run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+        run: node scripts/check-templates.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
       - name: Neither linter is owed more than before
         if: success() || failure()
-        run: node scripts/check-lint-backlog.mjs --base "${{ github.event.pull_request.base.sha || github.event.before }}"
+        run: node scripts/check-lint-backlog.mjs --base "${{ github.event.pull_request.base.sha || (github.ref_type == 'branch' && github.event.before) || 'HEAD^' }}"
       - name: The backlog check refuses what it should
         if: success() || failure()
         run: node --test scripts/check-lint-backlog.test.mjs
@@ -104,6 +120,18 @@ jobs:
       - name: The desktop packaging command checks what it is given
         if: success() || failure()
         run: node --test scripts/package-desktop.test.mjs
+      - name: The server packager checks what it is given
+        if: success() || failure()
+        run: npm run package:test
+      - name: The packages, for the licences of what is shipped
+        if: success() || failure()
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: The licence check refuses what it should
+        if: success() || failure()
+        run: node --test scripts/third-party-notices.test.mjs
+      - name: Every shipped component has an allowed licence
+        if: success() || failure()
+        run: node scripts/third-party-notices.mjs --check
 
   web:
     name: Web client
@@ -195,11 +223,125 @@ jobs:
           compression-level: 0
           retention-days: 3
 
+  # The files an operator starts from, with nothing built or started (one job since V0.15.34): the init scripts in shell and in
+  # PowerShell make a .env that Compose accepts and refuse to overwrite one (V0.4.23); the compose file alone names released images
+  # (V0.4.40); the quick start fetches, checks and unpacks a release (V0.4.41); Caddy and nginx accept the samples (V0.4.34).
+  container-files:
+    name: Container files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_FILE: docker-compose.yml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: The shell script makes a .env
+        if: success() || failure()
+        run: |
+          sh deploy/init.sh --host memo.example.com --output sh.env
+          grep -q '^REPOMEMO_HOST=memo.example.com$' sh.env
+          grep -q '^COMPOSE_PROFILES=edge,postgres$' sh.env
+          grep -Eq '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' sh.env
+          grep -q '^REPOMEMO_DB_DIR=$' sh.env
+          grep -Eq '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' sh.env
+          grep -Eq '^REPOMEMO_SECRET_KEY=[0-9a-f]{64}$' sh.env
+          test "$(stat -c %a sh.env)" = "600"
+          docker compose --env-file sh.env config --quiet
+      - name: It refuses to overwrite, and says why
+        if: success() || failure()
+        run: |
+          if sh deploy/init.sh --output sh.env; then echo "the second run should have been refused" >&2; exit 1; fi
+      - name: Two runs do not share secrets
+        if: success() || failure()
+        run: |
+          sh deploy/init.sh --no-edge --output other.env
+          test "$(grep '^REPOMEMO_JWT_SECRET=' sh.env)" != "$(grep '^REPOMEMO_JWT_SECRET=' other.env)"
+          grep -q '^COMPOSE_PROFILES=postgres$' other.env
+      - name: SQLite is one option away
+        if: success() || failure()
+        run: |
+          sh deploy/init.sh --sqlite --no-edge --output sqlite.env
+          grep -q '^COMPOSE_PROFILES=$' sqlite.env
+          grep -q '^REPOMEMO_DATABASE_URL=$' sqlite.env
+          docker compose --env-file sqlite.env config --format json | grep -q '"REPOMEMO_DB_DIR": "/var/lib/repomemo-db"'
+      - name: The PowerShell script makes the same
+        if: success() || failure()
+        shell: pwsh
+        run: |
+          ./deploy/init.ps1 -HostName memo.example.com -Output ps.env
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' -Quiet)) { throw "no strong JWT secret" }
+          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge,postgres$' -Quiet)) { throw "no edge and postgres profiles" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' -Quiet)) { throw "no database address" }
+          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DB_DIR=$' -Quiet)) { throw "the SQLite folder is not emptied" }
+          $failed = $false
+          try { ./deploy/init.ps1 -Output ps.env } catch { $failed = $true }
+          if (-not $failed) { throw "the second run should have been refused" }
+      - name: The PowerShell file is one Docker Compose accepts
+        if: success() || failure()
+        run: docker compose --env-file ps.env config --quiet
+      - name: A .env, as the init script makes it
+        if: success() || failure()
+        run: sh deploy/init.sh --no-edge
+      - name: The compose file names the released images and builds nothing
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
+      - name: Another registry is one setting
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 REPOMEMO_REGISTRY=registry.example.com/acme docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 registry.example.com/acme
+      - name: The build file is what adds a build
+        if: success() || failure()
+        run: REPOMEMO_VERSION=9.9.9 docker compose -f docker-compose.yml -f docker-compose.build.yml --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs built 9.9.9
+      - name: A release page with the container files and their sums
+        if: success() || failure()
+        run: |
+          mkdir -p "$RUNNER_TEMP/site/v9.9.9"
+          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/site/v9.9.9"
+          (cd "$RUNNER_TEMP/site/v9.9.9" && sha256sum repomemo-compose-9.9.9.tar.gz > SHA256SUMS)
+          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/again"
+          cmp "$RUNNER_TEMP/again/repomemo-compose-9.9.9.tar.gz" "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
+      - name: Fetch, check and unpack
+        if: success() || failure()
+        run: |
+          sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/repomemo"
+          test -f "$RUNNER_TEMP/repomemo/docker-compose.yml"
+          grep -q '^REPOMEMO_VERSION=9.9.9$' "$RUNNER_TEMP/repomemo/.env.example"
+      - name: The init makes a .env, and the stack is the released one
+        if: success() || failure()
+        working-directory: ${{ runner.temp }}/repomemo
+        run: |
+          sh deploy/init.sh --no-edge
+          grep -q '^REPOMEMO_VERSION=9.9.9$' .env
+          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/winksen
+      - name: A download that does not match its sums unpacks nothing
+        if: success() || failure()
+        run: |
+          echo tampered > "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
+          if sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/refused"; then echo "it should have refused" >&2; exit 1; fi
+          test ! -e "$RUNNER_TEMP/refused"
+      - name: Caddy accepts the Caddyfile
+        if: success() || failure()
+        run: |
+          docker run --rm --volume "$PWD/deploy/direct/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: nginx accepts the configuration
+        if: success() || failure()
+        run: |
+          mkdir -p certs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=memo.example.com" -keyout certs/privkey.pem -out certs/fullchain.pem
+          docker run --rm --volume "$PWD/deploy/direct/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
+            --volume "$PWD/certs:/etc/letsencrypt/live/memo.example.com:ro" \
+            nginx:1.31.7-alpine@sha256:892bb2152464f0c5d8972593a5f5afaf8054552580b699d95f8ff4af08c2d33d nginx -t
+
   # The compose file as a person runs it (roadmap O7b, V0.3.23): the stack is brought up with
   # throwaway secrets, the server must turn healthy and answer `/health/ready` through the proxy, which has
   # a certificate of its own for `localhost`.
   compose:
-    name: docker compose up
+    name: The stack, its first hour and the API as every role
     needs: images
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -392,7 +534,8 @@ jobs:
   # `.trivyignore` lists what is accepted, each with a reason.
   image-scan:
     name: Image scan
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -442,7 +585,8 @@ jobs:
   # and serves the app with the right headers, the single-page fallback, the runtime configuration and its health route.
   web-image:
     name: Web image
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -508,7 +652,8 @@ jobs:
   # one address serves the app and the API.
   same-origin:
     name: Web and API, same origin
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -557,7 +702,8 @@ jobs:
   # by script, and the third is refused.
   cross-origin:
     name: Two origins
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -596,6 +742,8 @@ jobs:
   # user, listen on its socket with no network and a read-only root, and say which LibreOffice it carries.
   converter-image:
     name: Converter image
+    needs: level
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -629,241 +777,11 @@ jobs:
           docker rm --force converter-ci || true
           docker volume rm converter-ci-socket || true
 
-  # The server as a release archive (V0.4.31): the web app and the server are built, packed by scripts/package-server.mjs,
-  # and the archive is unpacked in a clean folder, checked against its own checksums and started: it serves the app.
-  server-archive:
-    name: Server archive (linux x64)
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: The packager's own tests
-        run: npm run package:test
-      - name: Build the web app (for the page's own host) and the server
-        run: |
-          npm ci
-          VITE_REPOMEMO_API_URL="" npm run build
-          cargo build --release --locked -p repomemo-server
-      - name: Pack it
-        run: SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)" node scripts/package-server.mjs --binary target/release/repomemo-server --web apps/desktop/dist --os linux --arch x64 --out dist-server
-      - name: Unpack in a clean folder and check the checksums
-        run: |
-          mkdir "$RUNNER_TEMP/clean"
-          tar -xzf dist-server/repomemo-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/clean"
-          cd "$RUNNER_TEMP/clean"/repomemo-server-*-linux-x64
-          sha256sum --check SHA256SUMS
-          (cd "$GITHUB_WORKSPACE/dist-server" && sha256sum --check SHA256SUMS)
-      - name: Start it and ask for the app
-        run: |
-          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
-          mkdir "$RUNNER_TEMP/work"
-          cd "$RUNNER_TEMP/work"
-          REPOMEMO_JWT_SECRET="$(openssl rand -hex 32)" REPOMEMO_SECRET_KEY="$(openssl rand -hex 32)" \
-            REPOMEMO_SERVER_DATA_DIR=main REPOMEMO_WEB_DIR="$home/web" REPOMEMO_SERVER_ADDR=127.0.0.1:3020 \
-            "$home/bin/repomemo-server" > server.log 2>&1 &
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
-          curl --fail --silent http://127.0.0.1:3020/config.json | grep -q '"apiUrl":""'
-          curl --fail --silent http://127.0.0.1:3020/health | grep -q '"status":"ok"'
-      - name: Stop it, then install the archive as a systemd service (V0.4.32)
-        run: |
-          pkill -x repomemo-server || true
-          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
-          sudo sh "$home/service/install.sh" --generate-secrets --start
-          sudo systemd-analyze verify /etc/systemd/system/repomemo.service
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
-          systemctl is-active repomemo
-          sudo systemd-analyze security repomemo.service --no-pager | tail -3 || true
-          test "$(id -un repomemo)" = "repomemo"
-          test "$(sudo stat -c %a /etc/repomemo/repomemo.env)" = "600"
-          ps -o user= -C repomemo-server | grep -qx repomemo
-      - name: A second run changes nothing
-        run: |
-          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
-          before="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
-          sudo sh "$home/service/install.sh"
-          after="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
-          test "$before" = "$after"
-          systemctl is-active repomemo
-      - name: Removing the service keeps the data and the settings
-        run: |
-          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
-          sudo sh "$home/service/uninstall.sh"
-          test ! -e /etc/systemd/system/repomemo.service
-          if systemctl is-active repomemo; then echo "the service still runs" >&2; exit 1; fi
-          sudo test -d /var/lib/repomemo/workspace-data
-          sudo test -f /etc/repomemo/repomemo.env
-          sudo sh "$home/service/install.sh" --start
-          systemctl is-active repomemo
-      - name: The same archive installs on a PostgreSQL that is there already
-        run: |
-          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
-          docker run --detach --name install-db --publish 127.0.0.1:5433:5432 --env POSTGRES_PASSWORD=throwaway-test \
-            --volume "$PWD/deploy/postgres/init.sh:/docker-entrypoint-initdb.d/repomemo.sh:ro" \
-            postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
-          for attempt in $(seq 1 60); do
-            if docker exec install-db pg_isready --quiet --host 127.0.0.1; then break; fi
-            sleep 1
-          done
-          sudo systemctl stop repomemo
-          sudo mv /etc/repomemo/repomemo.env /etc/repomemo/repomemo.env.sqlite
-          sudo mv /var/lib/repomemo/workspace-data /var/lib/repomemo/workspace-data.sqlite
-          echo 'mysql://repomemo@127.0.0.1/repomemo' > address
-          if sudo sh "$home/service/install.sh" --generate-secrets --database-url-file address; then echo "it should have refused" >&2; exit 1; fi
-          echo 'postgres://repomemo:throwaway-test@127.0.0.1:5433/repomemo' > address
-          sudo sh "$home/service/install.sh" --generate-secrets --start --database-url-file address
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:3020/health/ready
-          docker exec install-db psql --username postgres --dbname repomemo --tuples-only --command 'SELECT count(*) FROM users'
-      - name: It stops cleanly
-        run: |
-          sudo systemctl stop repomemo
-          ! systemctl is-failed --quiet repomemo
-          sudo journalctl -u repomemo --no-pager | tail -5
-      - name: What it logged
-        if: failure()
-        run: |
-          cat "$RUNNER_TEMP/work/server.log" || true
-          sudo journalctl -u repomemo --no-pager | tail -60 || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: server-archive-linux-x64
-          path: dist-server
-          if-no-files-found: error
-
-  # Windows: the server as a service (V0.4.33). The archive for Windows is built and packed, installed with the script, and
-  # the service must be registered to start at boot, answer, stop cleanly and be removed.
-  server-archive-windows:
-    name: Server archive (windows x64) and service
-    runs-on: windows-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-        with:
-          toolchain: 1.100.1
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Build the web app (for the page's own host) and the server
-        shell: bash
-        run: |
-          npm ci
-          VITE_REPOMEMO_API_URL="" npm run build
-          cargo build --release --locked -p repomemo-server
-      - name: Pack it
-        shell: bash
-        run: node scripts/package-server.mjs --binary target/release/repomemo-server.exe --web apps/desktop/dist --os windows --arch x64 --out dist-server
-      - name: Unpack it
-        shell: pwsh
-        run: |
-          Expand-Archive -Path (Get-ChildItem dist-server\repomemo-server-*-windows-x64.zip).FullName -DestinationPath "$env:RUNNER_TEMP\clean"
-          $root = (Get-ChildItem "$env:RUNNER_TEMP\clean" -Directory).FullName
-          "ARCHIVE_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-      - name: Install it as a service and start it
-        shell: pwsh
-        run: |
-          & "$env:ARCHIVE_ROOT\service\install.ps1" -GenerateSecrets -Start
-          $service = Get-Service RepoMemo
-          if ($service.Status -ne "Running") { throw "the service is $($service.Status)" }
-          if ($service.StartType -ne "Automatic") { throw "the service does not start at boot: $($service.StartType)" }
-      - name: It answers, and serves the app
-        shell: pwsh
-        run: |
-          $ready = $false
-          for ($attempt = 0; $attempt -lt 60 -and -not $ready; $attempt++) {
-            try { $ready = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/health/ready).StatusCode -eq 200 } catch { Start-Sleep -Seconds 1 }
-          }
-          if (-not $ready) { throw "/health/ready never answered" }
-          if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/).Content -notmatch '<div id="root">') { throw "the app is not served" }
-      - name: A second run of the installer changes nothing
-        shell: pwsh
-        run: |
-          $before = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
-          & "$env:ARCHIVE_ROOT\service\install.ps1"
-          $after = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
-          if ($before -ne $after) { throw "the second run changed the settings or the link" }
-          if ((Get-Service RepoMemo).Status -ne "Running") { throw "the service stopped" }
-      - name: It stops cleanly
-        shell: pwsh
-        run: |
-          Stop-Service RepoMemo
-          (Get-Service RepoMemo).WaitForStatus("Stopped", [TimeSpan]::FromSeconds(60))
-          $log = Get-ChildItem "$env:ProgramData\RepoMemo\workspace-data\main\logs" -Filter *.jsonl -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($log) { Get-Content $log.FullName -Tail 3 }
-      - name: It is removed, and the data stays
-        shell: pwsh
-        run: |
-          & "$env:ARCHIVE_ROOT\service\uninstall.ps1"
-          if (Get-Service RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
-          if (-not (Test-Path "$env:ProgramData\RepoMemo\repomemo.env")) { throw "the settings were removed" }
-      - name: What it logged
-        if: failure()
-        shell: pwsh
-        run: |
-          Get-Service RepoMemo -ErrorAction SilentlyContinue | Format-List
-          Get-ChildItem "$env:ProgramData\RepoMemo" -Recurse -Filter *.jsonl -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
-          Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: server-archive-windows-x64
-          path: dist-server
-          if-no-files-found: error
-
-  # The front doors for direct installs (V0.4.34): the Caddyfile is validated by Caddy and the nginx file by nginx, both pinned.
-  direct-front-doors:
-    name: Front doors for direct installs
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Caddy accepts the Caddyfile
-        run: |
-          docker run --rm --volume "$PWD/deploy/direct/Caddyfile:/etc/caddy/Caddyfile:ro" \
-            caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-      - name: nginx accepts the configuration
-        run: |
-          mkdir -p certs
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=memo.example.com" -keyout certs/privkey.pem -out certs/fullchain.pem
-          docker run --rm --volume "$PWD/deploy/direct/nginx.conf:/etc/nginx/conf.d/default.conf:ro" \
-            --volume "$PWD/certs:/etc/letsencrypt/live/memo.example.com:ro" \
-            nginx:1.31.7-alpine@sha256:892bb2152464f0c5d8972593a5f5afaf8054552580b699d95f8ff4af08c2d33d nginx -t
-
   # The monitoring example (V0.4.30): Prometheus scrapes the server's metrics with a system-scope token and shows its figures.
   monitoring:
     name: Prometheus example
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -925,7 +843,8 @@ jobs:
   # the note, reads its file back and finds its text by search. A migration that loses data fails the job.
   upgrade-from-previous:
     name: Upgrade from the previous release
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -987,7 +906,8 @@ jobs:
   # copy is restored into the volumes of a second stack, and the second stack has the data.
   volume-restore:
     name: Restore into a second stack
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -1041,71 +961,11 @@ jobs:
           docker compose --project-name repomemo-a down --volumes || true
           docker compose --project-name repomemo-b down --volumes || true
 
-  # The compose file on its own runs released images (V0.4.40): no build, the registry's names and the tag of the release, and
-  # the build file is what adds a build. Nothing is started or pulled here.
-  compose-released-images:
-    name: Compose runs released images
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      COMPOSE_FILE: docker-compose.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - run: sh deploy/init.sh --no-edge
-      - name: The compose file names the released images and builds nothing
-        run: REPOMEMO_VERSION=9.9.9 docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 ghcr.io/winksen
-      - name: Another registry is one setting
-        run: REPOMEMO_VERSION=9.9.9 REPOMEMO_REGISTRY=registry.example.com/acme docker compose --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs released 9.9.9 registry.example.com/acme
-      - name: The build file is what adds a build
-        run: REPOMEMO_VERSION=9.9.9 docker compose -f docker-compose.yml -f docker-compose.build.yml --profile previews --profile edge config --format json | node scripts/check-compose-images.mjs built 9.9.9
-
-  # The quick start (V0.4.41): the container files of a release are packed, fetched by the script with their checksum, the init
-  # makes a .env, and the stack they describe is the released one. A download that does not match its checksum unpacks nothing.
-  quickstart:
-    name: Quick start
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      COMPOSE_FILE: docker-compose.yml
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-      - name: A release page with the container files and their sums
-        run: |
-          mkdir -p "$RUNNER_TEMP/site/v9.9.9"
-          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/site/v9.9.9"
-          (cd "$RUNNER_TEMP/site/v9.9.9" && sha256sum repomemo-compose-9.9.9.tar.gz > SHA256SUMS)
-          sh deploy/package-compose.sh 9.9.9 "$RUNNER_TEMP/again"
-          cmp "$RUNNER_TEMP/again/repomemo-compose-9.9.9.tar.gz" "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
-      - name: Fetch, check and unpack
-        run: |
-          sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/repomemo"
-          test -f "$RUNNER_TEMP/repomemo/docker-compose.yml"
-          grep -q '^REPOMEMO_VERSION=9.9.9$' "$RUNNER_TEMP/repomemo/.env.example"
-      - name: The init makes a .env, and the stack is the released one
-        working-directory: ${{ runner.temp }}/repomemo
-        run: |
-          sh deploy/init.sh --no-edge
-          grep -q '^REPOMEMO_VERSION=9.9.9$' .env
-          docker compose --profile previews --profile edge config --format json | node "$GITHUB_WORKSPACE/scripts/check-compose-images.mjs" released 9.9.9 ghcr.io/winksen
-      - name: A download that does not match its sums unpacks nothing
-        run: |
-          echo tampered > "$RUNNER_TEMP/site/v9.9.9/repomemo-compose-9.9.9.tar.gz"
-          if sh deploy/quickstart.sh --version 9.9.9 --base-url "file://$RUNNER_TEMP/site" --dir "$RUNNER_TEMP/refused"; then echo "it should have refused" >&2; exit 1; fi
-          test ! -e "$RUNNER_TEMP/refused"
-
   # The upgrade script (V0.4.24): a good tag is run, a broken one ends on the old version, running.
   upgrade-script:
     name: Upgrade script
+    needs: level
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -1139,61 +999,13 @@ jobs:
         if: always()
         run: docker compose down --volumes
 
-  # The script that makes a .env (V0.4.23), in shell and in PowerShell: strong secrets, the host name, the edge profile, and it
-  # refuses to overwrite a file. The result must be a file Docker Compose accepts.
-  init-scripts:
-    name: Init scripts
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: The shell script makes a .env
-        run: |
-          sh deploy/init.sh --host memo.example.com --output sh.env
-          grep -q '^REPOMEMO_HOST=memo.example.com$' sh.env
-          grep -q '^COMPOSE_PROFILES=edge,postgres$' sh.env
-          grep -Eq '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' sh.env
-          grep -q '^REPOMEMO_DB_DIR=$' sh.env
-          grep -Eq '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' sh.env
-          grep -Eq '^REPOMEMO_SECRET_KEY=[0-9a-f]{64}$' sh.env
-          test "$(stat -c %a sh.env)" = "600"
-          docker compose --env-file sh.env config --quiet
-      - name: It refuses to overwrite, and says why
-        run: |
-          if sh deploy/init.sh --output sh.env; then echo "the second run should have been refused" >&2; exit 1; fi
-      - name: Two runs do not share secrets
-        run: |
-          sh deploy/init.sh --no-edge --output other.env
-          test "$(grep '^REPOMEMO_JWT_SECRET=' sh.env)" != "$(grep '^REPOMEMO_JWT_SECRET=' other.env)"
-          grep -q '^COMPOSE_PROFILES=postgres$' other.env
-      - name: SQLite is one option away
-        run: |
-          sh deploy/init.sh --sqlite --no-edge --output sqlite.env
-          grep -q '^COMPOSE_PROFILES=$' sqlite.env
-          grep -q '^REPOMEMO_DATABASE_URL=$' sqlite.env
-          docker compose --env-file sqlite.env config --format json | grep -q '"REPOMEMO_DB_DIR": "/var/lib/repomemo-db"'
-      - name: The PowerShell script makes the same
-        shell: pwsh
-        run: |
-          ./deploy/init.ps1 -HostName memo.example.com -Output ps.env
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_JWT_SECRET=[0-9a-f]{64}$' -Quiet)) { throw "no strong JWT secret" }
-          if (-not (Select-String -Path ps.env -Pattern '^COMPOSE_PROFILES=edge,postgres$' -Quiet)) { throw "no edge and postgres profiles" }
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DATABASE_URL=postgres://repomemo:[0-9a-f]{64}@postgres/repomemo[?]sslmode=disable$' -Quiet)) { throw "no database address" }
-          if (-not (Select-String -Path ps.env -Pattern '^REPOMEMO_DB_DIR=$' -Quiet)) { throw "the SQLite folder is not emptied" }
-          $failed = $false
-          try { ./deploy/init.ps1 -Output ps.env } catch { $failed = $true }
-          if (-not $failed) { throw "the second run should have been refused" }
-      - name: The PowerShell file is one Docker Compose accepts
-        run: docker compose --env-file ps.env config --quiet
-
   # A 0.3.x layout is moved into the three volumes (V0.4.22): the server runs once on the single volume the way 0.3.x
   # ran it and an account is made; the stack is stopped, deploy/migrate-volumes.sh moves the data, the compose stack starts
   # on the new volumes and the same account signs in. (V0.4.27 repeats this with the real 0.3.27 images.)
   volume-migration:
     name: Move the single volume into three
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -1251,7 +1063,8 @@ jobs:
   # and the web image answers the app and the API on its loopback port, in plain HTTP.
   compose-no-edge:
     name: docker compose without the edge
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -1287,7 +1100,8 @@ jobs:
   # The edge with certificates of the operator's own (V0.4.18): the certificate in deploy/certs is the one served.
   edge-certificates:
     name: Edge with supplied certificates
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -1334,7 +1148,8 @@ jobs:
   # and it must turn healthy and answer `/health/ready` on its published port.
   api-only:
     name: API alone
-    needs: images
+    needs: [level, images]
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -1370,6 +1185,8 @@ jobs:
   # the same first hour as on x64. Nothing is pushed anywhere.
   images-arm64:
     name: Images for arm64
+    needs: level
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 75
     env:
@@ -1413,10 +1230,11 @@ jobs:
 
   rust-tests:
     name: Rust tests (${{ matrix.os }})
+    needs: level
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1439,6 +1257,8 @@ jobs:
   # itself say why in crates/storage/src/tests.rs.
   postgres-tests:
     name: Storage and server on PostgreSQL 15
+    needs: level
+    if: needs.level.outputs.full == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -1470,10 +1290,11 @@ jobs:
   # The desktop shell is left out of the workspace's tests, which run on runners without its system libraries.
   shell-tests:
     name: Desktop shell tests (${{ matrix.os }})
+    needs: level
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        os: ${{ fromJSON(needs.level.outputs.full == 'true' && '["ubuntu-22.04", "windows-latest", "macos-latest"]' || '["ubuntu-22.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -1520,21 +1341,6 @@ jobs:
         if: success() || failure()
         run: cargo clippy --workspace --exclude repomemo-desktop --all-targets --locked -- -D warnings
 
-  third-party-notices:
-    name: Every shipped component has an allowed licence
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: node --test scripts/third-party-notices.test.mjs
-      - run: node scripts/third-party-notices.mjs --check
-
   rust-policy:
     name: Licenses, bans and advisories (whole workspace)
     runs-on: ubuntu-latest
@@ -1545,3 +1351,41 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
         with:
           command: check bans licenses advisories sources
+
+  # The files a release holds, built, installed and tried. On a tag release.yml calls these itself, with the signing keys, and keeps
+  # what they make. The two permissions are for the attestations, which only a tag writes.
+  server-packages:
+    name: Server
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/server-archives.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  desktop-windows:
+    name: Windows apps
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/desktop-windows.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  desktop-linux:
+    name: Linux apps
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/desktop-linux.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+
+  desktop-macos:
+    name: macOS app
+    needs: level
+    if: needs.level.outputs.full == 'true' && github.ref_type != 'tag'
+    uses: ./.github/workflows/desktop-macos.yml

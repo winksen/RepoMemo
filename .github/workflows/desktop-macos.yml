@@ -4,21 +4,10 @@
 name: Desktop macOS
 
 on:
-  # On a tag, release.yml calls this (V0.11.267).
+  # A full check of ci.yml calls this (V0.15.34), and release.yml on a tag (V0.11.267).
   workflow_call:
     secrets: { APPLE_CERTIFICATE: { required: false }, APPLE_CERTIFICATE_PASSWORD: { required: false }, APPLE_SIGNING_IDENTITY: { required: false }, APPLE_ID: { required: false }, APPLE_PASSWORD: { required: false }, APPLE_TEAM_ID: { required: false } }
-  pull_request:
-    paths:
-      - "apps/desktop/**"
-      - "Cargo.toml"
-      - "Cargo.lock"
-      - ".github/workflows/desktop-macos.yml"
   workflow_dispatch:
-
-# A newer push ends the run of the older one.
-concurrency:
-  group: desktop-macos-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read

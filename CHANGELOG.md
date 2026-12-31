@@ -2,6 +2,25 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.34 (2026-12-31)
+
+Checks in three levels
+
+### Changed
+- A push runs the short set: the rules of the repository, the container files, the web client, Rust and the desktop shell on Linux, licences and advisories, and one build of the images that the stack, the API checks and the browser journeys use.
+- Everything else runs when a pull request has the label `full-check`, by hand, each night that `main` has changed (`nightly.yml`) and on a release tag: Windows, macOS, PostgreSQL, arm64, the installers, the server's packages, upgrades, restores and the image scan. This is on purpose: every push used about five hours of machines, and a run took close to an hour. A fault that only those show is now found by the full check instead of by each push.
+- The installers are no longer built because a version number changed. The three desktop workflows and the server's archives are part of the full check.
+- A release tag runs CI itself, and the draft waits for all of it. Before, it ran the Linux and web tests only; the separate `release-tests.yml` is gone.
+- Six small jobs are now two: *Repository rules* and *Container files*. Every step still runs when one before it fails.
+
+### Added
+- The archives of the server and the release images are tried before a release: the first in every full check, the second at night. Until now neither had run before a tag.
+- The tries of the archive as a service, on Linux and on Windows, use the released archive instead of a build of their own.
+
+### Checks
+- The container check passes with its rules moved to where the checks now are, and refuses a release that does not wait, a full check without the Linux app, a missing Windows service try and a level that forgets tags (tried on broken copies). The syntax of the seven changed workflows, the documents and the addresses pass.
+- Not run: any workflow. `nightly.yml` starts running once it is on `main`.
+
 ## V0.15.33 (2026-12-31)
 
 Journeys follow today's screens
@@ -122,7 +141,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.107).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.108).
 
 ## V0.15.23 (2026-12-31)
 

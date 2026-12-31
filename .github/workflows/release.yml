@@ -11,10 +11,15 @@ permissions:
   contents: read
 
 jobs:
-  # Once for everything the release holds (V0.15.31): the draft waits for them, the builds do not.
-  tests:
-    name: Release tests
-    uses: ./.github/workflows/release-tests.yml
+  # Everything CI knows, on the tag's commit (V0.15.34): the draft waits for it, the builds do not. The two last permissions are
+  # those of the build workflows that ci.yml names and leaves to the jobs below on a tag.
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
 
   server:
     name: Server
@@ -106,7 +111,7 @@ jobs:
 
   draft:
     name: Draft the release
-    needs: [tests, server, windows, linux, macos, images, sbom]
+    needs: [checks, server, windows, linux, macos, images, sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # The only job that writes to the repository.

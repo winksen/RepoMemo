@@ -1,5 +1,5 @@
 # The server as release archives (V0.4.35): built natively for Linux x64, Linux arm64 and Windows x64, packed by
-# scripts/package-server.mjs and kept as artifacts. On a tag, release.yml calls this and puts them in the draft release with
+# scripts/package-server.mjs, tried as services and kept as artifacts. A full check of ci.yml calls this. On a tag, release.yml calls this and puts them in the draft release with
 # one SHA256SUMS (V0.11.267). This workflow publishes nothing.
 name: Server archives
 
@@ -267,3 +267,172 @@ jobs:
           shopt -s nullglob
           files=(dist-server/repomemo-server-*)
           if (( ${#files[@]} )); then sha256sum "${files[@]}" >> "$GITHUB_STEP_SUMMARY"; else echo "Artifact unavailable" >> "$GITHUB_STEP_SUMMARY"; fi
+
+  # The archive as a person installs it by hand (V0.4.31, V0.4.32; from CI's own build to the released files in V0.15.34): unpacked in a
+  # clean folder, checked against its sums, started, then installed as a systemd service, on SQLite and on a PostgreSQL.
+  service-linux:
+    name: The archive as a service (Linux)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-linux-x64
+          path: dist-server
+      - name: Unpack in a clean folder and check the checksums
+        run: |
+          mkdir "$RUNNER_TEMP/clean"
+          tar -xzf dist-server/repomemo-server-*-linux-x64.tar.gz -C "$RUNNER_TEMP/clean"
+          cd "$RUNNER_TEMP/clean"/repomemo-server-*-linux-x64
+          sha256sum --check SHA256SUMS
+      - name: Start it and ask for the app
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          mkdir "$RUNNER_TEMP/work"
+          cd "$RUNNER_TEMP/work"
+          REPOMEMO_JWT_SECRET="$(openssl rand -hex 32)" REPOMEMO_SECRET_KEY="$(openssl rand -hex 32)" \
+            REPOMEMO_SERVER_DATA_DIR=main REPOMEMO_WEB_DIR="$home/web" REPOMEMO_SERVER_ADDR=127.0.0.1:3020 \
+            "$home/bin/repomemo-server" > server.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          curl --fail --silent http://127.0.0.1:3020/config.json | grep -q '"apiUrl":""'
+          curl --fail --silent http://127.0.0.1:3020/health | grep -q '"status":"ok"'
+      - name: Stop it, then install the archive as a systemd service (V0.4.32)
+        run: |
+          pkill -x repomemo-server || true
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          sudo sh "$home/service/install.sh" --generate-secrets --start
+          sudo systemd-analyze verify /etc/systemd/system/repomemo.service
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/ | grep -qi '<div id="root">'
+          systemctl is-active repomemo
+          sudo systemd-analyze security repomemo.service --no-pager | tail -3 || true
+          test "$(id -un repomemo)" = "repomemo"
+          test "$(sudo stat -c %a /etc/repomemo/repomemo.env)" = "600"
+          ps -o user= -C repomemo-server | grep -qx repomemo
+      - name: A second run changes nothing
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          before="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
+          sudo sh "$home/service/install.sh"
+          after="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
+          test "$before" = "$after"
+          systemctl is-active repomemo
+      - name: Removing the service keeps the data and the settings
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          sudo sh "$home/service/uninstall.sh"
+          test ! -e /etc/systemd/system/repomemo.service
+          if systemctl is-active repomemo; then echo "the service still runs" >&2; exit 1; fi
+          sudo test -d /var/lib/repomemo/workspace-data
+          sudo test -f /etc/repomemo/repomemo.env
+          sudo sh "$home/service/install.sh" --start
+          systemctl is-active repomemo
+      - name: The same archive installs on a PostgreSQL that is there already
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          docker run --detach --name install-db --publish 127.0.0.1:5433:5432 --env POSTGRES_PASSWORD=throwaway-test \
+            --volume "$PWD/deploy/postgres/init.sh:/docker-entrypoint-initdb.d/repomemo.sh:ro" \
+            postgres:17-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+          for attempt in $(seq 1 60); do
+            if docker exec install-db pg_isready --quiet --host 127.0.0.1; then break; fi
+            sleep 1
+          done
+          sudo systemctl stop repomemo
+          sudo mv /etc/repomemo/repomemo.env /etc/repomemo/repomemo.env.sqlite
+          sudo mv /var/lib/repomemo/workspace-data /var/lib/repomemo/workspace-data.sqlite
+          echo 'mysql://repomemo@127.0.0.1/repomemo' > address
+          if sudo sh "$home/service/install.sh" --generate-secrets --database-url-file address; then echo "it should have refused" >&2; exit 1; fi
+          echo 'postgres://repomemo:throwaway-test@127.0.0.1:5433/repomemo' > address
+          sudo sh "$home/service/install.sh" --generate-secrets --start --database-url-file address
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3020/health/ready > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:3020/health/ready
+          docker exec install-db psql --username postgres --dbname repomemo --tuples-only --command 'SELECT count(*) FROM users'
+      - name: It stops cleanly
+        run: |
+          sudo systemctl stop repomemo
+          ! systemctl is-failed --quiet repomemo
+          sudo journalctl -u repomemo --no-pager | tail -5
+      - name: What it logged
+        if: failure()
+        run: |
+          cat "$RUNNER_TEMP/work/server.log" || true
+          sudo journalctl -u repomemo --no-pager | tail -60 || true
+
+  # Windows: the archive installed with its script as a service (V0.4.33) that starts at boot, answers, stops cleanly and is removed.
+  service-windows:
+    name: The archive as a service (Windows)
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: server-windows-x64
+          path: dist-server
+      - name: Unpack it
+        shell: pwsh
+        run: |
+          Expand-Archive -Path (Get-ChildItem dist-server\repomemo-server-*-windows-x64.zip).FullName -DestinationPath "$env:RUNNER_TEMP\clean"
+          $root = (Get-ChildItem "$env:RUNNER_TEMP\clean" -Directory).FullName
+          "ARCHIVE_ROOT=$root" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Install it as a service and start it
+        shell: pwsh
+        run: |
+          & "$env:ARCHIVE_ROOT\service\install.ps1" -GenerateSecrets -Start
+          $service = Get-Service RepoMemo
+          if ($service.Status -ne "Running") { throw "the service is $($service.Status)" }
+          if ($service.StartType -ne "Automatic") { throw "the service does not start at boot: $($service.StartType)" }
+      - name: It answers, and serves the app
+        shell: pwsh
+        run: |
+          $ready = $false
+          for ($attempt = 0; $attempt -lt 60 -and -not $ready; $attempt++) {
+            try { $ready = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/health/ready).StatusCode -eq 200 } catch { Start-Sleep -Seconds 1 }
+          }
+          if (-not $ready) { throw "/health/ready never answered" }
+          if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:3020/).Content -notmatch '<div id="root">') { throw "the app is not served" }
+      - name: A second run of the installer changes nothing
+        shell: pwsh
+        run: |
+          $before = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
+          & "$env:ARCHIVE_ROOT\service\install.ps1"
+          $after = (Get-FileHash "$env:ProgramData\RepoMemo\repomemo.env").Hash + (Get-Item "$env:ProgramFiles\RepoMemo\current").Target
+          if ($before -ne $after) { throw "the second run changed the settings or the link" }
+          if ((Get-Service RepoMemo).Status -ne "Running") { throw "the service stopped" }
+      - name: It stops cleanly
+        shell: pwsh
+        run: |
+          Stop-Service RepoMemo
+          (Get-Service RepoMemo).WaitForStatus("Stopped", [TimeSpan]::FromSeconds(60))
+          $log = Get-ChildItem "$env:ProgramData\RepoMemo\workspace-data\main\logs" -Filter *.jsonl -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) { Get-Content $log.FullName -Tail 3 }
+      - name: It is removed, and the data stays
+        shell: pwsh
+        run: |
+          & "$env:ARCHIVE_ROOT\service\uninstall.ps1"
+          if (Get-Service RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
+          if (-not (Test-Path "$env:ProgramData\RepoMemo\repomemo.env")) { throw "the settings were removed" }
+      - name: What it logged
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Service RepoMemo -ErrorAction SilentlyContinue | Format-List
+          Get-ChildItem "$env:ProgramData\RepoMemo" -Recurse -Filter *.jsonl -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          Get-WinEvent -FilterHashtable @{ LogName = "System"; ProviderName = "Service Control Manager" } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, Message

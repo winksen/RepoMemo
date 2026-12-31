@@ -66,15 +66,23 @@ for (const ecosystem of ["github-actions", "docker", "docker-compose"]) {
 if (!/node --test scripts\/pins\.test\.mjs/.test(workflows.find(([name]) => name === "ci.yml")?.[1] ?? "")) problems.push("CI does not run the pinning rules' tests (scripts/pins.test.mjs)");
 const workflowFiles = readdirSync(".github/workflows").filter((name) => /\.ya?ml$/.test(name));
 if (workflowFiles.length < 3) problems.push("the workflows folder lost a workflow (ci, server-archives and release-images are expected)");
-// A tag bypasses CI's main/PR trigger, so the release runs the tests itself, once, and drafts nothing without them (V0.15.31).
+// A tag bypasses CI's main/PR trigger, so the release calls CI itself and drafts nothing without it (V0.15.34). A pull request gets
+// everything with the label full-check, and main each night it has changed.
 // Each distribution workflow names its commit and artifact in the job summary (V0.4.70).
-const releaseTests = read(".github/workflows/release-tests.yml");
+const workflowText = (file) => workflows.find(([name]) => name === file)?.[1] ?? "";
 for (const command of ["npm run test:web", "cargo test --workspace --exclude repomemo-desktop --locked"]) {
-  if (!releaseTests.includes(command)) problems.push(`release-tests.yml does not run ${command}`);
+  if (!workflowText("ci.yml").includes(command)) problems.push(`ci.yml does not run ${command}`);
 }
-const drafting = workflows.find(([file]) => file === "release.yml")?.[1] ?? "";
-if (!/^  tests:\s*\n\s+name: Release tests\s*\n\s+uses: \.\/\.github\/workflows\/release-tests\.yml/m.test(drafting) || !/^    needs: \[tests, /m.test(drafting)) problems.push("release.yml drafts a release without having run its tests");
-if (!/actions\/workflows\/release\.yml\/runs\?head_sha=\$GITHUB_SHA&status=success/.test(workflows.find(([file]) => file === "release-images.yml")?.[1] ?? "")) problems.push("release-images.yml pushes images of a release whose checks it did not ask for");
+for (const file of ["release.yml", "nightly.yml"]) {
+  if (!/^  checks:\s*\n\s+name: Checks\s*\n(?:    .*\n)*?    uses: \.\/\.github\/workflows\/ci\.yml/m.test(workflowText(file))) problems.push(`${file} does not call ci.yml`);
+}
+if (!/^    needs: \[checks, /m.test(workflowText("release.yml"))) problems.push("release.yml drafts a release without waiting for its checks");
+if (!/FULL: \$\{\{ github\.event_name == 'schedule' \|\|[^\n]*github\.ref_type == 'tag' \|\| contains\(github\.event\.pull_request\.labels\.\*\.name, 'full-check'\) \}\}/.test(workflowText("ci.yml"))) problems.push("ci.yml does not check everything at night, for a tag and for the label full-check");
+for (const file of ["server-archives", "desktop-windows", "desktop-linux", "desktop-macos"]) {
+  if (!workflowText("ci.yml").includes(`uses: ./.github/workflows/${file}.yml`)) problems.push(`the full check of ci.yml does not build and try what ${file}.yml releases`);
+}
+if (!workflowText("nightly.yml").includes("uses: ./.github/workflows/release-images.yml")) problems.push("nightly.yml does not build the release images");
+if (!/actions\/workflows\/release\.yml\/runs\?head_sha=\$GITHUB_SHA&status=success/.test(workflowText("release-images.yml"))) problems.push("release-images.yml pushes images of a release whose checks it did not ask for");
 for (const name of ["release-images.yml", "server-archives.yml", "desktop-windows.yml", "desktop-linux.yml", "desktop-macos.yml"]) {
   const workflow = workflows.find(([file]) => file === name)?.[1] ?? "";
   if (!/name: Build evidence[\s\S]*?if: always\(\)[\s\S]*?GITHUB_STEP_SUMMARY/.test(workflow)) problems.push(`${name} does not report build evidence`);
@@ -335,7 +343,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!new RegExp(`^${name}=`, "m").test(env)) problems.push(`deploy/direct/repomemo.env.example does not set ${name}`);
     if (!sourceText.includes(`"${name}"`)) problems.push(`deploy/direct/repomemo.env.example sets ${name}, which the server does not read`);
   }
-  if (!/^  server-archive:/m.test(ci) || !/package-server\.mjs --binary/.test(ci) || !/sha256sum --check SHA256SUMS/.test(ci) || !/REPOMEMO_WEB_DIR="\$home\/web"/.test(ci)) problems.push(".github/workflows/ci.yml does not pack the server, unpack it clean and start it on its own web app");
+  const archives = workflowText("server-archives.yml");
+  if (!/^  service-linux:/m.test(archives) || !/package-server\.mjs \\\s+--binary/.test(archives) || !/sha256sum --check SHA256SUMS/.test(archives) || !/REPOMEMO_WEB_DIR="\$home\/web"/.test(archives)) problems.push(".github/workflows/server-archives.yml does not pack the server, unpack it clean and start it on its own web app");
 }
 
 // The upgrade and rollback guide for direct installs (V0.4.36) begins with a backup and says what the refusal means.
@@ -739,7 +748,7 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   }
   if (!caddy.includes("reverse_proxy 127.0.0.1:3020") || !caddy.includes("flush_interval -1")) problems.push("deploy/direct/Caddyfile does not send everything to the server with the event streams unbuffered");
   if (!nginx.includes("proxy_pass http://127.0.0.1:3020") || !/proxy_buffering off;/.test(nginx) || !/Strict-Transport-Security/.test(nginx)) problems.push("deploy/direct/nginx.conf does not proxy to the server, unbuffer the event streams and send HSTS");
-  if (!/caddy validate --config/.test(ci) || !/nginx -t/.test(ci) || !/^  direct-front-doors:/m.test(ci)) problems.push(".github/workflows/ci.yml does not have Caddy and nginx validate the direct-install samples");
+  if (!/caddy validate --config/.test(ci) || !/nginx -t/.test(ci)) problems.push(".github/workflows/ci.yml does not have Caddy and nginx validate the direct-install samples");
 }
 
 // Windows: the server runs as a service, registered by its own command, with a script that is safe to run twice (V0.4.33).
@@ -755,7 +764,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
     if (!service.includes(needle)) problems.push(`apps/server/src/winservice.rs lacks ${needle}`);
   }
   if (!/^\[target\.'cfg\(windows\)'\.dependencies\]\s*\nwindows-service/m.test(serverManifest)) problems.push("apps/server/Cargo.toml does not depend on windows-service for Windows only");
-  if (!/^  server-archive-windows:/m.test(ci) || !/install\.ps1"? -GenerateSecrets -Start/.test(ci) || !/StartType -ne "Automatic"/.test(ci) || !/uninstall\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not install, start, stop and remove the Windows service");
+  const archives = workflowText("server-archives.yml");
+  if (!/^  service-windows:/m.test(archives) || !/install\.ps1"? -GenerateSecrets -Start/.test(archives) || !/StartType -ne "Automatic"/.test(archives) || !/uninstall\.ps1/.test(archives)) problems.push(".github/workflows/server-archives.yml does not install, start, stop and remove the Windows service");
 }
 
 // Linux: a hardened systemd unit and an install script that is safe to run twice (V0.4.32).
@@ -773,7 +783,8 @@ if (!/\{\$REPOMEMO_HOST/.test(caddyfile)) problems.push("docker/Caddyfile.edge d
   if (/\brm -rf "?\$prefix\/repomemo"?\b|rm -rf \/var\/lib/.test(install)) problems.push("deploy/direct/service/install.sh deletes the data or the link target");
   const env = read("deploy/direct/repomemo.env.example");
   if (!env.includes("REPOMEMO_WEB_DIR=/opt/repomemo/web")) problems.push("the settings example's web folder is not under the link the unit runs from (/opt/repomemo)");
-  if (!/systemd-analyze verify \/etc\/systemd\/system\/repomemo\.service/.test(ci) || !/service\/install\.sh" --generate-secrets --start/.test(ci) || !/A second run changes nothing/.test(ci)) problems.push(".github/workflows/ci.yml does not verify the unit, install the archive as a service and run the installer twice");
+  const archives = workflowText("server-archives.yml");
+  if (!/systemd-analyze verify \/etc\/systemd\/system\/repomemo\.service/.test(archives) || !/service\/install\.sh" --generate-secrets --start/.test(archives) || !/A second run changes nothing/.test(archives)) problems.push(".github/workflows/server-archives.yml does not verify the unit, install the archive as a service and run the installer twice");
 }
 
 // Metrics in containers (V0.4.30): an example, behind its own profile, pinned, on the loopback, read-only, with the token
@@ -911,7 +922,7 @@ if (!/docker compose logs --no-log-prefix[^\n]*server/.test(ci) || !/JSON\.parse
   if (!/openssl rand -hex 32/.test(sh) || !/RandomNumberGenerator/.test(ps)) problems.push("the init scripts do not draw their secrets from a strong source");
   if (!/umask 077/.test(sh)) problems.push("deploy/init.sh does not keep the .env to its owner");
   if (!attributes.split(/\r?\n/).some((line) => line.startsWith("deploy/*.sh") && /eol=lf/.test(line))) problems.push(".gitattributes does not keep deploy/*.sh on LF line endings");
-  if (!/^  init-scripts:/m.test(ci) || !/init\.sh/.test(ci) || !/init\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not try both init scripts");
+  if (!/init\.sh/.test(ci) || !/init\.ps1/.test(ci)) problems.push(".github/workflows/ci.yml does not try both init scripts");
 }
 
 // The data is in three volumes of its own and a 0.3.x install can move into them (V0.4.22).
