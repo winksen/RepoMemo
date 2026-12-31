@@ -58,6 +58,10 @@ jobs:
       - name: Documentation matches the code
         if: success() || failure()
         run: node scripts/check-docs.mjs
+      - name: Every release address is the publisher's
+        run: node scripts/check-addresses.mjs
+      - name: The address check refuses what it should
+        run: node --test scripts/check-addresses.test.mjs
       - name: Every route is called by a screen or listed
         if: success() || failure()
         run: node scripts/check-routes.mjs
