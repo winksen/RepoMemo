@@ -151,16 +151,17 @@ th > .rm-badge,
 .rm-settings-panel.is-danger > .rm-panel-heading svg { color: var(--color-danger); }
 .rm-settings-panel { max-width: var(--page-form); }
 .rm-settings-panel-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
-.rm-sectioned-settings { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
-.rm-sectioned-settings > nav { display: grid; gap: var(--space-2); position: sticky; top: 16px; padding: var(--space-10) var(--space-8); border: var(--control-border) solid var(--color-border); border-radius: 14px; }
+.rm-sectioned-settings { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--space-24); align-items: start; }
+.rm-sectioned-settings > nav { display: grid; gap: var(--space-2); position: sticky; top: 16px; padding: var(--space-10) var(--space-8); background: var(--color-surface-2); border-radius: 14px; }
 .rm-sectioned-settings-link { display: flex; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
 .rm-sectioned-settings-group { margin: var(--space-12) 0 var(--space-4); padding: 0 var(--space-12); color: var(--color-text-subtle); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .rm-sectioned-settings-group:first-child { margin-top: 0; }
 .rm-sectioned-settings-link.is-grouped { padding-left: var(--space-20); }
-.rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-2); }
+.rm-sectioned-settings-link:hover { color: var(--color-text); background: var(--color-surface-3); }
 .rm-sectioned-settings-link.is-current { color: var(--color-text); background: var(--color-surface-3); font-weight: 600; }
 .rm-sectioned-settings-link:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.rm-sectioned-settings-body { display: grid; gap: var(--space-20); min-width: 0; max-width: var(--page-form); }
+.rm-sectioned-settings-body { display: grid; gap: var(--space-20); min-width: 0; }
+.rm-sectioned-settings-body .rm-settings-panel { max-width: none; }
 @media (max-width: 760px) { .rm-sectioned-settings { grid-template-columns: minmax(0, 1fr); } .rm-sectioned-settings > nav { position: static; grid-auto-flow: column; overflow-x: auto; } }
 
 /* FilterTiles: count tiles that act as filters. */
@@ -278,6 +279,7 @@ th > .rm-badge,
 .rm-save-bar { position: sticky; bottom: 16px; z-index: var(--layer-sticky); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-12); max-width: var(--page-form); margin-top: var(--space-20); padding: var(--space-10) var(--space-12) var(--space-10) var(--space-16); background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-floating); font-size: 14px; font-weight: 600; }
 .rm-save-bar-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 body:has(.shared-cairn-float-launcher) .rm-save-bar { bottom: 96px; }
+.rm-system-page .rm-save-bar { max-width: none; }
 /* SelectionBar (V0.11.363): the selected count, the actions and Clear, in place of a list's toolbar. */
 .rm-selection-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); margin: 0 0 var(--space-10); padding: var(--space-8) var(--space-10); background: var(--color-surface-2); border: 1px solid var(--color-border-strong); border-radius: 10px; }
 .rm-selection-bar-count { margin-right: var(--space-4); font-size: 13px; }
@@ -607,22 +609,38 @@ body:has(.shared-cairn-float-launcher) .rm-toast-viewport { bottom: 96px; }
 .rm-date-day[aria-current="date"] { border-color: var(--color-border-strong); }
 .rm-date-day[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); }
 .rm-date-day:disabled { cursor: not-allowed; opacity: 0.35; }
+/* The menu and the open screen scroll apart, each to the foot of the page (the height is measured by SectionedSettings). */
+@media (min-width: 761px) {
+  .rm-sectioned-settings { height: var(--rm-settings-height, auto); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .rm-sectioned-settings > nav, .rm-sectioned-settings-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .rm-sectioned-settings > nav { position: static; align-content: start; }
+}
+/* Outweighs the room left under a page for the CAIRN button: here the open screen keeps it, so the page itself does not scroll. */
+html body :is(.shared-page-content, .shared-detail-shell):has(.rm-sectioned-settings) { padding-bottom: var(--space-12); }
+body:has(.shared-cairn-float-launcher) .rm-sectioned-settings-body { padding-bottom: var(--space-104); }
+
 .rm-date-foot { display: flex; justify-content: space-between; }
 
-/* Every setting sits on the grey panel Customization is drawn on (V0.14.190): the open section of a settings page, and each
-   group of a tabbed System or CAIRN page. Panels and groups inside one draw no second panel. */
-.rm-sectioned-settings-body, .rm-system-page .shared-settings-group { padding: var(--space-24); background: var(--color-surface-3); border-radius: 16px; }
+/* A block of settings is outlined, not filled: the open screen of a settings page, and each group of a System or CAIRN page.
+   Panels and groups inside one draw no second outline. */
+.rm-sectioned-settings-body, .rm-system-page .shared-settings-group { padding: var(--space-24); border: 1px solid var(--color-border); border-radius: 16px; }
 .rm-sectioned-settings-body { align-content: start; }
-.rm-sectioned-settings-body .shared-settings-group, .rm-sectioned-settings-body .shared-settings-panel, .rm-system-page .shared-settings-group .shared-settings-group { padding: 0; background: none; }
+.rm-sectioned-settings-body .shared-settings-group, .rm-sectioned-settings-body .shared-settings-panel, .rm-system-page .shared-settings-group .shared-settings-group { padding: 0; border: 0; background: none; }
+/* The boxes inside a screen are outlined too (their own styles fill them elsewhere). */
+.rm-sectioned-settings-body .shared-profile-panel { padding: 0; background: none; }
+.rm-sectioned-settings-body :is(.shared-ai-provider-form, .shared-lifecycle-form, .shared-record-edit-form, .shared-import-report, .rm-platform-note) { background: none; border: 1px solid var(--color-border); }
+.rm-sectioned-settings-body .rm-table thead th { background: var(--color-surface); }
+/* A screen of several blocks, or of single settings, outlines those instead of itself. */
+.rm-sectioned-settings-body:has(> .shared-settings-group + .shared-settings-group), .rm-sectioned-settings-body:has(.rm-system-settings), .rm-system-found .shared-settings-group { padding-block: 0; padding-inline: 0; border: 0; }
+.rm-sectioned-settings-body > .shared-settings-group + .shared-settings-group, .rm-sectioned-settings-body > .shared-settings-group:has(+ .shared-settings-group) { padding: var(--space-24); border: 1px solid var(--color-border); border-radius: 16px; }
+.rm-system-settings { gap: var(--space-12); }
+.rm-system-settings > .rm-system-setting { padding: var(--space-16); border: 1px solid var(--color-border); border-radius: 12px; }
 
 /* In Settings the colors go under the icons when the two do not fit side by side, instead of over them (V0.14.191). */
 .shared-settings-panel .shared-new-workspace-look { display: flex; flex-wrap: wrap; }
 .shared-settings-panel .shared-new-workspace-look > div { flex: 1 1 220px; min-width: 0; }
 .shared-settings-panel .shared-new-workspace-look > div:first-child { flex: 0 1 472px; }
 .shared-settings-panel .shared-new-workspace-look .shared-icon-picker { grid-template-columns: repeat(auto-fill, 40px); }
-
-/* The System lists (users, logs, the audit trail) keep the whole width inside the settings layout (V0.14.197). */
-.rm-system-page .rm-sectioned-settings-body { max-width: none; }
 
 /* A problem that takes the page's place (V0.14.226). */
 .rm-error-screen { display: grid; justify-items: center; align-content: center; gap: var(--space-16); min-height: 60vh; padding: var(--space-32); text-align: center; }

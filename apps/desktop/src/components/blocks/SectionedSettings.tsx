@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
 import { currentPathname, currentSearch } from "../../web/router";
@@ -63,13 +63,45 @@ export function SectionedSettings({ label, sections, selected, open: given, onOp
     if (!asked || (resolve(keys, asked) ?? asked) !== asked) openSection(open);
   }, [named, given, search, open]);
   const current = sections.find((section) => section.key === open) ?? sections[0];
-  return <div className="rm-sectioned-settings">
+  const root = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  // The room from where the list starts to the foot of what scrolls the page, so the two columns scroll and the page does not.
+  useLayoutEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    let scroller = element.parentElement;
+    while (scroller && !/auto|scroll/.test(getComputedStyle(scroller).overflowY)) scroller = scroller.parentElement;
+    const page = scroller ?? document.documentElement;
+    const measure = () => {
+      const top = element.getBoundingClientRect().top - (scroller?.getBoundingClientRect().top ?? 0) + page.scrollTop;
+      // What follows the list takes its room too: each wrapper's foot, and what stands after it (a save bar).
+      let below = 0;
+      for (let node: HTMLElement | null = element; node && node !== page; node = node.parentElement) {
+        const gap = node.parentElement ? parseFloat(getComputedStyle(node.parentElement).rowGap) || 0 : 0;
+        for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+          if (next instanceof HTMLElement && next.offsetHeight && !/absolute|fixed/.test(getComputedStyle(next).position)) below += next.offsetHeight + gap;
+        }
+        if (node !== element) below += (parseFloat(getComputedStyle(node).paddingBottom) || 0) + (parseFloat(getComputedStyle(node).borderBottomWidth) || 0);
+      }
+      const room = Math.floor(page.clientHeight - top - below);
+      if (room > 0) element.style.setProperty("--rm-settings-height", `${Math.max(320, room)}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    // What is above the list can arrive after it (a note, a heading that wraps).
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (element.parentElement) observer?.observe(element.parentElement);
+    return () => { window.removeEventListener("resize", measure); observer?.disconnect(); };
+  }, []);
+  // Another screen starts at its top.
+  useLayoutEffect(() => { if (body.current) body.current.scrollTop = 0; }, [current.key]);
+  return <div className="rm-sectioned-settings" ref={root}>
     <nav aria-label={label}>
       {sections.map((section, index) => <Fragment key={section.key}>
         {section.group && section.group !== sections[index - 1]?.group ? <p className="rm-sectioned-settings-group">{section.group}</p> : null}
         <button aria-current={section.key === current.key ? "page" : undefined} className={cn("rm-sectioned-settings-link", section.group && "is-grouped", section.key === current.key && "is-current")} onClick={() => choose(section.key)} type="button">{section.icon}{section.label}</button>
       </Fragment>)}
     </nav>
-    <div className="rm-sectioned-settings-body">{current.content}</div>
+    <div className="rm-sectioned-settings-body" ref={body}>{current.content}</div>
   </div>;
 }
