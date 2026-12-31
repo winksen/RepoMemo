@@ -85,6 +85,9 @@ it, then move it away.
    `.\service\install.ps1 -GenerateSecrets -Start`. For a PostgreSQL that is there already, put its address in a file and add
    `--database-url-file FILE` (`-DatabaseUrlFile FILE`). The installer makes the user, the folders and the settings file once, and is safe to
    run again.
+
+   To remove a Linux install: `sudo sh service/uninstall.sh`, with `--remove-program` to delete the releases too. The data, the settings and
+   the `repomemo` user stay.
 3. Put a front door in front of it: [FRONT_DOORS.md](FRONT_DOORS.md) (Caddy, nginx, or the server alone on a trusted network) and set
    `REPOMEMO_PUBLIC_URL`, `REPOMEMO_ALLOWED_ORIGIN` and `REPOMEMO_TRUST_PROXY` as it says.
 

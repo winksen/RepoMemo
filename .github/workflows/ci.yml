@@ -647,6 +647,16 @@ jobs:
           after="$(sudo sha256sum /etc/repomemo/repomemo.env /etc/systemd/system/repomemo.service | sha256sum; readlink /opt/repomemo)"
           test "$before" = "$after"
           systemctl is-active repomemo
+      - name: Removing the service keeps the data and the settings
+        run: |
+          home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
+          sudo sh "$home/service/uninstall.sh"
+          test ! -e /etc/systemd/system/repomemo.service
+          if systemctl is-active repomemo; then echo "the service still runs" >&2; exit 1; fi
+          sudo test -d /var/lib/repomemo/workspace-data
+          sudo test -f /etc/repomemo/repomemo.env
+          sudo sh "$home/service/install.sh" --start
+          systemctl is-active repomemo
       - name: The same archive installs on a PostgreSQL that is there already
         run: |
           home="$(echo "$RUNNER_TEMP"/clean/repomemo-server-*-linux-x64)"
