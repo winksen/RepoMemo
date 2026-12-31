@@ -141,6 +141,10 @@ impl ConnectorRunner {
                 // A sync stops at its allowance of pages and requests: the next one goes on from the cursor, while it
                 // still brings something (V0.14.137). A rate limit pauses it and the next poll resumes.
                 let goes_on = matches!(&result, Ok(report) if report.more_to_fetch && report.added + report.updated + report.removed > 0);
+                // Its job has ended, so another sync may start while the activity is written, as for a repository (V0.15.42).
+                if !goes_on {
+                    runner.forget(&source.id);
+                }
                 crate::request_id::work(about, runner.finish(&source, actor_user_id.as_deref(), result)).await;
                 if !goes_on {
                     break;
@@ -149,11 +153,11 @@ impl ConnectorRunner {
                     Ok(next) => job_id = next.id,
                     Err(error) => {
                         tracing::warn!(connector = %source.name, error = %format!("{error:#}"), "A sync could not be continued");
+                        runner.forget(&source.id);
                         break;
                     }
                 }
             }
-            runner.forget(&source.id);
         });
         Ok(Some(job))
     }

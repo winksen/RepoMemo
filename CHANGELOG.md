@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.42 (2026-12-31)
+
+A finished sync is over
+
+### Fixed
+- A sync of a connected tracker that was asked for right after the last one ended could be refused with *This connector is already syncing*, although its page said it was ready: the server held it as running until the activity and the outgoing events were written. A webhook in that moment was dropped until the next poll. The hold ends with the sync now, as it does for a repository.
+
+### Checks
+- `cargo fmt` and clippy pass on the server and its tests. Found by `a_jira_rate_limit_pauses_and_lost_access_holds_the_evidence_back`, which failed once on PostgreSQL with 409 and had passed in earlier runs.
+- Not run: the Rust tests, which run in CI. No new test: the gap depends on timing, and the existing connector tests sync again right after a sync ends.
+
 ## V0.15.41 (2026-12-31)
 
 Windows and Linux only
@@ -226,7 +237,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.115).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.116).
 
 ## V0.15.23 (2026-12-31)
 
