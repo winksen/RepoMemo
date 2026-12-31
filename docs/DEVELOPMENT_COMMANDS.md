@@ -109,7 +109,8 @@ titled RepoMemo, and checks that the package registers `repomemo://` links.
 The *Desktop macOS* workflow (V0.4.60; by hand from the Actions page, or a tag's) builds one **universal** `RepoMemo_<version>_universal.dmg` on
 a macOS runner, a single app that runs on Apple silicon and on Intel, and keeps it with `SHA256SUMS` as the artifact `desktop-macos-universal`.
 CI checks that the program holds both architectures (`lipo`), that the bundle is correctly signed (`codesign --verify --deep --strict`) and
-registers `repomemo://` links, and opens it once. macOS 10.15 or later.
+registers `repomemo://` links, and opens it once. macOS 12 or later, the oldest supported; an older macOS says itself that the app
+needs a newer one.
 
 - **Signed and notarized, when the repository has the Apple credentials:** the secrets `APPLE_CERTIFICATE` (a base64 `.p12` of a *Developer ID
   Application* certificate), `APPLE_CERTIFICATE_PASSWORD` and `APPLE_SIGNING_IDENTITY` sign the app; adding `APPLE_ID`, `APPLE_PASSWORD` (an

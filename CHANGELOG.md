@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.6 (2026-12-31)
+
+Old macOS named
+
+### Changed
+- The desktop app for macOS asks for macOS 12 or later, the oldest supported; it said 10.15, which nothing checked. An older macOS refuses it with its own message.
+
+### Checks
+- **Not run**: a macOS build, or a start on an older macOS.
+
 ## V0.15.5 (2026-12-31)
 
 Data folder permissions
