@@ -16,7 +16,7 @@
 # ---------------------------------------------------------------------------
 # The web app. The API is the page's own host, so it is called by relative
 # address (an empty VITE_REPOMEMO_API_URL): the same image works under any name.
-FROM node:22-bookworm-slim@sha256:a6385bc33f0f9d6a08482c87f52baee537a9184e2b47dea1ed97caac62f8960c AS web
+FROM node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e AS web
 WORKDIR /build
 COPY package.json package-lock.json ./
 COPY apps/desktop/package.json apps/desktop/package.json
