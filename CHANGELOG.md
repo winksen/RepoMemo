@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.7 (2026-12-31)
+
+Installer languages
+
+### Added
+- The Windows installer comes in English and French and follows the system's language, with the uninstaller's two questions translated.
+
+### Checks
+- `container:check` passes. **Not run**: the installer was not built, so neither language was seen.
+
 ## V0.15.6 (2026-12-31)
 
 Old macOS named
