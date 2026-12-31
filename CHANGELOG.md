@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.26 (2026-12-31)
+
+Website told of a release
+
+### Added
+- Publishing a release starts the workflow that rebuilds repomemo.com, so its download page shows the new files. It needs the secret `SITE_WORKFLOW_TOKEN`; without it the website finds the release within the hour.
+
+### Checks
+- The workflow passes a syntax check. It has not run: the secret is not set, and no release was published.
+- The website's own part (the `.rpm`, the Linux wording and the hourly run) is a commit in RepoMemo-Site.
+
 ## V0.15.25 (2026-12-31)
 
 Images for both processors tested

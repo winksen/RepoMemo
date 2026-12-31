@@ -1,0 +1,31 @@
+# Tells repomemo.com that a release is published (V0.15.26): it starts the Pages workflow of RepoMemo/RepoMemo-Site, which reads the
+# newest release and puts its files on the download page.
+#
+# It needs the secret SITE_WORKFLOW_TOKEN: a fine-grained token for that one repository with "Actions: read and write" and nothing
+# else. Without it the website still finds the release at its own hourly run.
+name: Website
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  tell:
+    name: Rebuild repomemo.com
+    # A candidate is not offered on the website.
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ secrets.SITE_WORKFLOW_TOKEN }}
+    steps:
+      - name: Start the website's own workflow
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::SITE_WORKFLOW_TOKEN is not set; the website finds the release at its next hourly run."
+            exit 0
+          fi
+          gh workflow run pages.yml --repo RepoMemo/RepoMemo-Site --ref main

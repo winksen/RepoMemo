@@ -292,6 +292,10 @@ software bills of materials (`*.cdx.json`), and `latest.json` when the repositor
 `TAURI_SIGNING_PRIVATE_KEY`). A tag ending in `-rc.N` is a candidate of the version in `package.json`: it is marked as a pre-release,
 and publishing it pushes no images. Try a new tag in a fork first.
 
+Publishing also starts `website.yml`, which has repomemo.com read the new release. For that, make a fine-grained token for
+`RepoMemo/RepoMemo-Site` alone with *Actions: read and write*, and keep it here as the secret `SITE_WORKFLOW_TOKEN`. Without it the website
+finds the release at its own hourly run.
+
 ## Run It In Containers
 
 The server and a Caddy front door (TLS and the web app) as two containers, with the data in a volume:
