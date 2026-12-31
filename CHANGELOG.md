@@ -2,6 +2,22 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.43 (2026-12-31)
+
+The first test release
+
+### Fixed
+- The first release build with an update key stopped at the Windows installers: a build that signs by itself reads the public key of the configuration, which is a placeholder because the app is given its key at run time. The installers are signed after they were tried, as the Linux files are.
+- The release images were tried by starting the server with no proxy in front, which it refuses. The try says that it is on its own.
+- On the release page the server's `.msi` was listed as an app for a team's server.
+
+### Removed
+- `tauri.updater.conf.json`, which only the Windows build used.
+
+### Checks
+- The draft step was rehearsed on the maintainer's computer with the files of the first candidate: both Windows installers signed with the command of the workflow, both update feeds, the page, the compose archive and one `SHA256SUMS`. The workflows parse, `container:check` and the release script tests pass.
+- Not run: the two repaired steps in CI, and the push of the images, which only a published release does.
+
 ## V0.15.42 (2026-12-31)
 
 A finished sync is over
@@ -237,7 +253,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.116).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.117).
 
 ## V0.15.23 (2026-12-31)
 

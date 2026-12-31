@@ -79,13 +79,8 @@ jobs:
       - name: Build the app and the per-person installer (WebView2 is fetched when it is missing)
         working-directory: apps/desktop
         shell: pwsh
-        # The update signing key is given to this step alone (V0.4.65): not to `npm ci`, whose install scripts run code of other people.
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $extra = @()
-          if ($env:HAS_SIGNING_KEY -eq 'true') { $extra += @('--config', 'src-tauri/tauri.updater.conf.json') }
           if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
           npx tauri build --bundles nsis --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep the portable executable and the installer
@@ -95,8 +90,6 @@ jobs:
           $version = node -p "require('./package.json').version"
           Copy-Item target/release/repomemo-desktop.exe dist-desktop-ci/repomemo-desktop.exe
           Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe" "dist-desktop-ci/RepoMemo_${version}_x64-setup.exe"
-          # The installer's signature, for the update feed, when the signing key was given.
-          if ($env:HAS_SIGNING_KEY -eq 'true') { Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe.sig" "dist-desktop-ci/RepoMemo_${version}_x64-setup.exe.sig" }
       - name: The executable says what it is
         shell: pwsh
         run: |
@@ -183,6 +176,19 @@ jobs:
           if (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "RepoMemo.lnk")) { throw "the desktop shortcut is still there" }
           if (Test-Path (Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\RepoMemo.lnk")) { throw "the Start menu entry is still there" }
           if (-not (Test-Path (Join-Path $config "server.json"))) { throw "a silent removal forgot the saved server" }
+      # After the tries, as on Linux (V0.15.43): what is signed is what was tried. The key is given to this step alone (V0.4.65): not to `npm ci`,
+      # whose install scripts run code of other people.
+      - name: Sign the installer for the update feed (only when the repository has the key)
+        if: env.HAS_SIGNING_KEY == 'true'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $file = "dist-desktop-ci/RepoMemo_${version}_x64-setup.exe"
+          npx tauri signer sign --app-version $version $file
+          if (-not (Test-Path "$file.sig")) { throw "$file was not signed" }
       - name: One SHA256SUMS
         shell: pwsh
         run: |
@@ -275,12 +281,8 @@ jobs:
       - name: Build the personal installer
         working-directory: apps/desktop
         shell: pwsh
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $extra = @()
-          if ($env:HAS_SIGNING_KEY -eq 'true') { $extra += @('--config', 'src-tauri/tauri.updater.conf.json') }
           if ($env:HAS_WINDOWS_CERT -eq 'true') { $extra += @('--config', 'src-tauri/tauri.signing.conf.json') }
           npx tauri build --bundles nsis --config src-tauri/tauri.personal.conf.json --config src-tauri/tauri.notices.conf.json @extra
       - name: Keep it under a name of its own
@@ -289,7 +291,6 @@ jobs:
           New-Item -ItemType Directory -Force dist-personal-ci | Out-Null
           $version = node -p "require('./package.json').version"
           Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe"
-          if ($env:HAS_SIGNING_KEY -eq 'true') { Copy-Item "target/release/bundle/nsis/RepoMemo_${version}_x64-setup.exe.sig" "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe.sig" }
       # The portable copy (V0.11.259): the two programs and the marker that keeps everything in their own folder.
       - name: The portable zip
         shell: pwsh
@@ -373,6 +374,18 @@ jobs:
           Stop-Process -Id $app.Id -Force
           node scripts/try-personal.mjs (Join-Path $dir "repomemo-server.exe")
           if ($LASTEXITCODE -ne 0) { throw "the portable server failed its try" }
+      # After the tries, as on Linux (V0.15.43): what is signed is what was tried.
+      - name: Sign the installer for the update feed (only when the repository has the key)
+        if: env.HAS_SIGNING_KEY == 'true'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $version = node -p "require('./package.json').version"
+          $file = "dist-personal-ci/RepoMemo-Personal_${version}_x64-setup.exe"
+          npx tauri signer sign --app-version $version $file
+          if (-not (Test-Path "$file.sig")) { throw "$file was not signed" }
       - name: One SHA256SUMS, and the sizes
         shell: pwsh
         run: |

@@ -101,7 +101,8 @@ jobs:
           options=()
           case "${{ matrix.image.name }}" in
             server)
-              options=(--env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)")
+              # Alone, with no proxy in front: the server refuses that unless it is told.
+              options=(--env REPOMEMO_ALLOW_INSECURE_HTTP=true --env "REPOMEMO_JWT_SECRET=$(openssl rand -hex 32)" --env "REPOMEMO_SECRET_KEY=$(openssl rand -hex 32)")
               ready="repomemo-server --health" ;;
             web) ready="wget -q -O /dev/null http://127.0.0.1:8080/healthz" ;;
             converter) ready="test -S /run/soffice/convert.sock" ;;
