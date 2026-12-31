@@ -92,8 +92,9 @@ jobs:
           grep -q "Package: repo-memo" deb-info.txt
           grep -q "xdg-utils" deb-info.txt
           grep -q "libwebkit2gtk-4.1" deb-info.txt
-          dpkg-deb --contents "$deb" | grep -q "usr/share/applications/RepoMemo.desktop"
-          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/share/applications/RepoMemo.desktop | grep -q "x-scheme-handler/repomemo"
+          # Unpacked rather than read by name: Tauri stores the paths with no "./" before them, dpkg-deb with one.
+          dpkg-deb --extract "$deb" "$RUNNER_TEMP/deb"
+          grep -q "x-scheme-handler/repomemo" "$RUNNER_TEMP/deb/usr/share/applications/RepoMemo.desktop"
       - name: The .rpm says what it needs and holds the link handler
         run: |
           sudo apt-get install -y --no-install-recommends rpm
