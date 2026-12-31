@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.13 (2026-12-31)
+
+Linux policy file
+
+### Added
+- On Linux (`/etc/repomemo/`) and macOS (`/Library/Application Support/RepoMemo/`), a `repomemo-desktop.json` that an administrator puts in the system's folder is read before the one beside the program or in the person's folder, so a person cannot change what it fixes.
+
+### Checks
+- `cargo check --tests` passes for the desktop app. No new test: the order of folders is what the existing test of the first file covers. **Not run**: the tests, and a managed computer.
+
 ## V0.15.12 (2026-12-31)
 
 `.rpm` package

@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.12` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.13` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -38,7 +38,7 @@
 | **V0.15.10** | 🧪 2026-12-31 | FM. The server and console as programs | 🔧 | Uninstall of a server | Document and script the removal of service, files and accounts, keeping data | A before and after listing differs only by kept data |
 | **V0.15.11** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Shell tests on three systems | Run the shell's own tests on the three systems for every change | A failure on one stops the merge |
 | **V0.15.12** | 🧪 2026-12-31 | FI. Linux | ✨ | `.rpm` package | Build and test an `.rpm` with its dependencies | It installs, opens and uninstalls on Fedora |
-| **V0.15.13** | 🔜 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
+| **V0.15.13** | 🧪 2026-12-31 | FS. Many computers, one administrator | 🔧 | Linux policy file | Read the same settings from a system file | A person cannot change what it fixes |
 | **V0.15.14** | 🔜 | FI. Linux | ✨ | Linux on Arm: the server | Build the server archive for arm64 natively and test it | The archive starts on an arm64 runner |
 | **V0.15.15** | 🔜 | FM. The server and console as programs | ✨ | Console as its own download | Publish `repomemo-console` for each system | An administrator installs it without the server |
 | **V0.15.16** | 🔜 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
@@ -75,7 +75,7 @@
 | **V0.15.47** | 🔜 | FG. Windows | 🔧 | Portable copy updates itself | Offer the new version of a portable copy in place | Data beside the program stays |
 | **V0.15.48** | 🔜 | FG. Windows | 🔧 | Paths of any length and script | Test long paths, network drives, and names in Arabic and Chinese | The personal edition works in each |
 | **V0.15.49** | 🔜 | FG. Windows | 🔧 | Antivirus friendly | Avoid patterns scanners dislike and record the scan of each release | A release has no detection on the day it ships |
-| **V0.15.50** | 🧪 2026-12-31 (built with V0.15.3) | FI. Linux | 🔧 | Server ends with the app on Linux | Stop the server when the app ends in any way | Killing the app leaves no server |
+| **V0.15.50** | dropped (built within V0.15.3, one change for both systems) | FI. Linux | 🔧 | Server ends with the app on Linux | Stop the server when the app ends in any way | Killing the app leaves no server |
 | **V0.15.51** | 🔜 | FI. Linux | ✨ | Linux on Arm: the app | Build and test the app for arm64 | It opens on an arm64 runner |
 | **V0.15.52** | 🔜 | FI. Linux | ✨ | Package repositories | Publish signed `apt` and `dnf` repositories | `apt upgrade` brings the next release |
 | **V0.15.53** | 🔜 | FI. Linux | ✨ | Flatpak | Build a Flatpak with least permissions | It opens from the software centre and saves files through the portal |
@@ -202,14 +202,14 @@
 | **V0.15.174** | 🔜 | FS. Many computers, one administrator | 🔧 | macOS configuration profile | Publish a profile with the same settings | A managed Mac needs no first run |
 | **V0.15.175** | 🔜 | FS. Many computers, one administrator | 🔧 | Silent install and removal | Document and test every switch | A script installs, checks and removes with exit codes |
 | **V0.15.176** | 🔜 | FS. Many computers, one administrator | 🔧 | Pinned version | Hold a version or a channel by policy | A pinned computer updates only when told |
-| **V0.15.177** | 🔜 | FS. Many computers, one administrator | 🔧 | Internal update source | Serve updates from a company's own address with the same signature check | A closed network updates without the internet |
+| **V0.15.177** | dropped (already holds: `updates` in `repomemo-desktop.json` names a company feed and its key, V0.4.56) | FS. Many computers, one administrator | 🔧 | Internal update source | Serve updates from a company's own address with the same signature check | A closed network updates without the internet |
 | **V0.15.178** | 🔜 | FS. Many computers, one administrator | 🔧 | Terminal servers and virtual desktops | Test several people on one Windows server and a reset profile | Each has their own data and limits |
 | **V0.15.179** | 🔜 | FS. Many computers, one administrator | 🔧 | Which version runs where | Show app versions seen by the server to its administrators | A list finds outdated ones without tracking people |
 | **V0.15.180** | 🔜 | FS. Many computers, one administrator | 🔧 | Logs collected on request | Let a person send the app's log to their administrator after reading it | No content or key is in it |
 | **V0.15.181** | 🔜 | FS. Many computers, one administrator | 🔧 | Preset server and sign-in | Open the company's server and its sign-in at first run | A new employee signs in with one click |
 | **V0.15.182** | 🔜 | FT. The shell's own code | 🔧 | Every command checked | Validate the arguments of each command the page can call | A hostile page cannot read a file or open a program |
 | **V0.15.183** | 🔜 | FT. The shell's own code | 🔒 | Least permissions for the page | List what each window may call and refuse the rest | The list is generated and reviewed in changes |
-| **V0.15.184** | 🔜 | FT. The shell's own code | 🔒 | Links from outside | Test the app's own links with damaged and hostile values | None acts without a person's click |
+| **V0.15.184** | dropped (already holds: `deeplink.rs` refuses hostile links and tests them; a link is opened by a person's click) | FT. The shell's own code | 🔒 | Links from outside | Test the app's own links with damaged and hostile values | None acts without a person's click |
 | **V0.15.185** | 🔜 | FT. The shell's own code | 🔧 | Recovers from a dead page | Reload when the web view crashes and keep what was typed | A forced crash returns to the same place |
 | **V0.15.186** | 🔜 | FT. The shell's own code | 🔧 | Shell kept current | Update Tauri and its plugins on a schedule with the tests of each system | No release ships with a known finding |
 | **V0.15.187** | 🔜 | FT. The shell's own code | 🔧 | Differences between systems in one place | Keep each system's code behind one small interface | A new system file is found by its name |

@@ -1,4 +1,4 @@
-//! The app's configuration file (V0.4.47): `repomemo-desktop.json`, beside the executable or in the app's config folder, in which an
+//! The app's configuration file (V0.4.47): `repomemo-desktop.json`, in the system's folder, beside the executable or in the app's config folder, in which an
 //! administrator says which server the app talks to, what it is called, whether the person can change the server, and where to
 //! ask for help. The same executable with two files talks to two servers.
 //!
@@ -218,9 +218,19 @@ pub fn read_config(path: &Path) -> Result<DesktopConfig, String> {
     parse_config(&text)
 }
 
-/// Looks beside the executable first, then in the app's config folder.
+/// Where IT puts a file that a person cannot change: only an administrator writes there. Windows has none, because any
+/// account may make a folder under `ProgramData`; there the file beside an installation for everyone does this.
+const SYSTEM_FOLDER: Option<&str> = if cfg!(target_os = "macos") {
+    Some("/Library/Application Support/RepoMemo")
+} else if cfg!(unix) {
+    Some("/etc/repomemo")
+} else {
+    None
+};
+
+/// Looks in the system's folder first, then beside the executable, then in the app's config folder.
 pub fn load(app: &AppHandle) -> ConfigState {
-    let mut directories = Vec::new();
+    let mut directories: Vec<PathBuf> = SYSTEM_FOLDER.map(PathBuf::from).into_iter().collect();
     if let Some(directory) = std::env::current_exe()
         .ok()
         .and_then(|exe| exe.parent().map(Path::to_path_buf))

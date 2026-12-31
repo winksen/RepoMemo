@@ -37,6 +37,9 @@ Two ways, and what each gives:
 | The program alone talks to | your server and no other | whatever the file beside it says; delete the file and it asks for an address |
 | Use it when | people must not reach another server | you want a quick handout, and trust the team with a file |
 
+On **Linux** and **macOS**, a `repomemo-desktop.json` in `/etc/repomemo/` or `/Library/Application Support/RepoMemo/` is read before any
+other. Only an administrator can write there, so a person cannot change what it fixes.
+
 On **macOS** and **Linux** hand out the `.dmg`, the AppImage or the `.deb` with the configuration file placed where the system looks for it
 ([DESKTOP_FILES.md](DESKTOP_FILES.md)). Build with `REPOMEMO_PRESET_SERVER=https://memo.example.com` to compile the address in.
 
