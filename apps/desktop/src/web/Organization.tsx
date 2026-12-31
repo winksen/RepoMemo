@@ -116,7 +116,7 @@ function AdministrationOfOne({ accessToken, onOrganizationUpdated, organization 
     <PanelHeading description={organization.role} icon={Building} id="organization-admin-title" title="Organization settings" />
     <p className="shared-muted-copy">Organization members inherit access to every workspace. Their organization role controls the level of that access.</p>
     <Toast kind="error" message={error} />
-    <SectionedSettings label="Organization sections" sections={[
+    <SectionedSettings label="Organization sections" named sections={[
       { key: "general", icon: <Settings size={ICON_SIZE.md} />, label: "General", content: <>
       {canRename ? <form className="shared-organization-profile" onSubmit={saveOrganization}>
         <Field label="Organization name" required><Input onChange={(event) => setOrganizationName(event.target.value)} value={organizationName} /></Field>

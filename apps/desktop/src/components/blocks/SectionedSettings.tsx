@@ -1,7 +1,7 @@
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
-import { currentSearch } from "../../web/router";
+import { currentPathname, currentSearch } from "../../web/router";
 
 export interface SettingsSection {
   /** Its key in the address; a section of a group is keyed `group.subject` (`connections.webhooks`). */
@@ -16,12 +16,15 @@ export interface SettingsSection {
 }
 
 /**
- * The section a key names: itself, else the first section of the group it names (an old link to `connections` opens
+ * The section a key names: itself, else the one its last part names (`connections.webhooks` is `webhooks`, from before the
+ * settings menus were flat), else the first section of the group it names (an old link to `connections` opens
  * `connections.repositories`), else nothing.
  */
 function resolve(keys: string[], asked: string | null): string | undefined {
   if (!asked) return undefined;
-  return keys.includes(asked) ? asked : keys.find((key) => key.startsWith(`${asked}.`));
+  if (keys.includes(asked)) return asked;
+  const last = asked.slice(asked.lastIndexOf(".") + 1);
+  return keys.includes(last) ? last : keys.find((key) => key.startsWith(`${asked}.`));
 }
 
 /** The open section's key, read from `?section=` of the address; an unknown or missing key opens the first. */
@@ -40,7 +43,7 @@ export function openSection(key: string): void {
  * A list of sections at the left and the open one at the right, its key in the address (`?section=`) so a link opens it.
  * Sections with a `group` sit under its heading, one subject per section (V0.11.349).
  */
-export function SectionedSettings({ label, sections, selected, open: given, onOpen }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string; /** The open key, for a page whose sections have addresses of their own. */ open?: string; /** Replaces writing the key into the address. */ onOpen?: (key: string) => void }) {
+export function SectionedSettings({ label, sections, selected, open: given, onOpen, named = false }: { label: string; sections: SettingsSection[]; /** The open key when the address does not say, which is the first. */ selected?: string; /** The open key, for a page whose sections have addresses of their own. */ open?: string; /** Replaces writing the key into the address. */ onOpen?: (key: string) => void; /** The address always names the open section: `/settings` becomes `/settings/general`. */ named?: boolean }) {
   const keys = sections.map((section) => section.key);
   // The address is what opens a section, so a move of the address (a link, Back) moves the page.
   const [search, setSearch] = useState(currentSearch);
@@ -51,6 +54,14 @@ export function SectionedSettings({ label, sections, selected, open: given, onOp
   }, []);
   const open = given ?? resolve(keys, new URLSearchParams(search).get("section")) ?? resolve(keys, selected ?? null) ?? keys[0];
   const choose = onOpen ?? openSection;
+  // Only on the page this was drawn for: a move elsewhere reaches this list before it is gone.
+  const page = useRef(currentPathname());
+  useEffect(() => {
+    if (!named || given || currentPathname() !== page.current) return;
+    const asked = new URLSearchParams(search).get("section");
+    // A key that names nothing here stays: its section may not be offered yet.
+    if (!asked || (resolve(keys, asked) ?? asked) !== asked) openSection(open);
+  }, [named, given, search, open]);
   const current = sections.find((section) => section.key === open) ?? sections[0];
   return <div className="rm-sectioned-settings">
     <nav aria-label={label}>

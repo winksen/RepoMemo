@@ -3387,7 +3387,7 @@ async fn the_old_workspace_provider_route_is_read_only_on_a_real_server() {
     assert_eq!(refused.status(), 410);
     let message = response_json(refused).await.to_string();
     assert!(
-        message.contains("CAIRN administration page") && message.contains("Settings › AI"),
+        message.contains("CAIRN administration page") && message.contains("Settings › CAIRN and models"),
         "{message}"
     );
     let _ = std::fs::remove_dir_all(data_dir);

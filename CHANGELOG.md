@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.47 (2026-12-31)
+
+Settings start at General
+
+### Changed
+- The settings of System, an organization and a workspace open on *General*, at `settings/general`. System's *Instance* and a workspace's *Look* are called *General* now.
+- Each of those menus is one flat list. A screen's address is `settings/<name>`; older addresses such as `settings/connections/webhooks` still open it.
+- *Find a setting* sits beside the page title on every System settings screen.
+
+### Checks
+- The web client type-checks. Not run: the tests, including the new and changed ones, the server's checks and the linter.
+
 ## V0.15.46 (2026-12-31)
 
 Quiet dialogs
@@ -294,7 +306,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.120).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.121).
 
 ## V0.15.23 (2026-12-31)
 

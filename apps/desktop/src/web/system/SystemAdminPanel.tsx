@@ -76,6 +76,6 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   ];
   const header = (actions?: ReactNode) => <PageHeader actions={actions} breadcrumb={breadcrumbs(["System", "/system/overview"], ...(section === "overview" || section === "settings" ? [] : [["Settings", "/system/settings"] as [string, string]]), [SECTION_LABELS[section].label])} description={SECTION_INTRO[section]} title={SECTION_LABELS[section].label} />;
   return <section className="shared-page-content rm-system-page">
-    {section === "overview" ? <OverviewSection accessToken={accessToken} header={header} /> : <>{header()}<SettingsSection accessToken={accessToken} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, group: "Server", icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} /></>}
+    {section === "overview" ? <OverviewSection accessToken={accessToken} header={header} /> : <SettingsSection accessToken={accessToken} header={header} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />}
   </section>;
 }
