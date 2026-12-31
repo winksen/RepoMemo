@@ -2,6 +2,17 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.40 (2026-12-31)
+
+The journeys publish
+
+### Fixed
+- The last browser journey previews a public page, and public publishing is off on a server unless its operator turns it on. The stack of the journeys turns it on (`REPOMEMO_PUBLIC_PUBLISHING`).
+
+### Checks
+- Read from the screenshot of the failed run: *Public publishing is off on this server.* The nine other journeys passed in it.
+- Not run: the journey, which runs in CI.
+
 ## V0.15.39 (2026-12-31)
 
 Milestones have their tab
@@ -201,7 +212,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.113).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.114).
 
 ## V0.15.23 (2026-12-31)
 
