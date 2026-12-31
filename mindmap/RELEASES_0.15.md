@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.17` (2026-12-31) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.18` (2026-12-31) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -43,7 +43,7 @@
 | **V0.15.15** | 🧪 2026-12-31 | FM. The server and console as programs | ✨ | Console as its own download | Publish `repomemo-console` for each system | An administrator installs it without the server |
 | **V0.15.16** | 🧪 2026-12-31 | FT. The shell's own code | 🔧 | Startup that explains itself | Log each step of a start with its time | A slow start names its cause |
 | **V0.15.17** | 🧪 2026-12-31 | FI. Linux | 🐞 | Repository renamed while it syncs | Keep a name and rules changed during a sync instead of writing back those read when it began | A rename in the middle of a sync is still there after it |
-| **V0.15.18** | 🔜 | FG. Windows | 🐞 | Health check in one piece | Send the health question in one write, so that an answer that comes early is still read | The probe's test holds on Windows every time |
+| **V0.15.18** | 🧪 2026-12-31 | FG. Windows | 🐞 | Health check in one piece | Send the health question in one write, so that an answer that comes early is still read | The probe's test holds on Windows every time |
 | **V0.15.19** | 🔜 | FM. The server and console as programs | 🔒 | Web server without known faults | Build Caddy for the images with the fixed Go and libraries until its own release has them | The image scan finds nothing high or critical with a fix |
 | **V0.15.20** | 🔜 | FN. Tested on each | 🐞 | Checks that follow the product | Bring the API checks and the browser journeys to today's CAIRN connections, token scopes and mail | Both run through on a new server |
 | **V0.15.21** | 🔜 | FI. Linux | ✨ | Personal edition for Linux | Pack the server in the AppImage, `.deb` and `.rpm` | *On this computer* works on Ubuntu, Fedora and Debian |
