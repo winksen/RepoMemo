@@ -769,7 +769,7 @@ flowchart LR
 
 | Page | What it's for |
 |---|---|
-| **Overview** | Server health at a glance: version, storage, background work, traffic, locked sign-ins, templates loaded |
+| **Overview** | A diagram of the front end, back end and database with the health of each (choose one for its details: clients, background work, traffic, storage, slow statements), the key figures, templates loaded |
 | **Usage** | Activity per day, most active people, and every workspace's size, members and AI use |
 | **Users** | Every account and its memberships. Make system, **app** or **CAIRN admins** (app admins have the same pages but no automatic access to everything; CAIRN admins will administer CAIRN's models and limits, not the server), sign someone out everywhere, unlock a sign-in lockout, **deactivate or reactivate** an account, and **anonymize** a deactivated one for good (what they wrote is credited to "Former member") |
 | **Settings** | The instance's logo, name and description shown on the sign-in page (*Instance*), registration, session length, sign-in protection, AI and upload limits, storage per workspace, backups schedule, logging, **mail** (with a test button and outbox), changed live |
@@ -780,7 +780,7 @@ flowchart LR
 
 **When you look after a server** (since 0.12):
 
-- *Overview* says under **Needs attention** what to see to: a disk that fills up, a late backup, a clock that is wrong. **Slow statements** shows what the database takes long for, and the **support bundle** is one file for whoever helps you.
+- *Overview* marks a part **Needs attention** and, when you choose it, says what to see to: a disk that fills up, a late backup, a clock that is wrong. **Slow statements**, under the database, shows what the database takes long for, and the **support bundle** is one file for whoever helps you.
 - *Jobs* lists under **Scheduled work** what the server does by itself, with the last run, the next and the result.
 - *Settings* says where each value comes from, and **Settings file** brings the settings to another server.
 - *Users* makes accounts for **programs**: no password, a token, and nothing they can read until a workspace adds them.

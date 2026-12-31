@@ -2,6 +2,18 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.45 (2026-12-31)
+
+The server drawn
+
+### Changed
+- *System › Overview* draws the front end, back end and database, each with its health. Choose one for its details: the clients seen; the server, its background work and traffic; storage and slow statements. What needed attention above the page is said by the part it concerns.
+- *Support bundle* and refresh sit beside the title of that page.
+- Page titles start higher on every page.
+
+### Checks
+- The web client type-checks. Not run: the tests, including the new one for how health is judged, the linter and the repository rules.
+
 ## V0.15.44 (2026-12-31)
 
 Four checks
@@ -271,7 +283,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.118).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.119).
 
 ## V0.15.23 (2026-12-31)
 

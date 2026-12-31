@@ -272,12 +272,32 @@ h3.rm-repo-caption { margin: 0 0 var(--space-10); }
 
 /* System administration */
 .rm-system-page { display: grid; gap: var(--space-20); min-width: 0; }
-.rm-system-page > .rm-page-header { margin-bottom: var(--space-12); }
+.rm-system-page > .rm-page-header { margin-bottom: 0; }
 .rm-system-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-10) var(--space-16); }
 .rm-system-toolbar .rm-input { max-width: 320px; }
 .rm-system-actions { display: flex; gap: var(--space-8); }
 .rm-system-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-20); min-width: 0; }
 /* The CAIRN run budgets on the administration page (V0.9.74). */
+.rm-system-diagram { overflow-x: auto; }
+.rm-system-diagram > svg { display: block; width: 100%; min-width: 720px; }
+.rm-system-link-line { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 6; animation: rm-system-flow 1s linear infinite; }
+.rm-system-link-line.is-down { stroke: var(--color-danger); animation: none; }
+@keyframes rm-system-flow { to { stroke-dashoffset: -12; } }
+@media (prefers-reduced-motion: reduce) { .rm-system-link-line { animation: none; } }
+.rm-system-node { cursor: pointer; outline: none; }
+.rm-system-node-card { fill: var(--color-surface); stroke: var(--color-border); }
+.rm-system-node-art { fill: var(--color-surface-2); }
+.rm-system-node:hover .rm-system-node-card { stroke: var(--color-border-strong); }
+.rm-system-node:focus-visible .rm-system-node-card { stroke: var(--color-focus); stroke-width: 2; }
+.rm-system-node text { fill: var(--color-text); font-size: 13px; }
+.rm-system-node .rm-system-node-name { font-size: 16px; font-weight: 700; }
+.rm-system-node .rm-system-node-detail { fill: var(--color-text-muted); font-size: 12px; }
+.rm-system-node .rm-system-node-mark { fill: var(--color-surface); font-size: 12px; font-weight: 800; }
+.rm-system-node-dot { fill: var(--color-text-muted); }
+.rm-system-node[data-state="ok"] .rm-system-node-dot { fill: var(--color-success); }
+.rm-system-node[data-state="warn"] .rm-system-node-dot { fill: var(--color-warning); }
+.rm-system-node[data-state="down"] .rm-system-node-dot { fill: var(--color-danger); }
+.rm-system-part .rm-dialog-body { gap: var(--space-20); grid-template-columns: minmax(0, 1fr); }
 .rm-system-find { max-width: 360px; margin-bottom: var(--space-16); }
 .rm-system-found { display: grid; gap: var(--space-20); max-width: var(--page-form); }
 .rm-system-find { max-width: 360px; margin-bottom: var(--space-16); }
