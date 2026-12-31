@@ -16,6 +16,11 @@ describe("cairnAdminSections", () => {
     expect(cairnAdminSections(member, [{ role: "owner", guest: false }])).toHaveLength(6);
   });
 
+  it("gives whoever administers a workspace the Workspaces section", () => {
+    expect(cairnAdminSections(member, [], [{ role: "admin" }])).toEqual(["workspaces"]);
+    expect(cairnAdminSections(member, [], [{ role: "member" }])).toEqual([]);
+  });
+
   it("gives system, CAIRN and app administrators every section", () => {
     for (const flag of ["is_system_admin", "is_cairn_admin", "is_app_admin"] as const) {
       expect(cairnAdminSections({ ...member, [flag]: true }, [])).toEqual(CAIRN_ADMIN_SECTIONS);

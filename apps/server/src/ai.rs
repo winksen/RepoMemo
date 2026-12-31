@@ -119,7 +119,7 @@ pub(crate) async fn save_workspace_ai_provider(
     // then the workspace's. The route stays readable, so a script can still see what each purpose resolves to.
     if !state.settings().legacy_provider_forms {
         return Err(ApiError::gone(format!(
-            "AI providers are no longer set up per workspace. A CAIRN administrator adds connections and models on the CAIRN administration page (Models), the organization chooses which it uses, and a workspace chooses among them in Settings › CAIRN and models or with PUT /v1/workspaces/{workspace_id}/cairn and /v1/workspaces/{workspace_id}/cairn/models/{{purpose}}."
+            "AI providers are no longer set up per workspace. A CAIRN administrator adds connections and models on the CAIRN administration page (Models), the organization chooses which it uses, and a workspace chooses among them in CAIRN administration › Workspaces or with PUT /v1/workspaces/{workspace_id}/cairn and /v1/workspaces/{workspace_id}/cairn/models/{{purpose}}."
         )));
     }
     let provider_id = request.id.unwrap_or_default();

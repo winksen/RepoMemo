@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Disclosure } from "../../components/ui/disclosure";
+import { useMovedSection } from "../useMovedSection";
 import { SettingSearch, type SettingMatch } from "./SettingSearch";
 import { MailSettingsPanel } from "../../components/MailSettingsPanel";
 import { InstanceSettings } from "../../components/InstanceSettings";
@@ -22,7 +23,7 @@ import { SkeletonForm } from "../../components/ui/skeleton";
 import { showToast } from "../../components/ui/toast";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { apiMessage, formatTime } from "../format";
-import { cairnAdminPath, navigate } from "../router";
+import { navigate } from "../router";
 import { Facts, useSystemData } from "./shared";
 import { openSection, SectionedSettings, type SettingsSection as SectionOfSettings } from "../../components/blocks";
 import { SettingControl, settingProblem } from "./SettingControl";
@@ -83,6 +84,7 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
   const [draft, setDraft] = useState<Record<string, boolean | number | string>>({});
   const [isBusy, setIsBusy] = useState(false);
   const [find, setFind] = useState("");
+  useMovedSection(/^ai(\..+)?$/, "/cairn/admin/models");
   // The setting chosen in the search, brought into view once its screen is drawn.
   const [target, setTarget] = useState<string | null>(null);
   useEffect(() => {
@@ -169,11 +171,6 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
         <div className="rm-system-settings">{entries.map(settingRow)}</div>
         </section>
       })),
-      { key: "ai", group: "services", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI", content: <section className="shared-settings-group">
-        <PanelHeading title="AI" />
-        <p className="shared-muted-copy">Every AI limit and budget of the server is set with CAIRN.</p>
-        <div><Button onClick={() => navigate(cairnAdminPath("overview"))} variant="secondary">Open CAIRN administration</Button></div>
-      </section> },
       { key: "mail", group: "services", icon: <MailIcon size={ICON_SIZE.md} />, label: "Mail", content: <MailSettingsPanel accessToken={accessToken} canChange={session.is_system_admin === true} /> },
       ...(session.is_system_admin ? [
         { key: "sign-in", group: "server", icon: <SignInIcon size={ICON_SIZE.md} />, label: "Sign-in providers", content: <IdentitySettings accessToken={accessToken} /> },

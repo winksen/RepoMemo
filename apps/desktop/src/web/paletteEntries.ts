@@ -38,7 +38,6 @@ export const SECTION_LABELS: Record<WorkspaceSection, string> = {
   tasks: "Tasks",
   projects: "Projects",
   people: "People",
-  "ai-usage": "AI usage",
   settings: "Workspace settings",
 };
 

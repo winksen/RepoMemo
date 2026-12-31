@@ -14,7 +14,7 @@ export function NamesInFiles({ accessToken, onOpenArtifact, workspaceId }: { acc
   useErrorToast(query.error, "The names could not be loaded.");
   const [open, setOpen] = useState<NameInFiles | null>(null);
   if (query.isLoading) return null;
-  if (!names.length) return <EmptyState description="Names come from the descriptions of files, which an administrator turns on in Settings, AI, Policy." title="No name in several files yet" />;
+  if (!names.length) return <EmptyState description="Names come from the descriptions of files, which an administrator turns on in CAIRN administration, Workspaces." title="No name in several files yet" />;
   return <>
     <DataTable
       columns={[

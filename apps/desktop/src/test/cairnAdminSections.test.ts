@@ -9,6 +9,11 @@ describe("the CAIRN administration in task order", () => {
     expect(allowedSections(view(["overview", "memory", "setup", "usage", "history"]))).toEqual(["overview", "memory", "routines", "setup", "activity"]);
   });
 
+  it("offers Workspaces to whoever administers one, whatever the server's view lists", () => {
+    expect(allowedSections(view([]), false, true)).toEqual(["workspaces"]);
+    expect(allowedSections(view(["overview"]), false, false)).toEqual(["overview"]);
+  });
+
   it("puts Setup first until every workspace has its brief", () => {
     expect(allowedSections(view(["overview", "models", "setup"]), true)).toEqual(["setup", "overview", "models"]);
     expect(allowedSections(view(["overview", "models"]), true)).toEqual(["overview", "models"]);

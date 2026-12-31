@@ -2,7 +2,11 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.15.50` (2026-12-31). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.15.51` (2026-12-31). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+
+## V0.15.51 — AI settings in one place.
+
+- Everything about AI is in CAIRN administration. *Workspaces* holds a workspace's models, AI policy, use and daily limit, and opens to its owners and administrators; organization settings keep no AI screen. Old links lead there.
 
 ## V0.14 — Search and indexing, the later releases
 

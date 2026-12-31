@@ -249,7 +249,7 @@ fn advice(kind: &str, message: &str) -> &'static str {
         }
         CONNECTOR_SYNC_JOB_KIND => "Check the connector's address and token in the workspace's Settings › Connectors.",
         "embedding" => "Check the embedding model and its address in CAIRN's administration.",
-        "cairn_init" => "Set CAIRN up again in the workspace's Settings › CAIRN and models.",
+        "cairn_init" => "Set CAIRN up again in CAIRN administration › Workspaces.",
         _ => "Open the file to see whether it can be read; replace it with a good copy, or delete it.",
     }
 }

@@ -5,7 +5,7 @@ export type SystemSection = typeof SYSTEM_SECTIONS[number];
 
 /** The sections of the CAIRN administration page (V0.9.72). The server says which of them a person may open. */
 /** The CAIRN administration's sections in task order (V0.11.355); `usage` and `history` are old addresses of Activity. */
-export const CAIRN_ADMIN_SECTIONS = ["overview", "models", "organizations", "guardrails", "abilities", "memory", "routines", "setup", "activity", "usage", "history"] as const;
+export const CAIRN_ADMIN_SECTIONS = ["overview", "models", "organizations", "workspaces", "guardrails", "abilities", "memory", "routines", "setup", "activity", "usage", "history"] as const;
 export type CairnAdminSection = typeof CAIRN_ADMIN_SECTIONS[number];
 
 /** What the Retrieval page can limit a search to, by evidence state. */
@@ -80,7 +80,7 @@ export type AuthMode = "sign-in" | "sign-up";
 
 export type PageState = "restoring" | "unauthenticated" | "enrol" | "ready" | "error";
 
-export type WorkspaceSection = "overview" | "evidence" | "documents" | "repositories" | "retrieval" | "map" | "health" | "review" | "memory" | "decisions" | "tasks" | "projects" | "people" | "ai-usage" | "settings";
+export type WorkspaceSection = "overview" | "evidence" | "documents" | "repositories" | "retrieval" | "map" | "health" | "review" | "memory" | "decisions" | "tasks" | "projects" | "people" | "settings";
 
 /** The tabs of an organization's page (`/orgs/<id>`, `/orgs/<id>/workspaces`, `/orgs/<id>/administration`). */
 export type OrganizationSection = "overview" | "workspaces" | "administration";
@@ -97,11 +97,11 @@ export type OrganizationNavigation = {
   cancelOrganizationCreation: () => void;
 };
 
-export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "documents", "repositories", "retrieval", "map", "health", "review", "memory", "decisions", "tasks", "projects", "people", "ai-usage", "settings"];
+export const WORKSPACE_SECTIONS: WorkspaceSection[] = ["overview", "evidence", "documents", "repositories", "retrieval", "map", "health", "review", "memory", "decisions", "tasks", "projects", "people", "settings"];
 
-export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "ai-usage", "settings"]);
+export const ADMIN_WORKSPACE_SECTIONS = new Set<WorkspaceSection>(["people", "settings"]);
 
-/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People, AI usage and Settings are tabs of their own. */
+/** The groups of a workspace's sections (V0.11.340): each is a tab of the workspace row; People and Settings are tabs of their own. */
 export type WorkspaceGroup = "overview" | "files" | "knowledge" | "work" | "insights";
 
 export const WORKSPACE_GROUPS: ReadonlyArray<{ key: WorkspaceGroup; label: string; sections: WorkspaceSection[] }> = [

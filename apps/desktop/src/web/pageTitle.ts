@@ -3,7 +3,6 @@ import { type Route } from "./router";
 
 const SECTION_LABEL: Record<string, string> = {
   people: "People & activity",
-  "ai-usage": "AI usage",
   jobs: "Jobs & maintenance",
   audit: "Audit trail",
 };

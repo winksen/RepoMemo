@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { GearIcon as Gear, BrainIcon as Brain, BuildingsIcon as Buildings, ChartBarIcon as ChartBar, ClockCounterClockwiseIcon as ClockCounterClockwise, CompassIcon as Compass, CpuIcon as Cpu, ListChecksIcon as ListChecks, RepeatIcon as Repeat, ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react";
+import { StackIcon as Stack, GearIcon as Gear, BrainIcon as Brain, BuildingsIcon as Buildings, ChartBarIcon as ChartBar, ClockCounterClockwiseIcon as ClockCounterClockwise, CompassIcon as Compass, CpuIcon as Cpu, ListChecksIcon as ListChecks, RepeatIcon as Repeat, ShieldCheckIcon as ShieldCheck } from "@phosphor-icons/react";
 import { getCairnAdmin, updateCairnBudgets } from "../../lib/sharedApi";
 import { cairnAdminKeys } from "../../lib/queryClient";
 import { useTabIndicator } from "../tabIndicator";
@@ -22,6 +22,7 @@ import { Facts, RefreshButton, useSystemData } from "../system/shared";
 import { ConnectionsPanel } from "./ConnectionsPanel";
 import { ModelsPanel } from "./ModelsPanel";
 import { UsagePanel } from "./UsagePanel";
+import { WorkspacesPanel, type AdministeredWorkspace } from "./WorkspacesPanel";
 import { HistoryPanel } from "./HistoryPanel";
 import { AbilitiesPanel } from "./AbilitiesPanel";
 import { MemoryPanel } from "./MemoryPanel";
@@ -38,8 +39,9 @@ export type { CairnAdminSection };
 
 const SECTION_LABELS: Record<CairnAdminSection, { label: string; icon: ReactNode; intro: string; empty: string }> = {
   overview: { label: "Overview", icon: <Compass size={ICON_SIZE.md} />, intro: "Each workspace's model and mode, and the limits in force.", empty: "" },
-  models: { label: "Models", icon: <Cpu size={ICON_SIZE.md} />, intro: "The model servers and models of this server.", empty: "Until the next releases move them, each workspace keeps its own provider in Settings › AI." },
+  models: { label: "Models", icon: <Cpu size={ICON_SIZE.md} />, intro: "The model servers and models of this server.", empty: "Until the next releases move them, each workspace keeps its own provider under Workspaces." },
   organizations: { label: "Organizations", icon: <Buildings size={ICON_SIZE.md} />, intro: "The models each organization uses, and how CAIRN behaves for it.", empty: "Organization settings arrive in a later release." },
+  workspaces: { label: "Workspaces", icon: <Stack size={ICON_SIZE.md} />, intro: "Each workspace's models, who may use AI there and what it has used.", empty: "" },
   guardrails: { label: "Guardrails", icon: <ShieldCheck size={ICON_SIZE.md} />, intro: "What CAIRN may do, see, send and spend.", empty: "Guardrails arrive in a later release." },
   abilities: { label: "Abilities", icon: <CairnIcon size={ICON_SIZE.md} />, intro: "Procedures CAIRN runs with a command.", empty: "Abilities arrive in a later release." },
   memory: { label: "Memory", icon: <Brain size={ICON_SIZE.md} />, intro: "CAIRN's memory, playbooks and routines.", empty: "The memory overview arrives in a later release." },
@@ -51,10 +53,10 @@ const SECTION_LABELS: Record<CairnAdminSection, { label: string; icon: ReactNode
 };
 
 /** The sections of the page that a view allows, in the page's order. */
-export function allowedSections(view: CairnAdminView | null | undefined, setupFirst = false): CairnAdminSection[] {
+export function allowedSections(view: CairnAdminView | null | undefined, setupFirst = false, administersWorkspaces = false): CairnAdminSection[] {
   const has = (section: string) => Boolean(view?.sections.includes(section));
   // Routines go with memory and Activity joins usage and history; their old addresses are not tabs.
-  const allowed = CAIRN_ADMIN_SECTIONS.filter((section) => section === "routines" ? has("memory") : section === "activity" ? has("usage") || has("history") : section !== "usage" && section !== "history" && has(section));
+  const allowed = CAIRN_ADMIN_SECTIONS.filter((section) => section === "workspaces" ? administersWorkspaces : section === "routines" ? has("memory") : section === "activity" ? has("usage") || has("history") : section !== "usage" && section !== "history" && has(section));
   // Until every workspace has its brief, Setup comes first.
   return setupFirst && allowed.includes("setup") ? ["setup", ...allowed.filter((section) => section !== "setup")] : allowed;
 }
@@ -161,8 +163,10 @@ function OverviewSection({ accessToken, onChanged, view }: { accessToken: string
 }
 
 /** The CAIRN administration page. */
-export function CairnAdminPanel({ accessToken, section, sections, view, isLoading, onNavigate, onReload }: {
+export function CairnAdminPanel({ accessToken, section, sections, view, isLoading, onNavigate, onReload, workspaces = [] }: {
   accessToken: string;
+  /** The workspaces the person administers, for the Workspaces section. */
+  workspaces?: AdministeredWorkspace[];
   section: CairnAdminSection;
   /** The sections this person may open, for the list beside them. */
   sections: CairnAdminSection[];
@@ -172,9 +176,9 @@ export function CairnAdminPanel({ accessToken, section, sections, view, isLoadin
   onReload: () => void;
 }) {
   const { label, intro, empty } = SECTION_LABELS[section];
-  const body = section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />;
+  const body = section === "workspaces" ? <WorkspacesPanel accessToken={accessToken} workspaces={workspaces} /> : section === "memory" ? <MemoryPanel accessToken={accessToken} /> : section === "routines" ? <RoutinesPanel accessToken={accessToken} canChange={view.can_change} /> : section === "activity" ? <>{view.sections.includes("usage") ? <UsagePanel accessToken={accessToken} /> : null}{view.sections.includes("history") ? <HistoryPanel accessToken={accessToken} /> : null}</> : section === "abilities" ? <AbilitiesSection accessToken={accessToken} view={view} /> : section === "setup" ? <SetupPanel accessToken={accessToken} canChange={view.can_change} onOpenModels={() => onNavigate("models")} /> : section === "history" ? <HistoryPanel accessToken={accessToken} /> : section === "usage" ? <UsagePanel accessToken={accessToken} /> : section === "organizations" ? <OrganizationsSection accessToken={accessToken} view={view} /> : section === "models" ? <><ConnectionsPanel accessToken={accessToken} canChange={view.can_change} /><ModelsPanel accessToken={accessToken} canChange={view.can_change} /><p className="shared-muted-copy">{empty}</p></> : section === "overview" ? <OverviewSection accessToken={accessToken} onChanged={onReload} view={view} /> : <EmptyState description={empty} icon={SECTION_LABELS[section].icon} title="Nothing here yet" />;
   return <section className="shared-page-content rm-system-page">
-    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change ? intro : `${intro} Read only.`} breadcrumb={breadcrumbs(["CAIRN administration", "/cairn/admin"], ...(section === "overview" || section === "activity" ? [] : [["Settings"] as [string]]), [label])} title={label} />
+    <PageHeader actions={<RefreshButton isLoading={isLoading} onClick={onReload} />} description={view.can_change || section === "workspaces" ? intro : `${intro} Read only.`} breadcrumb={breadcrumbs(["CAIRN administration", "/cairn/admin"], ...(section === "overview" || section === "activity" ? [] : [["Settings"] as [string]]), [label])} title={label} />
     {section === "overview" || section === "activity" ? body : <SectionedSettings label="CAIRN settings sections" onOpen={(key) => onNavigate(key as CairnAdminSection)} open={section} sections={sections.filter((key) => key !== "overview" && key !== "activity").map((key) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? body : null }))} />}
   </section>;
 }

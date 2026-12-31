@@ -1,6 +1,6 @@
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { type CSSProperties, type FormEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowCounterClockwiseIcon as ArrowCounterClockwise, BookIcon as Book, BuildingsIcon as Building, CheckIcon as Check, FunnelIcon as Funnel, PlusIcon as Plus, ChartBarIcon as ChartBar, ChartLineIcon as ChartLine, FolderSimpleIcon as FolderSimple, ScalesIcon as Scales, GraphIcon as MapIcon, ListChecksIcon as Checklist, EyeIcon as ReviewIcon, FileTextIcon as FileText, GitBranchIcon as RepositoryIcon, SquaresFourIcon as Dashboard, MagnifyingGlassIcon as Search, GearIcon as Settings, StethoscopeIcon as HealthIcon, TrashIcon as Trash, UsersIcon as Users, type Icon as IconComponent } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon as ArrowCounterClockwise, BookIcon as Book, BuildingsIcon as Building, CheckIcon as Check, FunnelIcon as Funnel, PlusIcon as Plus, ChartLineIcon as ChartLine, FolderSimpleIcon as FolderSimple, ScalesIcon as Scales, GraphIcon as MapIcon, ListChecksIcon as Checklist, EyeIcon as ReviewIcon, FileTextIcon as FileText, GitBranchIcon as RepositoryIcon, SquaresFourIcon as Dashboard, MagnifyingGlassIcon as Search, GearIcon as Settings, StethoscopeIcon as HealthIcon, TrashIcon as Trash, UsersIcon as Users, type Icon as IconComponent } from "@phosphor-icons/react";
 import { SharedApiError, listSharedOrganizationMembers, removeSharedOrganizationMember, transferSharedOrganizationOwnership, updateSharedOrganization, upsertSharedOrganizationMember } from "../lib/sharedApi";
 import { type Organization, type OrganizationMember, type OrganizationRole, type SharedWorkspace } from "../types";
 import { UserAvatar } from "../components/UserAvatar";
@@ -30,12 +30,12 @@ import { apiMessage } from "./format";
 import { WorkspaceIcon } from "./workspaceIcons";
 import { workspaceColorKey, workspaceColorProps } from "./workspaceColors";
 import { archivedAt } from "./workspaceArchive";
-import { OrganizationCairnPanel } from "./cairn-admin/OrganizationCairnPanel";
-import { navigate, routePath, workspaceHomePath } from "./router";
+import { cairnAdminPath, navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
 import { CairnIcon } from "../components/CairnIcon";
 import { CaretDownIcon as SubmenuCaret } from "@phosphor-icons/react";
+import { useMovedSection } from "./useMovedSection";
 
 type OrganizationAdministrationProps = {
   accessToken: string;
@@ -70,6 +70,7 @@ function AdministrationOfOne({ accessToken, onOrganizationUpdated, organization 
     try { setMembers(await listSharedOrganizationMembers(accessToken, organization.id)); } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsLoading(false); }
   }
 
+  useMovedSection(/^ai(\..+)?$/, cairnAdminPath("organizations"));
   useEffect(() => { setOrganizationName(organization.name); setDescription(organization.description ?? ""); setIcon(organizationIconKey(organization)); void load(); }, [accessToken, organization.id, organization.name, organization.description, organization.icon]);
 
   async function saveOrganization(event: FormEvent<HTMLFormElement>) {
@@ -157,7 +158,6 @@ function AdministrationOfOne({ accessToken, onOrganizationUpdated, organization 
         <InviteMembers accessToken={accessToken} initialEmail={inviteEmail} key={`invite-${organization.id}-${inviteEmail}`} roleOptions={[{ label: "Member", value: "member" }, ...(canAssignAdmin ? [{ label: "Admin", value: "admin" }] : [])]} targetId={organization.id} targetLabel="organization" targetType="organization" />
       </Dialog>
       </> },
-      { key: "ai", icon: <CairnIcon size={ICON_SIZE.md} />, label: "AI and CAIRN", content: <OrganizationCairnPanel accessToken={accessToken} canChange={organization.role === "owner" || organization.role === "admin"} key={`cairn-${organization.id}`} organizationId={organization.id} organizationName={organization.name} /> },
       { key: "templates", icon: <Dashboard size={ICON_SIZE.md} />, label: "Templates", content: <OrganizationTemplatesPanel accessToken={accessToken} canManage={organization.role === "owner" || organization.role === "admin"} key={`templates-${organization.id}`} organizationId={organization.id} /> },
     ]} />
   </section>;
@@ -267,7 +267,6 @@ const TABS: Record<WorkspaceSection, { label: string; icon: IconComponent }> = {
   tasks: { label: "Tasks", icon: Checklist },
   projects: { label: "Projects", icon: Checklist },
   people: { label: "People & activity", icon: Users },
-  "ai-usage": { label: "AI usage", icon: ChartBar },
   settings: { label: "Settings", icon: Settings },
 };
 
@@ -280,7 +279,7 @@ export function workspaceSectionLabel(section: WorkspaceSection): string {
 const GROUP_ICONS: Record<WorkspaceGroup, IconComponent> = { overview: Dashboard, files: FolderSimple, knowledge: Book, work: Checklist, insights: ChartLine };
 
 /** The administrators' sections: tabs of their own at the end of the row, in this order (V0.14.198). */
-const ADMIN_TABS: WorkspaceSection[] = ["people", "ai-usage", "settings"];
+const ADMIN_TABS: WorkspaceSection[] = ["people", "settings"];
 
 export function WorkspaceTopbar({
   accessToken,
@@ -300,7 +299,7 @@ export function WorkspaceTopbar({
   const [reviewQueue] = useReviewQueue(accessToken ?? "", workspace.workspace.id, Boolean(accessToken));
   const waiting = reviewQueue?.items.length ?? 0;
   const arranged = arrangeSections(template?.sections, activeSection, isWorkspaceAdmin);
-  // People, AI usage and Settings are not tabs that come and go: they belong to no group and the template neither hides nor moves them.
+  // People and Settings are not tabs that come and go: they belong to no group and the template neither hides nor moves them.
   const isApart = (section: WorkspaceSection) => ADMIN_TABS.includes(section);
   // The workspace's own names for its sections (V0.2.173); the usual name stays as the tooltip of a renamed tab.
   const nameOf = (section: WorkspaceSection) => template?.labels.sections[section] ?? TABS[section].label;

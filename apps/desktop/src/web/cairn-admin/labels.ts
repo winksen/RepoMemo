@@ -5,6 +5,7 @@ export const CAIRN_ADMIN_LABELS: Record<CairnAdminSection, string> = {
   overview: "Overview",
   models: "Models",
   organizations: "Organizations",
+  workspaces: "Workspaces",
   guardrails: "Guardrails",
   abilities: "Abilities",
   memory: "Memory",

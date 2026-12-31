@@ -31,13 +31,13 @@ import { WelcomeFields, questionsFromText, sameWelcome } from "../cairn-admin/We
 import type { Guardrails } from "../../types";
 import { CairnIcon } from "../../components/CairnIcon";
 import { InheritedFrom } from "../../components/InheritedFrom";
-import { organizationPath } from "../router";
+import { cairnAdminPath } from "../router";
 import { formatNumber } from "../../lib/locale";
 
 const TOOL_LABELS: Record<string, string> = { none: "No tools", json: "Tools as JSON", native: "Native tools" };
 
 /**
- * Settings › AI: the models of the workspace's organization, marked as coming from it, which of them the workspace offers and its
+ * CAIRN administration › Workspaces: the models of the workspace's organization, marked as coming from it, which of them the workspace offers and its
  * default (V0.9.85). A workspace is shown only what its organization offers, and never other models.
  */
 export function WorkspaceCairnPanel({ accessToken, embeddingStatus, organization, workspaceId }: { accessToken: string; embeddingStatus?: string | null; /** The organization whose models the workspace offers. */ organization?: { id: string; name: string }; workspaceId: string }) {
@@ -45,7 +45,7 @@ export function WorkspaceCairnPanel({ accessToken, embeddingStatus, organization
   return <>
   <section className="shared-settings-group">
     <PanelHeading description={view?.organization_decided ? undefined : "Your organization has not chosen yet"} icon={CairnIcon} title="Models for CAIRN, Ask and summaries" />
-    {organization && view?.organization_decided ? <InheritedFrom href={`${organizationPath(organization.id, "administration")}?section=ai`} linkLabel="Open its AI settings" source={organization.name} value={view.models.find((model) => model.id === view.organization_default_model_id)?.display_name ? `default model ${view.models.find((model) => model.id === view.organization_default_model_id)?.display_name}` : `${view.models.length} model${view.models.length === 1 ? "" : "s"}`} /> : null}
+    {organization && view?.organization_decided ? <InheritedFrom href={cairnAdminPath("organizations")} linkLabel="Open its AI settings" source={organization.name} value={view.models.find((model) => model.id === view.organization_default_model_id)?.display_name ? `default model ${view.models.find((model) => model.id === view.organization_default_model_id)?.display_name}` : `${view.models.length} model${view.models.length === 1 ? "" : "s"}`} /> : null}
     {view ? <PurposeModels accessToken={accessToken} onChanged={() => void reload()} status={embeddingStatus} view={view} workspaceId={workspaceId} /> : null}
     {view ? <Editor accessToken={accessToken} key={`${workspaceId}:${view.version}:${view.models.map((model) => model.id).join()}`} onSaved={() => void reload()} view={view} workspaceId={workspaceId} /> : isLoading ? <SkeletonForm label="Loading the workspace's models" /> : null}
   </section>
