@@ -980,6 +980,11 @@ pub(crate) async fn metrics(
         "Linked repositories.",
         statistics.repository_count,
     );
+    out.gauge(
+        "repomemo_linked_folders",
+        "Linked folders.",
+        statistics.linked_folder_count,
+    );
     out.labelled_gauge(
         "repomemo_jobs",
         "Background jobs by status.",

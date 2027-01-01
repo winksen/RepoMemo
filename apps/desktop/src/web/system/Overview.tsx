@@ -190,6 +190,7 @@ export function OverviewSection({ accessToken, header }: { accessToken: string; 
             ["Search vectors", count(statistics.embedding_count)],
             ["Memory cards · tasks · comments", `${count(statistics.memory_card_count)} · ${count(statistics.task_count)} · ${count(statistics.comment_count)}`],
             ["Repositories", count(statistics.repository_count)],
+            ["Linked folders", count(statistics.linked_folder_count)],
           ]} />
         </section>
         <SlowStatements accessToken={accessToken} />

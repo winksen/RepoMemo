@@ -868,6 +868,13 @@ impl StorageEngine {
     }
 }
 
+/// SQL that is true of a source that is a linked folder: figures count these apart from repositories.
+pub(crate) fn is_linked_folder(backend: dialect::Backend) -> String {
+    // SQLite answers 1 for a JSON `true`, PostgreSQL the word.
+    let flag = dialect::json_text(backend, "metadata_json", "$.folder");
+    format!("COALESCE(CAST({flag} AS TEXT), '') IN ('1', 'true')")
+}
+
 /// Where a file's history says a sync found the change. A linked folder's files carry no commit.
 fn history_place(commit_sha: &str) -> String {
     match &commit_sha[..commit_sha.len().min(10)] {

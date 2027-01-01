@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.15.68` (2027-01-01). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.15.69` (2027-01-01). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.15.51 — AI settings in one place.
 
@@ -2929,7 +2929,7 @@ Since V0.15.64. An owner or admin links a folder on the server from the Evidence
 - *Sync now* and the repository polling bring changes in; *Unlink* removes what was indexed and touches nothing on disk. A missing or unreadable folder keeps what was indexed.
 - The repository rules apply: allowed folders, *Who can link a local repository*, no network share unless a root is on one. The server's data folder and folders over 20,000 files are refused. The server keeps a copy of each file.
 
-**Link repository**, beside it, is the Settings form in a dialog.
+**Link repository**, beside it, is the Settings form in a dialog. Figures count linked folders apart from repositories: *Repositories in sync* leaves them out, and System › Overview has a line for each.
 
 ### Business documents
 

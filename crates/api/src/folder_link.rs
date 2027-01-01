@@ -453,6 +453,13 @@ mod tests {
         assert_eq!(sync(&core, &source.id).await.added, 2);
         let listed = core.list_repo_files(&source.id).await.unwrap();
         assert!(listed.iter().all(|file| file.commit_sha.is_empty()));
+        let figures = core
+            .storage()
+            .workspace_review_figures(&workspace, "2000-01-01")
+            .await
+            .unwrap();
+        assert_eq!(figures.repositories, 0);
+        assert_eq!(core.storage().system_statistics().await.unwrap().linked_folder_count, 1);
         core.remove_repo_source(&source.id).await.unwrap();
         assert_eq!(snapshot(&folder, &files), before);
         clean_up(core, [folder, data]).await;

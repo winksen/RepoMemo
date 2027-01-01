@@ -386,9 +386,10 @@ impl StorageEngine {
         workspace_id: &str,
         reviewed_since: &str,
     ) -> Result<WorkspaceReviewFigures> {
-        let (repositories, in_sync) = self.db.read(
-            "SELECT COUNT(*), COUNT(CASE WHEN status = 'ready' THEN 1 END) FROM sources WHERE workspace_id = ?1 AND type = 'git_repo'",
-        )
+        let (repositories, in_sync) = self.db.read(format!(
+            "SELECT COUNT(*), COUNT(CASE WHEN status = 'ready' THEN 1 END) FROM sources WHERE workspace_id = ?1 AND type = 'git_repo' AND NOT {}",
+            super::repo::is_linked_folder(self.db.backend())
+        ))
         .bind(workspace_id)
         .fetch_one_as::<(i64, i64)>()
         .await?;

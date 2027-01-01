@@ -376,7 +376,22 @@ impl StorageEngine {
             memory_card_count: count("SELECT COUNT(*) FROM memory_cards").await?,
             task_count: count("SELECT COUNT(*) FROM workspace_tasks").await?,
             comment_count: count("SELECT COUNT(*) FROM artifact_comments").await?,
-            repository_count: count("SELECT COUNT(*) FROM sources WHERE type = 'git_repo'").await?,
+            repository_count: self
+                .db
+                .read(format!(
+                    "SELECT COUNT(*) FROM sources WHERE type = 'git_repo' AND NOT {}",
+                    super::repo::is_linked_folder(self.db.backend())
+                ))
+                .scalar::<i64>()
+                .await?,
+            linked_folder_count: self
+                .db
+                .read(format!(
+                    "SELECT COUNT(*) FROM sources WHERE type = 'git_repo' AND {}",
+                    super::repo::is_linked_folder(self.db.backend())
+                ))
+                .scalar::<i64>()
+                .await?,
             enabled_provider_count: count("SELECT COUNT(*) FROM provider_settings WHERE enabled = 1").await?,
             cloud_provider_count: self
                 .db

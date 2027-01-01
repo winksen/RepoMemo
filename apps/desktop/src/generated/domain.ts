@@ -3475,6 +3475,8 @@ export interface SystemStatistics {
   task_count: number;
   comment_count: number;
   repository_count: number;
+  /** Folders linked as they are, not counted among the repositories. */
+  linked_folder_count: number;
   enabled_provider_count: number;
   cloud_provider_count: number;
   /** Jobs per status (`running`, `completed`, `failed`, `cancelled`). */

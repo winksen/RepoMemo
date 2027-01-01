@@ -4033,6 +4033,8 @@ pub struct SystemStatistics {
     pub task_count: i64,
     pub comment_count: i64,
     pub repository_count: i64,
+    /// Folders linked as they are, not counted among the repositories.
+    pub linked_folder_count: i64,
     pub enabled_provider_count: i64,
     pub cloud_provider_count: i64,
     /// Jobs per status (`running`, `completed`, `failed`, `cancelled`).
