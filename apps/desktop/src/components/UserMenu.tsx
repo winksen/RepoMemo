@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { CaretDoubleRightIcon as CaretDoubleRight, CaretRightIcon as CaretRight, CheckIcon as Check, ClockCounterClockwiseIcon as ClockCounterClockwise, DesktopIcon as Desktop, GearIcon as Gear, InfoIcon as Info, KeyboardIcon as Keyboard, MoonIcon as Moon, SignOutIcon as SignOut, SunIcon as Sun, UserCircleIcon as UserCircle } from "@phosphor-icons/react";
+import { CaretDoubleRightIcon as CaretDoubleRight, CaretRightIcon as CaretRight, CheckIcon as Check, ClockCounterClockwiseIcon as ClockCounterClockwise, DesktopIcon as Desktop, GearIcon as Gear, InfoIcon as Info, KeyboardIcon as Keyboard, MoonIcon as Moon, SignOutIcon as SignOut, SunIcon as Sun, UserCircleIcon as UserCircle, CaretCircleDownIcon as CaretCircleDown } from "@phosphor-icons/react";
 import { setThemeChoice, useThemeChoice, type ThemeChoice } from "../lib/theme";
 import { openShortcutSheet } from "../lib/shortcuts";
 import { lastSignIn } from "../lib/signedIn";
@@ -10,6 +10,7 @@ import { LocalBackups } from "./LocalBackups";
 import type { SharedSession } from "../types";
 import { ICON_SIZE } from "./ui/icon";
 import { UserAvatar } from "./UserAvatar";
+import { setTabMenusShown, useTabMenusShown } from "../lib/tabMenuSetting";
 import { setBreadcrumbsShown, useBreadcrumbsShown } from "../lib/breadcrumbSetting";
 
 const THEMES = [{ value: "light", label: "Light", icon: Sun }, { value: "dark", label: "Dark", icon: Moon }, { value: "system", label: "System", icon: Desktop }] as const;
@@ -23,6 +24,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
   const since = lastSignIn();
   const theme = useThemeChoice();
   const breadcrumbs = useBreadcrumbsShown();
+  const tabMenus = useTabMenusShown();
   const local = useLocalMode();
   const [backups, setBackups] = useState(false);
   const [about, setAbout] = useState(false);
@@ -50,6 +52,7 @@ export function UserMenu({ onNavigate, session, signOut }: { onNavigate: (to: st
             <MenuPrimitive.Item className="rm-action-item" onSelect={() => setAbout(true)}><Info size={ICON_SIZE.md} /><span>About RepoMemo</span></MenuPrimitive.Item>
             <MenuPrimitive.Separator className="shared-user-dropdown-line" />
             <MenuPrimitive.CheckboxItem checked={breadcrumbs} className="rm-action-item" onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => setBreadcrumbsShown(checked === true)}><CaretDoubleRight size={ICON_SIZE.md} /><span>Breadcrumbs</span>{/* The house switch, drawn only: the menu item is what is pressed, and the menu stays open to show it move. */}<span aria-hidden="true" className="rm-switch" data-state={breadcrumbs ? "checked" : "unchecked"}><span className="rm-switch-thumb" data-state={breadcrumbs ? "checked" : "unchecked"} /></span></MenuPrimitive.CheckboxItem>
+            <MenuPrimitive.CheckboxItem checked={tabMenus} className="rm-action-item" onSelect={(event) => event.preventDefault()} onCheckedChange={(checked) => setTabMenusShown(checked === true)}><CaretCircleDown size={ICON_SIZE.md} /><span>Tab menus</span>{/* The house switch, drawn only: the menu item is what is pressed, and the menu stays open to show it move. */}<span aria-hidden="true" className="rm-switch" data-state={tabMenus ? "checked" : "unchecked"}><span className="rm-switch-thumb" data-state={tabMenus ? "checked" : "unchecked"} /></span></MenuPrimitive.CheckboxItem>
             <MenuPrimitive.RadioGroup aria-label="Theme" onValueChange={(value) => setThemeChoice(value as ThemeChoice)} value={theme}>
               {THEMES.map(({ value, label, icon: Icon }) => <MenuPrimitive.RadioItem className="rm-action-item" key={value} value={value}><Icon size={ICON_SIZE.md} /><span>{label}</span><MenuPrimitive.ItemIndicator><Check aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
             </MenuPrimitive.RadioGroup>

@@ -309,7 +309,7 @@ input[type="file"] {
 .shared-workspace-tabs { position: relative; display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 /* The line under the active tab slides between tabs (see `useTabIndicator`). */
 .shared-tab-indicator { position: absolute; bottom: 0; left: 0; height: 4px; background: var(--color-accent); border-radius: 4px; pointer-events: none; }
-.shared-tab-indicator[data-animated="true"] { transition: transform 180ms ease-out, width 180ms ease-out; }
+.shared-tab-indicator[data-animated="true"] { transition: transform 180ms ease-in-out, width 180ms ease-in-out; }
 .shared-workspace-tabs::-webkit-scrollbar { display: none; }
 .shared-workspace-tabs .rm-button { position: relative; flex: 0 0 auto; min-height: var(--control-height-xl); padding: 0 var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-bottom: 4px solid transparent; border-radius: 0; font-size: 12px; }
 .shared-workspace-tabs .rm-button:hover:not(:disabled) { color: var(--color-text); background: var(--color-surface-2); border-color: transparent; }
@@ -339,6 +339,22 @@ input[type="file"] {
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button { min-height: var(--control-height-touch); font-size: 13px; }
 /* A grey line under the options only: drawn by each one, so it ends where they do (V0.14.184). */
 .shared-workspace-topbar.is-sub .shared-workspace-tabs .rm-button::after { content: ""; position: absolute; right: 0; bottom: calc(-1 * var(--space-4)); left: 0; border-top: 1px solid var(--color-border); }
+/* A tab with its sections in a menu (the other style): one area with one hover, the name's click covering all of it but the
+   rounded part (the open section and the arrow), which opens the menu. */
+.shared-workspace-tab-split { position: relative; display: flex; flex: 0 0 auto; align-items: stretch; }
+.shared-workspace-tab-split:hover { background: var(--color-surface-2); }
+.shared-workspace-tabs .shared-workspace-tab-split > .rm-button:first-child { position: static; padding-right: var(--space-6); }
+.shared-workspace-tabs .shared-workspace-tab-split > .rm-button:first-child:hover:not(:disabled) { background: transparent; }
+.shared-workspace-tabs .shared-workspace-tab-split > .rm-button:first-child::before { content: ""; position: absolute; inset: 0; }
+.shared-workspace-tabs .rm-button.shared-workspace-tab-section { z-index: var(--layer-raised); align-self: center; min-height: 24px; margin: 0 var(--space-6) var(--space-4) 0; padding: 0 var(--space-6); gap: var(--space-4); border: 0; border-radius: 8px; }
+.shared-workspace-tabs .rm-button.shared-workspace-tab-section:has(.shared-workspace-tab-current) { color: var(--color-text); background: var(--color-surface-2); }
+.shared-workspace-tab-split:hover > .rm-button.shared-workspace-tab-section:has(.shared-workspace-tab-current), .shared-workspace-tabs .rm-button.shared-workspace-tab-section:hover:not(:disabled), .shared-workspace-tabs .rm-button.shared-workspace-tab-section[data-state="open"] { color: var(--color-text); background: var(--color-surface-3); }
+.shared-workspace-tab-section svg { transition: transform 180ms ease-in-out; }
+.shared-workspace-tab-section[data-state="open"] svg { transform: rotate(180deg); }
+.shared-workspace-tab-slash { align-self: center; margin: 0 var(--space-6) var(--space-4) 0; color: var(--color-text-muted); }
+.shared-workspace-tab-slash, .shared-workspace-tab-current { animation: shared-tab-section-in 180ms ease-in-out both; }
+@keyframes shared-tab-section-in { from { opacity: 0; transform: translateX(calc(-1 * var(--space-6))); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .shared-workspace-tab-slash, .shared-workspace-tab-current { animation: none; } .shared-workspace-tab-section svg { transition: none; } }
 .shared-workspace-tab-label { display: inline-flex; align-items: center; gap: var(--space-6); }
 /* The word before the administrators' tabs: a tag like a tab's count, parted from the other tabs by a short line. */
 .shared-workspace-tabs-apart { position: relative; align-self: center; margin: 0 var(--space-4) 0 auto; padding: var(--space-2) var(--space-6); color: var(--color-text); background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 5px; font-size: 10px; font-weight: 700; line-height: 1.2; }

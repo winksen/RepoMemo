@@ -279,6 +279,21 @@ describe("a group's sections under its tab", () => {
   });
 });
 
+describe("a group's sections in a menu on its tab", () => {
+  it("names the open section beside the tab and draws no second row", () => {
+    window.localStorage.setItem("repomemo.tab-menus", "on");
+    vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
+    const onNavigate = vi.fn();
+    render(<WorkspaceTopbar accessToken="t" activeSection="map" onNavigate={onNavigate} workspace={workspace("owner")} />);
+    expect(screen.getByRole("button", { name: "Knowledge: Map" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Files sections" })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Knowledge sections" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Knowledge" }));
+    expect(onNavigate).toHaveBeenCalledWith("memory");
+    window.localStorage.removeItem("repomemo.tab-menus");
+  });
+});
+
 describe("templates and the groups", () => {
   it("orders a group's sections and names them as the template does, and puts a group it keeps under More behind More", () => {
     const sections = { primary: ["overview", "repositories", "evidence", "documents", "memory", "review", "decisions", "tasks", "projects", "people", "settings"], more: ["map", "health", "retrieval"], landing: "overview" };

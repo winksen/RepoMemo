@@ -35,6 +35,7 @@ import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
 import { CairnIcon } from "../components/CairnIcon";
 import { CaretDownIcon as SubmenuCaret } from "@phosphor-icons/react";
+import { useTabMenusShown } from "../lib/tabMenuSetting";
 import { useMovedSection } from "./useMovedSection";
 
 type OrganizationAdministrationProps = {
@@ -328,7 +329,7 @@ export function WorkspaceTopbar({
       icon: (open) => <Icon size={ICON_SIZE.md} weight={open ? "fill" : "regular"} />,
       key: group.key,
       // A caret says the group opens a row of its own sections (V0.14.201).
-      label: <>{group.label}{count > 0 ? <span className="shared-workspace-tab-count">{count}<span className="sr-only"> waiting for review</span></span> : null}{group.sections.length > 1 ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
+      label: <>{group.label}{count > 0 ? <span className="shared-workspace-tab-count">{count}<span className="sr-only"> waiting for review</span></span> : null}{group.sections.length > 1 && !menus ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
       name: count > 0 ? `${group.label} (${count})` : group.label,
       prefetch: routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: group.sections[0] }),
     };
@@ -339,16 +340,32 @@ export function WorkspaceTopbar({
   const [peopleTab, choosePeopleTab] = useAddressTab(["people", "activity"]);
   const inPeople = isWorkspaceAdmin && activeSection === "people";
   // A line drops from the open group's tab into the row of its sections (V0.11.473); it is drawn at once, only the sections fade in.
-  const sub: TabItem[] | null = inPeople
+  const menus = useTabMenusShown();
+  const sub: TabItem[] | null = menus ? null : inPeople
     ? [{ key: "people", label: "People", name: "People" }, { key: "activity", label: "Activity", name: "Activity" }]
     : openSections.length > 1 ? openSections.map(tab) : null;
   // The administrators' tabs sit at the end of the row, behind the word that says whose they are.
   const adminTab = (section: WorkspaceSection): TabItem => ({
     ...tab(section),
     apart: "Admin",
-    label: <>{nameOf(section)}{section === "people" ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
+    label: <>{nameOf(section)}{section === "people" && !menus ? <SubmenuCaret aria-hidden="true" size={ICON_SIZE.sm} /> : null}</>,
     name: nameOf(section),
   });
+  // The other style: each tab carries its sections in a menu, and no row opens under it.
+  const groupMenu = (group: (typeof groups)[number]): TabItem["menu"] => menus && onNavigate && group.sections.length > 1 ? {
+    current: group.key === openGroup ? activeSection : undefined,
+    items: group.sections.map((section) => {
+      const Icon = TABS[section].icon;
+      const count = section === "review" && waiting > 0 ? ` (${waiting})` : "";
+      return { key: section, name: `${nameOf(section)}${count}`, icon: <Icon size={ICON_SIZE.md} /> };
+    }),
+    onSelect: (key) => onNavigate(key as WorkspaceSection),
+  } : undefined;
+  const peopleMenu: TabItem["menu"] = menus && onNavigate ? {
+    current: inPeople ? peopleTab : undefined,
+    items: [{ key: "people", name: "People" }, { key: "activity", name: "Activity" }],
+    onSelect: (key) => inPeople ? choosePeopleTab(key) : navigate(`${routePath({ name: "workspace", workspaceId: workspace.workspace.id, section: "people" })}?tab=${key}`),
+  } : undefined;
   const nav = useRef<HTMLDivElement>(null);
   // Where the open tab's centre is, from the left of the row and from its right.
   const [center, setCenter] = useState({ left: 0, right: 0 });
@@ -370,13 +387,14 @@ export function WorkspaceTopbar({
   return <div className="shared-workspace-nav" ref={nav} style={{ "--sub-center": `${center.left}px`, "--sub-end": `${center.right}px` } as CSSProperties}><Tabs
     active={openGroup ?? activeSection}
     // Administrators only reach these, so the row does not mark them *Admin*.
-    items={[...groups.filter((group) => !isLesser(group)).map(groupTab), ...(isWorkspaceAdmin ? ADMIN_TABS.map(adminTab) : [])]}
+    items={[...groups.filter((group) => !isLesser(group)).map((group) => ({ ...groupTab(group), menu: groupMenu(group) })), ...(isWorkspaceAdmin ? ADMIN_TABS.map((section) => ({ ...adminTab(section), menu: section === "people" ? peopleMenu : undefined })) : [])]}
     label="Workspace sections"
     more={groups.filter(isLesser).map(groupTab)}
     onSelect={onNavigate ? (key) => {
       const group = groups.find((entry) => entry.key === key);
-      // A group opens on its first section; choosing the open group again stays where you are.
-      if (group) { if (key !== openGroup) onNavigate(group.sections[0]); }
+      // A group opens on its first section. Choosing the open group again stays where you are under a row, and goes back to the first section with menus.
+      if (group) { if (key !== openGroup || (menus && activeSection !== group.sections[0])) onNavigate(group.sections[0]); }
+      else if (menus && inPeople && key === "people") choosePeopleTab("people");
       else onNavigate(key as WorkspaceSection);
     } : undefined}
   />

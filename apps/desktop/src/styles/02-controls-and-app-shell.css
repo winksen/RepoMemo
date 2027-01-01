@@ -409,6 +409,9 @@
 @keyframes rm-pop-out { from { opacity: 1; translate: 0 0; scale: 1; } to { opacity: 0; translate: 0 -4px; scale: 0.98; } }
 .rm-action-menu[data-state="open"], .rm-dropdown-content[data-state="open"], .rm-date-content[data-state="open"], .rm-combobox-content[data-state="open"], .shared-notifications-popover[data-state="open"], .shared-chat-options[data-state="open"] { animation: rm-pop-in 150ms cubic-bezier(0.22, 1, 0.36, 1); }
 .rm-action-menu[data-state="closed"], .rm-dropdown-content[data-state="closed"], .rm-date-content[data-state="closed"], .rm-combobox-content[data-state="closed"], .shared-notifications-popover[data-state="closed"], .shared-chat-options[data-state="closed"] { animation: rm-pop-out 110ms ease-in forwards; }
+/* The menus of the tab row ease both ways, at the pace of the line under the tabs. */
+.rm-action-menu.shared-tab-menu[data-state="open"] { animation: rm-pop-in 180ms ease-in-out; }
+.rm-action-menu.shared-tab-menu[data-state="closed"] { animation: rm-pop-out 180ms ease-in-out forwards; }
 
 /* The bar's controls and the search bar have no border and one shared fill; only a blue border shows on hover (V0.8.68). */
 .shared-home-header .shared-header-actions .rm-button,

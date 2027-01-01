@@ -32,10 +32,10 @@ export function fitTabs(keys: string[], widths: ReadonlyMap<string, number>, ava
  * *More* menu). `ref` is the row (the same one the tab indicator uses) and its parent sets the room. Returns the keys to
  * draw, or `null` while every tab is drawn to be measured (and always when there is no layout to measure).
  */
-export function useOverflowTabs(ref: RefObject<HTMLElement>, keys: string[], activeKey: string | undefined, alwaysMore: boolean): Set<string> | null {
+export function useOverflowTabs(ref: RefObject<HTMLElement>, keys: string[], activeKey: string | undefined, alwaysMore: boolean, version = ""): Set<string> | null {
   const widths = useRef(new Map<string, number>());
   const [visible, setVisible] = useState<Set<string> | null>(null);
-  const signature = keys.join("|");
+  const signature = `${keys.join("|")}#${version}`;
 
   const compute = (): Set<string> | null => {
     const row = ref.current;

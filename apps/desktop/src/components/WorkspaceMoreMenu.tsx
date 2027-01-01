@@ -15,12 +15,12 @@ export interface MoreMenuItem {
 export function WorkspaceMoreMenu({ items }: { items: MoreMenuItem[] }) {
   if (!items.length) return null;
   return (
-    <MenuPrimitive.Root>
+    <MenuPrimitive.Root modal={false}>
       <MenuPrimitive.Trigger asChild>
         <Button data-tab-key="__more" type="button" variant="secondary"><span className="shared-workspace-tab-label">More<ChevronDown size={ICON_SIZE.sm} /></span></Button>
       </MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
-        <MenuPrimitive.Content align="start" aria-label="More sections" className="rm-action-menu" sideOffset={4}>
+        <MenuPrimitive.Content align="start" aria-label="More sections" className="rm-action-menu shared-tab-menu" sideOffset={4}>
           {items.map((item) => (
             <MenuPrimitive.Item className="rm-action-item" key={item.section} onSelect={item.onSelect}>
               {item.icon}<span>{item.label}</span>
