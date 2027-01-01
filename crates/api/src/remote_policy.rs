@@ -110,7 +110,7 @@ impl RemoteGitPolicy {
     /// Checks an address typed in a link before anything is contacted.
     pub fn check(&self, raw: &str) -> Result<RemoteRepository> {
         if !self.is_enabled() {
-            repomemo_domain::bail_invalid!("Remote repository links are turned off on this server. Its operator turns them on by setting REPOMEMO_GIT_ALLOWED_HOSTS to the hosts they may use.");
+            repomemo_domain::bail_invalid!("Linking repositories by web address is turned off on this server. Whoever runs the server can turn it on.");
         }
         let repository = parse(raw)?;
         if let Ok(address) = repository.host.parse::<IpAddr>() {
@@ -134,7 +134,9 @@ impl RemoteGitPolicy {
     /// are never allowed.
     pub fn check_api_host(&self, host: &str, port: Option<u16>) -> Result<()> {
         if !self.is_enabled() {
-            repomemo_domain::bail_invalid!("Connectors are turned off on this server. Its operator turns them on by setting REPOMEMO_GIT_ALLOWED_HOSTS to the hosts they may use (api.github.com for GitHub).");
+            repomemo_domain::bail_invalid!(
+                "Connectors are turned off on this server. Whoever runs the server can turn them on."
+            );
         }
         if let Ok(address) = host.parse::<IpAddr>() {
             if repomemo_ai::is_forbidden_address(&address) {
@@ -400,7 +402,7 @@ mod tests {
         let off = RemoteGitPolicy::disabled();
         assert!(!off.is_enabled());
         let error = off.check("https://github.com/acme/app.git").unwrap_err().to_string();
-        assert!(error.contains("REPOMEMO_GIT_ALLOWED_HOSTS"), "{error}");
+        assert!(error.contains("is turned off"), "{error}");
         assert!(!RemoteGitPolicy::with_allowed_hosts(vec![" ".into()]).is_enabled());
     }
 

@@ -435,7 +435,7 @@ fn read_key(key: &str, folder: Option<&std::path::Path>) -> Result<String> {
         return Ok(key.to_owned());
     };
     let folder = folder.context(
-        "This server has no folder for keys, so a key cannot be a file. Its operator sets REPOMEMO_AI_KEY_DIR.",
+        "This server cannot read a key from a file. Paste the key itself, or ask whoever runs the server to allow key files.",
     )?;
     let is_name = |letter: char| letter.is_ascii_alphanumeric() || "._-".contains(letter);
     if name.is_empty() || name.starts_with('.') || !name.chars().all(is_name) {

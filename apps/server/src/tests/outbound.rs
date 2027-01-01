@@ -51,10 +51,7 @@ async fn outbound_webhooks_need_an_approved_destination_and_sign_what_they_send(
         .await
         .unwrap();
     assert_eq!(refused.status(), 400);
-    assert!(response_json(refused)
-        .await
-        .to_string()
-        .contains("REPOMEMO_OUTBOUND_HOSTS"));
+    assert!(response_json(refused).await.to_string().contains("are turned off"));
     let _ = std::fs::remove_dir_all(off_dir);
 
     let receiver = Receiver::default();

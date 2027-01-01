@@ -641,7 +641,7 @@ fn check_room_to_receive(state: &AppState, headers: &HeaderMap) -> Result<(), Ap
             StatusCode::PAYLOAD_TOO_LARGE,
             "archive_too_large",
             format!(
-                "This archive is larger than the {} this server imports. An administrator can raise REPOMEMO_MAX_IMPORT_MB.",
+                "This archive is larger than the {} this server imports. Whoever runs the server can raise the limit.",
                 format_bytes(limit)
             ),
         ));
@@ -684,7 +684,7 @@ async fn receive(state: &AppState, body: Body) -> Result<TempFile, ApiError> {
                 StatusCode::PAYLOAD_TOO_LARGE,
                 "archive_too_large",
                 format!(
-                    "This archive is larger than the {} this server imports. An administrator can raise REPOMEMO_MAX_IMPORT_MB.",
+                    "This archive is larger than the {} this server imports. Whoever runs the server can raise the limit.",
                     format_bytes(limit)
                 ),
             ));

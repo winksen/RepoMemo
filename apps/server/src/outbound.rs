@@ -103,7 +103,7 @@ impl OutboundService {
     pub(crate) fn check_destination(&self, raw: &str) -> Result<String, ApiError> {
         if !self.policy.is_enabled() {
             return Err(ApiError::bad_request(
-                "Outbound webhooks are off on this server. Its operator turns them on by setting REPOMEMO_OUTBOUND_HOSTS to the hosts they may use.",
+                "Webhooks to other services are turned off on this server. Whoever runs the server can turn them on.",
             ));
         }
         let raw = raw.trim();

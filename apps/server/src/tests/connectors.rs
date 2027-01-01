@@ -174,10 +174,7 @@ async fn github_issues_become_evidence_that_follows_the_tracker() {
     )
     .await;
     assert_eq!(off.status(), 400);
-    assert!(response_json(off)
-        .await
-        .to_string()
-        .contains("REPOMEMO_GIT_ALLOWED_HOSTS"));
+    assert!(response_json(off).await.to_string().contains("are turned off"));
     drop(app);
 
     let mut config = ServerConfig::for_test(data_dir.clone());

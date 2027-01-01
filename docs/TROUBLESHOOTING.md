@@ -111,6 +111,22 @@ The setup page answers with these sentences.
 | `This server is already set up.` | Setup is complete. | Use *System* instead of the setup pages. |
 | `The onboarding is turned off on this server.` | The server runs with `REPOMEMO_SETUP_WIZARD=false`. | With it off there is no setup: the first account to register becomes a system administrator. Register it, or set the variable to `true` (its default) on a new server. |
 
+## Messages in the app
+
+The app says these in plain words. Whoever runs the server changes the setting, then restarts the server
+([all settings](DEVELOPMENT_COMMANDS.md)).
+
+| You see | Setting |
+| --- | --- |
+| `Linking folders and repositories from this server's disk is turned off.` | `REPOMEMO_REPO_ROOTS`: the folders that may be linked, separated like `PATH`. |
+| `This server only links folders inside:` | Add the folder's parent to `REPOMEMO_REPO_ROOTS`. |
+| `Linking repositories by web address is turned off on this server.` or `Connectors are turned off on this server.` | `REPOMEMO_GIT_ALLOWED_HOSTS`: the hosts they may use (`api.github.com` for GitHub). |
+| `the folder belongs to another user account.` | `REPOMEMO_GIT_SAFE_DIRECTORIES`, or give the server's account ownership of the folder. |
+| `This server cannot read a key from a file.` | `REPOMEMO_AI_KEY_DIR`: the folder of key files. |
+| `which this server does not send mail to.` | `REPOMEMO_SMTP_ALLOWED_HOSTS`: the mail server's name or address. |
+| `Webhooks to other services are turned off on this server.` | `REPOMEMO_OUTBOUND_HOSTS`: the hosts they may use. |
+| `This archive is larger than the ... this server imports.` | `REPOMEMO_MAX_IMPORT_MB`. |
+
 ## Questions
 
 **Nobody can sign in after a restart.** `REPOMEMO_JWT_SECRET` changed; sessions are signed with it. Restore the old value.

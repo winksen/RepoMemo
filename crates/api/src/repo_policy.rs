@@ -75,11 +75,11 @@ impl RepoLinkPolicy {
     /// resolved.
     pub fn check(&self, path: &Path) -> Result<()> {
         if self.disabled {
-            repomemo_domain::bail_invalid!("Repository links are turned off on this server. Its operator turns them on by setting REPOMEMO_REPO_ROOTS to the folders that hold repositories.");
+            repomemo_domain::bail_invalid!("Linking folders and repositories from this server's disk is turned off. Whoever runs the server can turn it on.");
         }
         if is_network_path(path) && !self.allowed_roots.iter().any(|root| is_network_path(root)) {
             repomemo_domain::bail_invalid!(
-                "Repository links must be folders on the server's own disks; network shares such as {} are not allowed.",
+                "Choose a folder on the server's own disk: network folders such as {} can't be linked.",
                 path.display()
             );
         }
@@ -87,10 +87,7 @@ impl RepoLinkPolicy {
             return Ok(());
         }
         if !path.is_absolute() {
-            repomemo_domain::bail_invalid!(
-                "Enter the full path of the repository folder, such as {}.",
-                self.example()
-            );
+            repomemo_domain::bail_invalid!("Enter the folder's full path, such as {}.", self.example());
         }
         let lexical = normalize_lexically(path);
         // The same answer for a folder that is elsewhere, one that does not
@@ -124,7 +121,7 @@ impl RepoLinkPolicy {
 
     fn outside_error(&self) -> anyhow::Error {
         repomemo_domain::invalid!(
-            "This server only links repositories inside: {}.",
+            "This server only links folders inside: {}.",
             self.allowed_roots
                 .iter()
                 .map(|root| comparable_display(root))
@@ -210,7 +207,7 @@ mod tests {
         let temp = policy.check(&std::env::temp_dir()).unwrap_err().to_string();
         let missing = policy.check(Path::new("/definitely/not/here")).unwrap_err().to_string();
         assert_eq!(temp, missing);
-        assert!(temp.contains("REPOMEMO_REPO_ROOTS"));
+        assert!(temp.contains("is turned off"));
     }
 
     #[test]

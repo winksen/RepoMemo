@@ -110,7 +110,13 @@ impl RepoMemoCore {
         }
         let folder = match std::fs::canonicalize(&path).and_then(|folder| std::fs::read_dir(&folder).map(|_| folder)) {
             Ok(folder) => folder,
-            Err(error) => repomemo_domain::bail_invalid!("The folder {} cannot be read: {error}", path.display()),
+            Err(error) => {
+                tracing::warn!(%error, folder = %path.display(), "A folder to link could not be opened");
+                repomemo_domain::bail_invalid!(
+                    "The server could not open the folder {}. Check that it is allowed to read it.",
+                    path.display()
+                )
+            }
         };
         self.repo_policy.check(&folder)?;
         // The database, the keys and the copies of files must not become a workspace's evidence.

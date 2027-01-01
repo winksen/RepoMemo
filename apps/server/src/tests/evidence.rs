@@ -334,11 +334,8 @@ async fn workspace_repository_links_are_checked_then_synced_in_the_background() 
         ),
         (base.join("repos").display().to_string(), "not inside a git repository"),
         // Outside the configured folders the answer is the same whether or not the path exists.
-        (
-            base.join("missing").display().to_string(),
-            "only links repositories inside",
-        ),
-        (data_dir.display().to_string(), "only links repositories inside"),
+        (base.join("missing").display().to_string(), "only links folders inside"),
+        (data_dir.display().to_string(), "only links folders inside"),
     ] {
         let response = app.clone().oneshot(check(owner, &link)).await.unwrap();
         assert_eq!(response.status(), 400, "{link}");
@@ -1461,7 +1458,7 @@ async fn remote_links_are_off_until_hosts_are_named_and_a_token_is_never_echoed(
     .await;
     assert_eq!(off.status(), 400);
     let body = response_json(off).await.to_string();
-    assert!(body.contains("REPOMEMO_GIT_ALLOWED_HOSTS"), "{body}");
+    assert!(body.contains("is turned off"), "{body}");
     assert!(!body.contains("ghp_neverechoed"));
     drop(app);
 

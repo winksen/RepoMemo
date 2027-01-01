@@ -157,7 +157,7 @@ pub fn check_host(host: &str, policy: &OutboundPolicy) -> Result<(), SendError> 
         }
         if repomemo_ai::is_non_public_address(&address) && !policy.lists(&host) {
             return Err(permanent(format!(
-                "The mail server is a private address ({address}). Ask the server operator to list it in REPOMEMO_SMTP_ALLOWED_HOSTS."
+                "The mail server is on a private network ({address}), which this server does not send mail to. Whoever runs the server can allow it."
             )));
         }
     }
@@ -180,7 +180,7 @@ async fn resolve(host: &str, port: u16, policy: &OutboundPolicy) -> Result<Vec<S
         .collect::<Vec<_>>();
     if usable.is_empty() {
         return Err(permanent(format!(
-            "{host} resolves only to addresses mail is not sent to (private, link-local or reserved). Ask the server operator to list it in REPOMEMO_SMTP_ALLOWED_HOSTS."
+            "{host} only has private or reserved addresses, which this server does not send mail to. Whoever runs the server can allow it."
         )));
     }
     Ok(usable)
@@ -542,7 +542,7 @@ mod tests {
         for host in ["127.0.0.1", "10.0.0.5", "192.168.1.20", "[::1]"] {
             let error = check_host(host, &policy).unwrap_err();
             assert!(
-                !error.temporary && error.message.contains("REPOMEMO_SMTP_ALLOWED_HOSTS"),
+                !error.temporary && error.message.contains("does not send mail to"),
                 "{host}"
             );
         }

@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.70 (2027-01-01)
+
+Plain words when something is off
+
+### Changed
+- The settings behind each message are listed in the troubleshooting page for whoever runs the server; git and system detail goes to the log.
+
+### Checks
+- The git, ai, mail, api and server crates pass clippy, and the troubleshooting check passes. Not run: the tests.
+
 ## V0.15.69 (2027-01-01)
 
 Linked folders counted apart
@@ -537,7 +547,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.144).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.145).
 
 ## V0.15.23 (2026-12-31)
 

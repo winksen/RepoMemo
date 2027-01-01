@@ -356,7 +356,7 @@ async fn an_address_the_operator_did_not_list_is_not_called() {
     .await
     .unwrap_err();
     assert!(
-        !error.temporary && error.message.contains("REPOMEMO_SMTP_ALLOWED_HOSTS"),
+        !error.temporary && error.message.contains("does not send mail to"),
         "{error}"
     );
     assert!(seen.lock().unwrap().commands.is_empty(), "no connection was made");

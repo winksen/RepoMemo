@@ -487,7 +487,11 @@ impl RepoMemoCore {
             if error.kind() == std::io::ErrorKind::PermissionDenied {
                 repomemo_domain::bail_invalid!("The server has no read access to {}.", path.display());
             }
-            repomemo_domain::bail_invalid!("The folder {} cannot be read: {error}", path.display());
+            tracing::warn!(%error, folder = %path.display(), "A folder to link could not be opened");
+            repomemo_domain::bail_invalid!(
+                "The server could not open the folder {}. Check that it is allowed to read it.",
+                path.display()
+            );
         }
         let repo = GitRepo::open(&path).await?;
         // The repository may start above the linked folder.

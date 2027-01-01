@@ -100,7 +100,7 @@ impl GitRepo {
             if detail.contains("dubious ownership") {
                 if HARDENING.get().is_some() {
                     repomemo_domain::bail_invalid!(
-                        "git refuses to read {} because it belongs to another user account than the server's. Ask the server operator to list its folder in REPOMEMO_GIT_SAFE_DIRECTORIES, or to give the server's account ownership of it.",
+                        "The server is not allowed to read {}: the folder belongs to another user account. Whoever runs the server can allow it.",
                         path.display()
                     );
                 }
@@ -110,7 +110,7 @@ impl GitRepo {
                     path.display().to_string().replace('\\', "/")
                 );
             }
-            repomemo_domain::bail_invalid!("{} is not inside a git repository: {detail}", path.display());
+            repomemo_domain::bail_invalid!("{} is not inside a git repository.", path.display());
         }
         let root = String::from_utf8(output.stdout)
             .context("git returned a non UTF-8 repository path")?
