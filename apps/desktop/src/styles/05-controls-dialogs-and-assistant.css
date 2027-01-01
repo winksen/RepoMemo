@@ -328,7 +328,7 @@ body,
 .rm-about-warning svg { flex: none; color: var(--color-warning); }
 .rm-action-item.destructive { color: var(--color-danger); }
 .shared-artifact-manager article { position: relative; }
-.shared-item-actions { position: absolute; top: 8px; left: 8px; z-index: var(--layer-raised); opacity: 0.55; transition: opacity 110ms var(--ease-control); }
+.shared-item-actions { position: absolute; top: 4px; right: 4px; z-index: var(--layer-raised); opacity: 0.55; transition: opacity 110ms var(--ease-control); }
 .shared-artifact-manager article:hover .shared-item-actions, .shared-item-actions:focus-within, .shared-item-actions:has([data-state="open"]) { opacity: 1; }
 .shared-artifact-manager.list .shared-item-actions { top: 50%; right: 8px; left: auto; transform: translateY(-50%); }
 .shared-artifact-manager.list .rm-button.shared-artifact-entry { padding-right: var(--space-48); }

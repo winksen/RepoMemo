@@ -11,7 +11,7 @@ export interface Crumb { label: string; href?: string; home?: boolean; onClick?:
  * A page's breadcrumb, on one line. When it does not fit, the steps after the first go behind a "…" menu, one by one
  * (V0.14.220); with all the middle ones there, the page's own name is shortened.
  */
-export function BreadcrumbTrail({ crumbs }: { crumbs: Crumb[] }) {
+export function BreadcrumbTrail({ crumbs, label = "Breadcrumb" }: { crumbs: Crumb[]; /** The trail's name, when it is not the page's own. */ label?: string }) {
   const list = useRef<HTMLOListElement>(null);
   // How many steps are behind the menu, for the room there was when it was counted.
   const [fit, setFit] = useState({ room: 0, hidden: 0 });
@@ -43,7 +43,7 @@ export function BreadcrumbTrail({ crumbs }: { crumbs: Crumb[] }) {
   </li>;
   const hidden = crumbs.slice(1, 1 + fit.hidden);
 
-  return <nav aria-label="Breadcrumb" className="rm-breadcrumb">
+  return <nav aria-label={label} className="rm-breadcrumb">
     <ol className={cn("rm-breadcrumb-list", fit.hidden === middle && "is-tight")} ref={list}>
       {crumbs.slice(0, 1).map(step)}
       {hidden.length ? <li className="rm-breadcrumb-item">

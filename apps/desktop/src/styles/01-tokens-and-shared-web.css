@@ -362,7 +362,7 @@ input[type="file"] {
 .shared-workspace-tab-restricted { margin-left: var(--space-4); }
 .shared-workspace-tab-count { min-width: 18px; padding: var(--space-2) var(--space-6); color: var(--color-text); background: var(--color-surface-3); border: 1px solid var(--color-border); border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1; text-align: center; }
 .shared-page-content,
-.shared-detail-shell { padding: var(--shared-content-inset); padding-top: var(--space-12); }
+.shared-detail-shell { padding: var(--shared-content-inset); padding-top: var(--space-20); }
 .shared-page-content { min-height: 100%; }
 /* A paragraph never runs wider than the reading width, whatever the window. */
 :where(.shared-layout-content) p { max-width: var(--page-reading); }
@@ -517,15 +517,31 @@ input[type="file"] {
 .shared-artifact-type-menu-panel label { display: flex; align-items: center; gap: var(--space-8); min-width: 0; min-height: var(--control-height); padding: 0 var(--space-10); color: var(--color-text); border-radius: 6px; cursor: pointer; font-size: 13px; }
 .shared-artifact-type-menu-panel label:hover { color: var(--color-text); background: var(--color-surface-2); }
 .shared-artifact-type-menu-panel label:first-of-type { grid-column: 1 / -1; color: var(--color-text); border-bottom: 1px solid var(--color-border); border-radius: 0; }
+/* The evidence ledger's bar, as a file browser's. */
+.shared-browser-bar { display: grid; gap: var(--space-8); }
+.shared-browser-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); min-width: 0; }
+.shared-browser-line > .shared-header-trail { flex: 1 1 200px; }
+.shared-browser-line .shared-header-trail .rm-breadcrumb { width: 100%; max-width: 100%; height: var(--control-height); max-height: none; background: var(--color-surface); }
+.shared-browser-search { width: min(420px, 100%); }
+.shared-browser-step.rm-button { width: var(--control-height); padding: 0; }
+/* Every control of the bar, the path included, has the buttons' border; hover and focus stay their own. */
+.shared-browser-bar .shared-header-trail .rm-breadcrumb,
+.shared-browser-bar .rm-segmented.rm-segmented-outlined { border: var(--control-border) solid var(--color-border); border-radius: var(--control-radius); }
+.shared-browser-bar :is(.rm-input, .rm-dropdown-trigger):not(:hover, :focus, :focus-visible, [data-state="open"]) { border-color: var(--color-border); }
+.shared-browser-bar .rm-segmented.rm-segmented-outlined { box-sizing: border-box; height: var(--control-height); }
+.shared-browser-bar .rm-segmented.rm-segmented-outlined .rm-segmented-item { min-height: 0; height: 100%; border-radius: 5px; }
+.shared-browser-sort { width: auto; }
+.shared-browser-view { display: inline-flex; margin-left: auto; }
+.shared-browser-count { margin: 0; color: var(--color-text-muted); font-size: 12px; }
 .shared-artifact-browser-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); color: var(--color-text-subtle); font-size: 12px; }
 .shared-artifact-manager { display: grid; gap: var(--space-10); }
-.shared-artifact-manager.grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); grid-auto-rows: 1fr; gap: var(--space-14); }
+.shared-artifact-manager.grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-auto-rows: 1fr; gap: var(--space-10); }
 .shared-artifact-manager article { min-width: 0; }
 .rm-button.shared-artifact-entry { transition-property: background-color, border-color; }
-.rm-button.shared-artifact-entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; align-items: start; gap: var(--space-10); width: 100%; min-height: 0; height: 100%; padding: var(--space-18) var(--space-16); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; cursor: pointer; text-align: center; }
+.rm-button.shared-artifact-entry { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; align-items: start; gap: var(--space-6); width: 100%; min-height: 0; height: 100%; padding: var(--space-10); color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 14px; cursor: pointer; text-align: center; }
 .rm-button.shared-artifact-entry:hover:not(:disabled) { background: var(--row-hover); border-color: var(--color-border-strong); }
 .rm-button.shared-artifact-entry.selected, .rm-button.shared-artifact-entry.selected:hover:not(:disabled) { background: var(--row-selected); border-color: var(--color-border-strong); }
-.shared-artifact-file-icon { display: grid; width: 48px; height: 48px; place-items: center; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 12px; }
+.shared-artifact-file-icon { display: grid; width: 36px; height: 36px; place-items: center; color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 12px; }
 .shared-artifact-file-icon.category-markdown { color: var(--file-markdown); }
 .shared-artifact-file-icon.category-note { color: var(--file-note); }
 .shared-artifact-file-icon.category-folder { color: var(--color-text); }
@@ -543,7 +559,7 @@ input[type="file"] {
 .shared-artifact-entry-copy > span { overflow: hidden; color: var(--color-text-muted); font-size: 11px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .shared-artifact-entry-meta { display: flex; grid-column: 1 / -1; flex-wrap: wrap; justify-content: center; gap: var(--space-6); align-self: end; margin-top: auto; }
 .shared-artifact-entry-meta > span { padding: var(--space-4) var(--space-6); color: var(--color-text-muted); background: var(--color-surface-2); border-radius: 5px; font-size: 10px; line-height: 1.2; }
-.shared-artifact-status { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; color: var(--color-text-muted); }
+.shared-artifact-status { position: absolute; top: 10px; left: 10px; display: grid; place-items: center; color: var(--color-text-muted); }
 .rm-indexing { display: inline-flex; align-items: center; gap: var(--space-4); height: 16px; }
 .rm-indexing i { display: block; width: 4px; height: 4px; background: currentColor; border-radius: 50%; opacity: 0.25; animation: rm-indexing-dot 1.2s ease-in-out infinite; }
 .rm-indexing i:nth-child(2) { animation-delay: 0.15s; }
@@ -568,7 +584,7 @@ input[type="file"] {
 .shared-artifact-manager.list .shared-artifact-file-icon { width: 32px; height: 32px; border-radius: 7px; }
 .shared-artifact-manager.list .shared-artifact-status { position: static; grid-column: 4; }
 .shared-artifact-manager.list .shared-artifact-entry-meta { grid-column: auto; justify-content: flex-end; max-width: 310px; margin-top: 0; }
-.shared-artifact-sort-note { color: var(--color-text-subtle); font-size: 11px; }
+.shared-artifact-sort-note { margin-left: var(--space-8); color: var(--color-text-subtle); font-size: 11px; }
 .shared-note-form,
 .shared-memory-form,
 .shared-upload-form { display: grid; gap: var(--space-10); margin-top: var(--space-24); padding-top: var(--space-20); border-top: 1px solid var(--color-border); }

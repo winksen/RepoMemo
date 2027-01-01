@@ -133,6 +133,8 @@ function WorkspaceHeader({ accessToken, organization, section, workspace }: { ac
   const heading = section === "overview" ? { title: name, description: "Your workspace at a glance." } : SECTION_HEADINGS[section];
   const crumbs: Array<[string, string?]> = section === "overview" ? [[name]] : [[name, workspaceHomePath(id)], [workspaceSectionLabel(section)]];
   return <PageHeader
+    // The evidence ledger is a file browser: its path stands for its title, which is still read out.
+    className={section === "evidence" ? "rm-page-header-bare" : undefined}
     actions={<>
       {archivedAt(workspace.workspace) ? <Badge>Archived · read-only</Badge> : null}
       {section === "overview" ? <>
