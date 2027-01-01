@@ -30,6 +30,9 @@ mod connectors;
 mod decisions;
 mod digests;
 mod embeddings;
+// Used by linked folders from the next commit on.
+#[cfg_attr(not(test), allow(dead_code, reason = "used from the next commit on"))]
+mod folder_scan;
 mod glossary;
 mod health;
 mod knowledge_map;
