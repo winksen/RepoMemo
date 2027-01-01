@@ -14,7 +14,9 @@ impl RepoMemoCore {
         request: &AgentRequest,
         subject: &str,
     ) -> Result<AgentReply> {
-        let repositories = self.list_repo_sources(&request.workspace_id).await?;
+        let mut repositories = self.list_repo_sources(&request.workspace_id).await?;
+        // A linked folder has no history or overview to summarize.
+        repositories.retain(|repository| !repository.folder);
         if repositories.is_empty() {
             return Ok(reply(
                 "No repository is connected to this workspace, so there is none to summarize.",

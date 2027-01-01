@@ -1418,6 +1418,8 @@ export interface RepoSource {
    * address, and the server keeps a partial clone of it.
    */
   remote: boolean;
+  /** A folder linked as it is, without Git (V0.15.61): read where it is and never written to. */
+  folder: boolean;
   /** A remote repository has a token stored (never shown). */
   has_credential: boolean;
   /** Push webhooks are set up for this repository. */
@@ -1535,6 +1537,12 @@ export interface RepoAccessCheck {
   indexable_files: number;
   /** The workspace already has this repository. */
   already_connected: boolean;
+  /** The check was of a folder to link, not of a repository (V0.15.61). */
+  folder: boolean;
+  /** The folder is a Git checkout, or inside one: `root_path` is the repository to link instead. */
+  is_git: boolean;
+  /** Git checkouts below the folder, by their path in it; linking the folder leaves them out. */
+  git_roots: string[];
 }
 
 /**

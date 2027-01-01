@@ -222,6 +222,9 @@ impl RepoMemoCore {
         };
         let source = self.repo_source_row(&source_id).await?;
         let metadata = RepoSourceMetadata::of(&source);
+        if metadata.folder {
+            repomemo_domain::bail_not_found!("This file is in a linked folder, which has no history.");
+        }
         let repo = if metadata.remote.is_some() {
             GitRepo::open_bare(&self.remote_clone_dir(&source_id)).await?
         } else {
@@ -347,6 +350,9 @@ impl RepoMemoCore {
             .repo_branch_connected(workspace_id, &url, settings.branch.as_deref())
             .await?;
         Ok(RepoAccessCheck {
+            folder: false,
+            is_git: false,
+            git_roots: Vec::new(),
             name: name_from_path(&repository.path),
             root_path: url,
             remote: true,

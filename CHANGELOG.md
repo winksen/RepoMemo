@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.61 (2027-01-01)
+
+Linking and syncing a folder
+
+### Changed
+- A Git checkout is refused as a folder, and so are the server's own data folder and a folder already linked. A missing folder or an unreadable file keeps what was indexed. No route or button yet.
+
+### Checks
+- cargo check, fmt and clippy pass and the web client type-checks. Not run: the tests.
+
 ## V0.15.60 (2027-01-01)
 
 Reading a linked folder
@@ -447,7 +457,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.135).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.136).
 
 ## V0.15.23 (2026-12-31)
 

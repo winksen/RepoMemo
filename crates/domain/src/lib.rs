@@ -1630,6 +1630,9 @@ pub struct RepoSource {
     /// address, and the server keeps a partial clone of it.
     #[serde(default)]
     pub remote: bool,
+    /// A folder linked as it is, without Git (V0.15.61): read where it is and never written to.
+    #[serde(default)]
+    pub folder: bool,
     /// A remote repository has a token stored (never shown).
     #[serde(default)]
     pub has_credential: bool,
@@ -1755,6 +1758,15 @@ pub struct RepoAccessCheck {
     pub indexable_files: usize,
     /// The workspace already has this repository.
     pub already_connected: bool,
+    /// The check was of a folder to link, not of a repository (V0.15.61).
+    #[serde(default)]
+    pub folder: bool,
+    /// The folder is a Git checkout, or inside one: `root_path` is the repository to link instead.
+    #[serde(default)]
+    pub is_git: bool,
+    /// Git checkouts below the folder, by their path in it; linking the folder leaves them out.
+    #[serde(default)]
+    pub git_roots: Vec<String>,
 }
 
 /// One end of a mention: an issue or pull request that names a file, or a

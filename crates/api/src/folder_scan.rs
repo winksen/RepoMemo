@@ -20,7 +20,8 @@ pub(crate) const MAX_FOLDER_FILES: usize = 20_000;
 pub(crate) struct FolderScan {
     /// In path order, paths relative to the folder with `/` separators; `blob_sha` is empty until the file is read.
     pub files: Vec<TreeFile>,
-    /// Changes whenever a file's path, size or modification time does: a folder's stand-in for a commit.
+    /// Changes whenever the path, size or modification time of a file that is read does: a folder's stand-in for a
+    /// commit.
     pub fingerprint: String,
     /// Folders below the root that are Git checkouts, left out of `files`.
     pub git_roots: Vec<String>,
@@ -90,12 +91,16 @@ fn scan_folder_up_to(root: &Path, most: usize) -> Result<FolderScan> {
                         "The folder holds more than {most} files. Link a folder below it instead."
                     );
                 }
-                let modified = metadata
-                    .modified()
-                    .ok()
-                    .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
-                    .map_or(0, |since| since.as_nanos());
-                stamps.push(format!("{path}\0{}\0{modified}\n", metadata.len()));
+                // Only files that are read count towards the fingerprint: a log or a lock file that keeps changing
+                // must not sync the folder over and over.
+                if classify_repo_file(&path, metadata.len(), &rules).is_ok() {
+                    let modified = metadata
+                        .modified()
+                        .ok()
+                        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
+                        .map_or(0, |since| since.as_nanos());
+                    stamps.push(format!("{path}\0{}\0{modified}\n", metadata.len()));
+                }
                 scan.files.push(TreeFile {
                     path,
                     blob_sha: String::new(),
@@ -181,6 +186,8 @@ mod tests {
     fn fingerprint_changes_with_a_file_and_not_otherwise() {
         let root = folder("print", &["a.md"]);
         let first = scan_folder(&root).unwrap().fingerprint;
+        assert_eq!(scan_folder(&root).unwrap().fingerprint, first);
+        std::fs::write(root.join("yarn.lock"), "left out").unwrap();
         assert_eq!(scan_folder(&root).unwrap().fingerprint, first);
         std::fs::write(root.join("a.md"), "longer than before").unwrap();
         assert_ne!(scan_folder(&root).unwrap().fingerprint, first);

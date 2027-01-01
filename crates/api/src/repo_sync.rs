@@ -36,7 +36,7 @@ const SKIP_LISTED: usize = 100;
 /// file. Files untouched for longer than that show no author.
 const LAST_CHANGE_COMMITS: usize = 20_000;
 /// Job progress is written every this many files, not after each one.
-const PROGRESS_EVERY: usize = 20;
+pub(crate) const PROGRESS_EVERY: usize = 20;
 const MAX_PATTERNS: usize = 50;
 
 /// The address of a remote repository (V0.2.20). Its token, if it has one, is
@@ -81,6 +81,9 @@ pub(crate) struct RepoSourceMetadata {
     /// Set for a repository fetched from a host.
     #[serde(default)]
     pub(crate) remote: Option<RemoteLink>,
+    /// A folder linked as it is, without Git (`folder_link`). Its "commit" is a fingerprint of its files.
+    #[serde(default)]
+    pub(crate) folder: bool,
 }
 
 impl RepoSourceMetadata {
@@ -108,10 +111,75 @@ impl RepoHead {
     }
 }
 
-enum Change<'a> {
+pub(crate) enum Change<'a> {
     Add,
     Update { record: &'a RepoFileRecord },
     Rename { record: &'a RepoFileRecord },
+}
+
+/// What has to be written, and which paths have left, to bring the stored files in step with `wanted`. A stored file
+/// whose path is gone but whose exact content shows up under a new path was renamed.
+pub(crate) fn plan_changes<'a>(
+    wanted: &'a [(TreeFile, RepoFileKind)],
+    records: &'a [RepoFileRecord],
+    renames_with_edits: &HashMap<String, String>,
+    report: &mut RepoSyncReport,
+) -> (Vec<(&'a TreeFile, &'a RepoFileKind, Change<'a>)>, Vec<String>) {
+    let by_path = records
+        .iter()
+        .map(|record| (record.path.as_str(), record))
+        .collect::<HashMap<_, _>>();
+    let wanted_paths = wanted
+        .iter()
+        .map(|(file, _)| file.path.as_str())
+        .collect::<HashSet<_>>();
+    let mut vanished: HashMap<&str, Vec<&RepoFileRecord>> = HashMap::new();
+    for record in records {
+        if !record.removed && !wanted_paths.contains(record.path.as_str()) {
+            vanished.entry(record.blob_sha.as_str()).or_default().push(record);
+        }
+    }
+    let mut changes = Vec::new();
+    for (file, kind) in wanted {
+        match by_path.get(file.path.as_str()) {
+            Some(record) if !record.removed && record.blob_sha == file.blob_sha => {
+                report.unchanged += 1;
+            }
+            Some(record) => changes.push((file, kind, Change::Update { record })),
+            None => {
+                let mut renamed_from = vanished
+                    .get_mut(file.blob_sha.as_str())
+                    .and_then(|records| records.pop());
+                if renamed_from.is_none() {
+                    let old_path = renames_with_edits.get(file.path.as_str());
+                    let candidate = old_path
+                        .and_then(|old| by_path.get(old.as_str()))
+                        .filter(|record| !record.removed && !wanted_paths.contains(record.path.as_str()));
+                    if let Some(record) = candidate {
+                        // It is renamed, not removed.
+                        if let Some(group) = vanished.get_mut(record.blob_sha.as_str()) {
+                            group.retain(|other| other.path != record.path);
+                        }
+                        renamed_from = Some(*record);
+                    }
+                }
+                changes.push((
+                    file,
+                    kind,
+                    match renamed_from {
+                        Some(record) => Change::Rename { record },
+                        None => Change::Add,
+                    },
+                ));
+            }
+        }
+    }
+    let removals = vanished
+        .into_values()
+        .flatten()
+        .map(|record| record.path.clone())
+        .collect::<Vec<_>>();
+    (changes, removals)
 }
 
 impl RepoMemoCore {
@@ -152,6 +220,9 @@ impl RepoMemoCore {
             .repo_branch_connected(workspace_id, &root_path, settings.branch.as_deref())
             .await?;
         Ok(RepoAccessCheck {
+            folder: false,
+            is_git: false,
+            git_roots: Vec::new(),
             name: repo_name(repo.root()),
             root_path,
             remote: false,
@@ -243,6 +314,9 @@ impl RepoMemoCore {
         let source = self.repo_source_row(source_id).await?;
         let settings = normalize_settings(settings)?;
         let current = RepoSourceMetadata::of(&source);
+        if current.folder && settings.branch.is_some() {
+            repomemo_domain::bail_invalid!("A folder has no branches.");
+        }
         if settings.branch != current.settings.branch {
             match &current.remote {
                 Some(remote) => {
@@ -317,7 +391,7 @@ impl RepoMemoCore {
 
     /// Saves what a sync found. The name, the rules, the summary and the link belong to people, who may have changed
     /// them while it ran.
-    async fn save_repo_sync(
+    pub(crate) async fn save_repo_sync(
         &self,
         source_id: &str,
         found: &RepoSourceMetadata,
@@ -363,6 +437,12 @@ impl RepoMemoCore {
             let head = repomemo_git::remote::remote_head(&target, metadata.settings.branch.as_deref()).await?;
             return Ok(RepoHead {
                 current: head.commit,
+                last_synced: metadata.last_synced_commit.map(|commit| commit.sha),
+            });
+        }
+        if metadata.folder {
+            return Ok(RepoHead {
+                current: self.folder_fingerprint(&source).await?,
                 last_synced: metadata.last_synced_commit.map(|commit| commit.sha),
             });
         }
@@ -480,7 +560,7 @@ impl RepoMemoCore {
     /// to do when the commit, the include and exclude rules and the indexer version are those of the
     /// last complete sync (which left no file failed and was not stopped), and no file of the
     /// repository, nor the item standing for it, is waiting to be indexed.
-    async fn nothing_to_sync(
+    pub(crate) async fn nothing_to_sync(
         &self,
         source_id: &str,
         metadata: &RepoSourceMetadata,
@@ -577,6 +657,9 @@ impl RepoMemoCore {
     async fn sync_repo(&self, source_id: &str, job_id: &str) -> Result<RepoSyncReport> {
         let source = self.repo_source_row(source_id).await?;
         let mut metadata = RepoSourceMetadata::of(&source);
+        if metadata.folder {
+            return self.sync_folder(&source, metadata, job_id).await;
+        }
         let root = source.root_uri.clone().unwrap_or_default();
         self.storage
             .update_indexing_job(job_id, "running", "reading_repository", 0, None)
@@ -646,23 +729,7 @@ impl RepoMemoCore {
             }
         }
 
-        // Compare the tree with what is stored. A stored file whose path is
-        // gone but whose exact content shows up under a new path was renamed.
         let records = self.storage.list_repo_files(source_id).await?;
-        let by_path = records
-            .iter()
-            .map(|record| (record.path.as_str(), record))
-            .collect::<HashMap<_, _>>();
-        let wanted_paths = wanted
-            .iter()
-            .map(|(file, _)| file.path.as_str())
-            .collect::<HashSet<_>>();
-        let mut vanished: HashMap<&str, Vec<&RepoFileRecord>> = HashMap::new();
-        for record in &records {
-            if !record.removed && !wanted_paths.contains(record.path.as_str()) {
-                vanished.entry(record.blob_sha.as_str()).or_default().push(record);
-            }
-        }
         // A file renamed and edited in the same commit has a new blob id, so
         // only git's similarity detection can pair it with its old path.
         let renames_with_edits: HashMap<String, String> = match metadata.last_synced_commit.as_ref() {
@@ -675,46 +742,7 @@ impl RepoMemoCore {
                 .collect(),
             _ => HashMap::new(),
         };
-        let mut changes = Vec::new();
-        for (file, kind) in &wanted {
-            match by_path.get(file.path.as_str()) {
-                Some(record) if !record.removed && record.blob_sha == file.blob_sha => {
-                    report.unchanged += 1;
-                }
-                Some(record) => changes.push((file, kind, Change::Update { record })),
-                None => {
-                    let mut renamed_from = vanished
-                        .get_mut(file.blob_sha.as_str())
-                        .and_then(|records| records.pop());
-                    if renamed_from.is_none() {
-                        let old_path = renames_with_edits.get(file.path.as_str());
-                        let candidate = old_path
-                            .and_then(|old| by_path.get(old.as_str()))
-                            .filter(|record| !record.removed && !wanted_paths.contains(record.path.as_str()));
-                        if let Some(record) = candidate {
-                            // It is renamed, not removed.
-                            if let Some(group) = vanished.get_mut(record.blob_sha.as_str()) {
-                                group.retain(|other| other.path != record.path);
-                            }
-                            renamed_from = Some(*record);
-                        }
-                    }
-                    changes.push((
-                        file,
-                        kind,
-                        match renamed_from {
-                            Some(record) => Change::Rename { record },
-                            None => Change::Add,
-                        },
-                    ));
-                }
-            }
-        }
-        let mut removals = vanished
-            .into_values()
-            .flatten()
-            .map(|record| record.path.clone())
-            .collect::<Vec<_>>();
+        let (changes, mut removals) = plan_changes(&wanted, &records, &renames_with_edits, &mut report);
 
         let mut progress = 0_usize;
         let planned = changes.len() + removals.len();
@@ -755,37 +783,8 @@ impl RepoMemoCore {
                     &code_owners.owners_of(&file.path),
                 )
                 .await?;
-            match change {
-                Change::Add => {
-                    self.storage
-                        .add_repo_file(&source.workspace_id, source_id, write)
-                        .await?;
-                    report.added += 1;
-                }
-                Change::Update { record } => {
-                    self.storage
-                        .update_repo_file(
-                            source_id,
-                            &record.artifact_id,
-                            &record.path,
-                            record.removed,
-                            false,
-                            write,
-                        )
-                        .await?;
-                    if record.removed {
-                        report.restored += 1;
-                    } else {
-                        report.updated += 1;
-                    }
-                }
-                Change::Rename { record } => {
-                    self.storage
-                        .update_repo_file(source_id, &record.artifact_id, &record.path, false, true, write)
-                        .await?;
-                    report.renamed += 1;
-                }
-            }
+            self.write_repo_change(&source.workspace_id, source_id, change, write, &mut report)
+                .await?;
             progress += 1;
             if progress.is_multiple_of(PROGRESS_EVERY) {
                 self.storage
@@ -888,48 +887,8 @@ impl RepoMemoCore {
         self.save_repo_sync(source_id, &metadata, "syncing", false).await?;
 
         if !report.cancelled {
-            self.keep_current_readings().await?;
-            let mut pending = self
-                .storage
-                .list_repo_artifacts_needing_index(source_id, INDEXER_VERSION)
+            self.index_repo_files(source_id, job_id, &mut progress, &mut report, &last_changes)
                 .await?;
-            // What explains a repository is searchable first (V0.14.132).
-            pending.sort_by_cached_key(|artifact| {
-                let changed = last_changes
-                    .get(&artifact.path)
-                    .map(|change| change.authored_at.clone());
-                (first_read(&artifact.path), std::cmp::Reverse(changed))
-            });
-            self.storage
-                .set_job_progress_total(job_id, (progress + pending.len()) as i64)
-                .await?;
-            self.storage
-                .update_indexing_job(job_id, "running", "indexing", progress as i64, None)
-                .await?;
-            for (position, artifact) in pending.iter().enumerate() {
-                if position % PROGRESS_EVERY == 0 && self.storage.is_job_cancel_requested(job_id).await? {
-                    report.cancelled = true;
-                    break;
-                }
-                match self.index_artifact_inner(artifact).await {
-                    Ok(_) => {
-                        let _ = self.storage.clear_index_failure(&artifact.id).await;
-                        report.indexed += 1;
-                    }
-                    Err(error) => {
-                        self.storage
-                            .record_index_failure(&artifact.id, &format!("{error:#}"), 1)
-                            .await?;
-                        report.index_failed += 1;
-                    }
-                }
-                progress += 1;
-                if progress.is_multiple_of(PROGRESS_EVERY) {
-                    self.storage
-                        .update_indexing_job(job_id, "running", "indexing", progress as i64, None)
-                        .await?;
-                }
-            }
             // The item that stands for the repository is indexed last, once
             // its files are.
             if let (false, Some(artifact_id)) = (report.cancelled, &metadata.overview_artifact_id) {
@@ -957,6 +916,100 @@ impl RepoMemoCore {
         self.save_repo_sync(source_id, &metadata, "ready", !report.cancelled)
             .await?;
         Ok(report)
+    }
+
+    /// Stores one change of a source's files.
+    pub(crate) async fn write_repo_change(
+        &self,
+        workspace_id: &str,
+        source_id: &str,
+        change: Change<'_>,
+        write: RepoFileWrite,
+        report: &mut RepoSyncReport,
+    ) -> Result<()> {
+        match change {
+            Change::Add => {
+                self.storage.add_repo_file(workspace_id, source_id, write).await?;
+                report.added += 1;
+            }
+            Change::Update { record } => {
+                self.storage
+                    .update_repo_file(
+                        source_id,
+                        &record.artifact_id,
+                        &record.path,
+                        record.removed,
+                        false,
+                        write,
+                    )
+                    .await?;
+                if record.removed {
+                    report.restored += 1;
+                } else {
+                    report.updated += 1;
+                }
+            }
+            Change::Rename { record } => {
+                self.storage
+                    .update_repo_file(source_id, &record.artifact_id, &record.path, false, true, write)
+                    .await?;
+                report.renamed += 1;
+            }
+        }
+        Ok(())
+    }
+
+    /// Indexes the source's files that need it, what explains a repository first (V0.14.132).
+    pub(crate) async fn index_repo_files(
+        &self,
+        source_id: &str,
+        job_id: &str,
+        progress: &mut usize,
+        report: &mut RepoSyncReport,
+        last_changes: &HashMap<String, LastChange>,
+    ) -> Result<()> {
+        self.keep_current_readings().await?;
+        let mut pending = self
+            .storage
+            .list_repo_artifacts_needing_index(source_id, INDEXER_VERSION)
+            .await?;
+        pending.sort_by_cached_key(|artifact| {
+            let changed = last_changes
+                .get(&artifact.path)
+                .map(|change| change.authored_at.clone());
+            (first_read(&artifact.path), std::cmp::Reverse(changed))
+        });
+        self.storage
+            .set_job_progress_total(job_id, (*progress + pending.len()) as i64)
+            .await?;
+        self.storage
+            .update_indexing_job(job_id, "running", "indexing", *progress as i64, None)
+            .await?;
+        for (position, artifact) in pending.iter().enumerate() {
+            if position % PROGRESS_EVERY == 0 && self.storage.is_job_cancel_requested(job_id).await? {
+                report.cancelled = true;
+                break;
+            }
+            match self.index_artifact_inner(artifact).await {
+                Ok(_) => {
+                    let _ = self.storage.clear_index_failure(&artifact.id).await;
+                    report.indexed += 1;
+                }
+                Err(error) => {
+                    self.storage
+                        .record_index_failure(&artifact.id, &format!("{error:#}"), 1)
+                        .await?;
+                    report.index_failed += 1;
+                }
+            }
+            *progress += 1;
+            if progress.is_multiple_of(PROGRESS_EVERY) {
+                self.storage
+                    .update_indexing_job(job_id, "running", "indexing", *progress as i64, None)
+                    .await?;
+            }
+        }
+        Ok(())
     }
 
     /// Computes the repository's overview from its stored files and writes
@@ -1103,6 +1156,7 @@ impl RepoMemoCore {
             has_webhook: webhook.is_some(),
             webhook_last_received_at: webhook.and_then(|webhook| webhook.last_received_at),
             settings: metadata.settings,
+            folder: metadata.folder,
             status: source.status,
             last_synced_commit: metadata.last_synced_commit,
             last_synced_at: metadata.last_synced_at,
@@ -1160,13 +1214,13 @@ fn releases_markdown(releases: &[repomemo_git::TagRelease]) -> String {
 }
 
 #[derive(Default)]
-struct SkipTally {
-    total: usize,
+pub(crate) struct SkipTally {
+    pub(crate) total: usize,
     by_reason: BTreeMap<String, RepoSkipCount>,
 }
 
 impl SkipTally {
-    fn add(&mut self, reason: String, path: &str) {
+    pub(crate) fn add(&mut self, reason: String, path: &str) {
         self.total += 1;
         let entry = self.by_reason.entry(reason.clone()).or_insert_with(|| RepoSkipCount {
             reason,
@@ -1184,7 +1238,7 @@ impl SkipTally {
         }
     }
 
-    fn into_counts(self) -> Vec<RepoSkipCount> {
+    pub(crate) fn into_counts(self) -> Vec<RepoSkipCount> {
         let mut counts = self.by_reason.into_values().collect::<Vec<_>>();
         counts.sort_by_key(|skip| std::cmp::Reverse(skip.count));
         counts
@@ -1219,7 +1273,7 @@ pub(crate) fn branch_name(name: String, branch: Option<&str>) -> String {
     }
 }
 
-fn repo_name(root: &Path) -> String {
+pub(crate) fn repo_name(root: &Path) -> String {
     root.file_name()
         .and_then(|value| value.to_str())
         .unwrap_or("Repository")
@@ -1249,7 +1303,7 @@ pub(crate) fn normalize_settings(settings: RepoSettings) -> Result<RepoSettings>
     })
 }
 
-fn chrono_now() -> String {
+pub(crate) fn chrono_now() -> String {
     chrono::Utc::now().to_rfc3339()
 }
 
