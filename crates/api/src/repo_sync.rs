@@ -140,6 +140,7 @@ impl RepoMemoCore {
             include: settings.include.clone(),
             exclude: settings.exclude.clone(),
             force: settings.force.clone(),
+            folder: false,
         };
         let indexable_files = tree
             .iter()
@@ -628,6 +629,7 @@ impl RepoMemoCore {
             include: metadata.settings.include.clone(),
             exclude: metadata.settings.exclude.clone(),
             force: metadata.settings.force.clone(),
+            folder: false,
         };
 
         let mut report = RepoSyncReport {

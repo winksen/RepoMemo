@@ -42,6 +42,23 @@ pub const DEFAULT_REPO_EXCLUDES: &[&str] = &[
     "*.map",
 ];
 
+/// Files that hold keys or passwords by their name, never read from a linked folder (V0.15.59). A repository
+/// has `.gitignore` to keep them out; a plain folder has nothing.
+const SECRET_FILES: &[&str] = &[
+    ".env",
+    ".env.*",
+    ".npmrc",
+    ".netrc",
+    "*.pem",
+    "*.key",
+    "*.pfx",
+    "*.p12",
+    "*.kdbx",
+    "id_rsa*",
+    "id_ecdsa*",
+    "id_ed25519*",
+];
+
 #[derive(Debug, Clone, Default)]
 pub struct RepoFileRules {
     /// When not empty, a file must match one of these patterns.
@@ -50,6 +67,9 @@ pub struct RepoFileRules {
     pub exclude: Vec<String>,
     /// Exact paths read although over [`DEFAULT_REPO_MAX_FILE_BYTES`], up to [`FORCED_MAX_FILE_BYTES`].
     pub force: Vec<String>,
+    /// A linked folder and not a repository (V0.15.59): images and files up to [`FORCED_MAX_FILE_BYTES`] are read,
+    /// hidden folders and files that look like secrets are not.
+    pub folder: bool,
 }
 
 /// The largest file *Index anyway* can bring in.
@@ -82,10 +102,19 @@ pub fn classify_repo_file(path: &str, size_bytes: u64, rules: &RepoFileRules) ->
     {
         return Err(format!("excluded by {pattern}"));
     }
+    if rules.folder {
+        if path.rsplit('/').skip(1).any(|part| part.starts_with('.')) {
+            return Err("in a hidden folder".to_owned());
+        }
+        let lower = path.to_ascii_lowercase();
+        if SECRET_FILES.iter().any(|pattern| pattern_matches(pattern, &lower)) {
+            return Err("looks like it holds a secret".to_owned());
+        }
+    }
     if size_bytes > FORCED_MAX_FILE_BYTES {
         return Err("larger than 10 MB".to_owned());
     }
-    if size_bytes > DEFAULT_REPO_MAX_FILE_BYTES && !rules.force.iter().any(|forced| forced == path) {
+    if size_bytes > DEFAULT_REPO_MAX_FILE_BYTES && !rules.folder && !rules.force.iter().any(|forced| forced == path) {
         return Err("larger than 1 MB".to_owned());
     }
 
@@ -94,7 +123,7 @@ pub fn classify_repo_file(path: &str, size_bytes: u64, rules: &RepoFileRules) ->
     let known =
         detect_artifact_type(file_path).filter(|_| !crate::extension(file_path).as_ref().is_some_and(is_source));
     match known {
-        Some(ArtifactType::Image) => Err("images are not indexed from repositories".to_owned()),
+        Some(ArtifactType::Image) if !rules.folder => Err("images are not indexed from repositories".to_owned()),
         Some(artifact_type) => Ok(RepoFileKind {
             needs_text_check: false,
             language: detect_language(file_path),
@@ -310,6 +339,28 @@ mod tests {
         assert!(classify_repo_file("docs/setup.md", 10, &docs_only).is_ok());
         assert!(classify_repo_file("src/main.rs", 10, &docs_only).is_err());
         assert!(classify_repo_file("docs/drafts/idea.md", 10, &docs_only).is_err());
+    }
+
+    #[test]
+    fn a_linked_folder_reads_images_and_ten_megabytes() {
+        let folder = RepoFileRules {
+            folder: true,
+            ..Default::default()
+        };
+        let image = classify_repo_file("photos/a.png", 10, &folder).unwrap();
+        assert_eq!(image.artifact_type, ArtifactType::Image);
+        assert!(classify_repo_file("a.md", 5 * 1024 * 1024, &folder).is_ok());
+        assert_eq!(
+            classify_repo_file("a.md", FORCED_MAX_FILE_BYTES + 1, &folder).unwrap_err(),
+            "larger than 10 MB"
+        );
+        assert!(classify_repo_file(".cache/a.md", 10, &folder).is_err());
+        for secret in [".env", "app/.env.local", "keys/Server.PEM", "id_rsa", "vault.kdbx"] {
+            assert!(classify_repo_file(secret, 10, &folder).is_err(), "{secret}");
+        }
+        assert!(classify_repo_file("environment.md", 10, &folder).is_ok());
+        assert!(classify_repo_file("photos/a.png", 10, &RepoFileRules::default()).is_err());
+        assert!(classify_repo_file("a.md", 5 * 1024 * 1024, &RepoFileRules::default()).is_err());
     }
 
     #[test]
