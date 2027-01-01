@@ -875,7 +875,7 @@ impl StorageEngine {
             .into_iter()
             .collect::<HashMap<_, _>>();
         let mut query = db::Statement::new(
-            "SELECT artifact_id, commit_sha, last_author, last_authored_at FROM repo_files WHERE removed_at IS NULL AND artifact_id IN "
+            "SELECT artifact_id, commit_sha, last_author, last_authored_at FROM repo_files WHERE removed_at IS NULL AND commit_sha <> '' AND artifact_id IN "
         );
         query.push_list(results.iter().map(|result| &result.artifact_id));
         let commits = self

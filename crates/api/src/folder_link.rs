@@ -259,7 +259,8 @@ impl RepoMemoCore {
                 mime_type: kind.mime_type.clone(),
                 size_bytes: bytes.len() as i64,
                 blob_sha: content_hash.clone(),
-                commit_sha: commit.clone(),
+                // A folder has no commits: nothing shows one, and the file's history says "the linked folder".
+                commit_sha: String::new(),
                 metadata: json!({
                     "origin": "linked_folder",
                     "repo_root": root,
@@ -279,7 +280,7 @@ impl RepoMemoCore {
 
         if !report.cancelled {
             for path in &removals {
-                self.storage.remove_repo_file(source_id, path, &commit).await?;
+                self.storage.remove_repo_file(source_id, path, "").await?;
                 report.removed += 1;
                 progress += 1;
             }
@@ -450,6 +451,8 @@ mod tests {
         assert!(source.folder);
         assert!(core.connect_folder(&workspace, &link, None).await.is_err());
         assert_eq!(sync(&core, &source.id).await.added, 2);
+        let listed = core.list_repo_files(&source.id).await.unwrap();
+        assert!(listed.iter().all(|file| file.commit_sha.is_empty()));
         core.remove_repo_source(&source.id).await.unwrap();
         assert_eq!(snapshot(&folder, &files), before);
         clean_up(core, [folder, data]).await;

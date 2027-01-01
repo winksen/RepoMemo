@@ -374,7 +374,7 @@ impl StorageEngine {
         .execute()
         .await?;
 
-        let short_commit = &file.commit_sha[..file.commit_sha.len().min(10)];
+        let place = history_place(&file.commit_sha);
         if restored {
             set_system_lifecycle(
                 &mut tx,
@@ -382,7 +382,7 @@ impl StorageEngine {
                 &workspace_id,
                 &["outdated"],
                 "active",
-                &format!("Back in the repository at commit {short_commit}."),
+                &format!("Back in {place}."),
                 "repo_file_restored",
                 &now,
             )
@@ -394,7 +394,7 @@ impl StorageEngine {
                 &workspace_id,
                 &["verified"],
                 "needs_review",
-                &format!("Changed in the repository at commit {short_commit}; it was verified before the change."),
+                &format!("Changed in {place}; it was verified before the change."),
                 "repo_file_changed",
                 &now,
             )
@@ -458,14 +458,14 @@ impl StorageEngine {
             .bind(&now)
             .execute()
             .await?;
-        let short_commit = &commit_sha[..commit_sha.len().min(10)];
+        let place = history_place(commit_sha);
         set_system_lifecycle(
             &mut tx,
             &artifact_id,
             &workspace_id,
             &["active", "needs_review", "verified"],
             "outdated",
-            &format!("Removed from the repository at commit {short_commit}."),
+            &format!("Removed from {place}."),
             "repo_file_removed",
             &now,
         )
@@ -865,6 +865,14 @@ impl StorageEngine {
             .execute()
             .await?;
         Ok(())
+    }
+}
+
+/// Where a file's history says a sync found the change. A linked folder's files carry no commit.
+fn history_place(commit_sha: &str) -> String {
+    match &commit_sha[..commit_sha.len().min(10)] {
+        "" => "the linked folder".to_owned(),
+        commit => format!("the repository at commit {commit}"),
     }
 }
 
