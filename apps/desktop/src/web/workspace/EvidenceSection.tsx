@@ -618,7 +618,16 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   // The linked folders stand with the folders at the top of the ledger.
   const linkedHere = currentFolderId === null && !hasFolderFilters ? sources : [];
   const summary = (() => {
-    if (linkedAt) return artifactQuery.trim() ? `${plural(inside.files.length, "file")} matching the search` : `${plural(inside.folders.length, "folder")} · ${plural(inside.files.length, "file")}`;
+    if (linkedAt) {
+      if (artifactQuery.trim()) return `${plural(inside.files.length, "file")} matching the search`;
+      // What the last sync left out is said at the linked folder's top: it is shown nowhere else.
+      const left = linkedAt.path ? [] : linkedSource?.last_report?.skipped_by_reason ?? [];
+      return [
+        plural(inside.folders.length, "folder"),
+        plural(inside.files.length, "file"),
+        ...(left.length ? [`left out: ${left.map((skip) => `${skip.count} ${skip.reason}`).join(", ")}`] : []),
+      ].join(" · ");
+    }
     if (!isEvidenceView || hasFolderFilters) return `${plural(artifactTotal, "file")}${hasArtifactFilters ? " matching filters" : ""}`;
     const below = new Set(visibleFolders.map((folder) => folder.id));
     for (let size = -1; size !== below.size;) {
