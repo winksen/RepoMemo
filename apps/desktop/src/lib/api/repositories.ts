@@ -29,6 +29,15 @@ export function connectSharedRepository(accessToken: string, workspaceId: string
   return request(`/v1/workspaces/${workspaceId}/repositories`, { method: "POST", body: JSON.stringify(input) }, accessToken);
 }
 
+/** A folder on the server linked as it is, without git: the repository routes with `folder` (V0.15.63). */
+export function checkSharedFolder(accessToken: string, workspaceId: string, link: string): Promise<RepoAccessCheck> {
+  return request<RepoAccessCheck>(`/v1/workspaces/${workspaceId}/repositories/check`, { method: "POST", body: JSON.stringify({ link, folder: true }) }, accessToken);
+}
+
+export function connectSharedFolder(accessToken: string, workspaceId: string, input: { link: string; name?: string }): Promise<{ repository: RepoSource; job: IndexingJobStatus | null }> {
+  return request(`/v1/workspaces/${workspaceId}/repositories`, { method: "POST", body: JSON.stringify({ ...input, folder: true }) }, accessToken);
+}
+
 export function updateSharedRepository(accessToken: string, repositoryId: string, input: { name?: string } & RepoRules): Promise<RepoSource> {
   return request<RepoSource>(`/v1/repositories/${repositoryId}`, { method: "PUT", body: JSON.stringify(input) }, accessToken);
 }

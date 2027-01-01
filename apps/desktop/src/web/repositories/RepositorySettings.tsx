@@ -41,7 +41,9 @@ export function RepositorySettings({
   onChanged: () => void;
   workspaceId: string;
 }) {
-  const { repositories, load, track } = useRepositories(accessToken, workspaceId, onChanged);
+  const { repositories: sources, load, track } = useRepositories(accessToken, workspaceId, onChanged);
+  // Linked folders are in the Evidence ledger, not here.
+  const repositories = sources?.filter((source) => !source.folder) ?? null;
   const [template] = useTemplate(accessToken, workspaceId);
   const offer = useMemo(() => repoOffer(template), [template]);
   const [form, setForm] = useState<RepoForm>(EMPTY_FORM);

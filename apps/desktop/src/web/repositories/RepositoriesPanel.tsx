@@ -30,7 +30,9 @@ export function RepositoriesPanel({
   onOpenSettings: () => void;
   workspaceId: string;
 }) {
-  const { repositories, load, track } = useRepositories(accessToken, workspaceId, onChanged);
+  const { repositories: sources, load, track } = useRepositories(accessToken, workspaceId, onChanged);
+  // Linked folders are in the Evidence ledger, not here.
+  const repositories = sources?.filter((source) => !source.folder) ?? null;
   const [openFilesId, setOpenFilesId] = useState<string | null>(null);
 
   async function sync(repository: RepoSource) {

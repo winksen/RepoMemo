@@ -41,6 +41,10 @@ import { defaultLedgerView, orderedFileCategories } from "../templateEvidence";
 import { type WorkspacePage, sectionState } from "./page";
 import { ICON_SIZE } from "../../components/ui/icon";
 import { onNewNoteRequest, takeNewNoteRequest } from "../../lib/assistantBridge";
+import { LinkSimpleIcon as LinkFolderIcon, GitBranchIcon as LinkRepositoryIcon } from "@phosphor-icons/react";
+import type { RepoSource } from "../../types";
+import { useRepositories } from "../repositories/useRepositories";
+import { LinkFolderDialog, LinkRepositoryDialog } from "./LinkDialogs";
 import { useToolbarKeys } from "../../lib/useToolbarKeys";
 import { DropHint, useFileDrop } from "../../components/useFileDrop";
 import { FilePicker } from "../../components/ui/file-picker";
@@ -66,6 +70,15 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const { section } = page;
   // The note and the upload each open in a dialog.
   const [adding, setAdding] = useState<"note" | "upload" | null>(null);
+  // Linking a folder or a repository; a repository may come with the path the folder's check found.
+  const [linking, setLinking] = useState<"folder" | { repository: string } | null>(null);
+  const linked = useRepositories(accessToken, workspaceId, () => void load());
+  const afterLink = (repository: RepoSource, jobId: string | undefined) => {
+    linked.track(repository.id, jobId);
+    setLinking(null);
+    showToast("success", `Linked ${repository.name}. The first sync has started.`);
+    void linked.load();
+  };
   const bulkToolbar = useToolbarKeys<HTMLDivElement>();
   // "New note" from the command palette opens the note's dialog, its title ready (V0.3.13).
   useEffect(() => {
@@ -601,6 +614,10 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                     <Button data-list-new onClick={() => setAdding("note")} type="button" variant="secondary"><Pencil size={ICON_SIZE.md} /> Add note</Button>
                   </> : null}
                   {canWrite ? <Button onClick={() => setAdding("upload")} type="button" variant="secondary"><Upload size={ICON_SIZE.md} /> Upload</Button> : null}
+                  {page.isWorkspaceAdmin && isEvidenceView ? <>
+                    <Button onClick={() => setLinking("folder")} type="button" variant="secondary"><LinkFolderIcon size={ICON_SIZE.md} /> Link folder</Button>
+                    <Button onClick={() => setLinking({ repository: "" })} type="button" variant="secondary"><LinkRepositoryIcon size={ICON_SIZE.md} /> Link repository</Button>
+                  </> : null}
                   {canWrite && isEvidenceView ? <MenuPrimitive.Root modal={false}>
                     <MenuPrimitive.Trigger asChild><Button disabled={!selecting && !pagedArtifacts.length} type="button" variant="secondary"><SelectIcon size={ICON_SIZE.md} /> Select <CaretDownIcon aria-hidden="true" size={ICON_SIZE.sm} /></Button></MenuPrimitive.Trigger>
                     <MenuPrimitive.Portal>
@@ -643,6 +660,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
             <Dialog footer={<DialogCancel label="Close" onClick={() => setAdding(null)} />} onClose={() => setAdding(null)} open={adding === "upload" && canWrite} size="lg" title={`${isDocumentsView ? "Upload documents" : "Upload files"}${activeFolderId ? ` in ${folderPath.map((folder) => folder.name).join(" / ")}` : ""}`}>
               <form className="shared-upload-form is-dialog" onSubmit={submitUpload}><div><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files, a ZIP archive or a whole folder"}</span></div><FilePicker accept={isDocumentsView ? `${DOCUMENT_ACCEPT},.zip` : `.zip,${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} disabled={isSubmitting} multiple onChange={(event) => void chooseUploadFiles(event.target.files)} hint={uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"} title={uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"} />{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => void chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form>
             </Dialog>
+            <LinkFolderDialog accessToken={accessToken} onClose={() => setLinking(null)} onLinked={afterLink} onLinkRepository={(link) => setLinking({ repository: link })} open={linking === "folder"} workspaceId={workspaceId} />
+            <LinkRepositoryDialog accessToken={accessToken} initialLink={typeof linking === "object" ? linking?.repository ?? "" : ""} onClose={() => setLinking(null)} onLinked={afterLink} open={linking !== null && linking !== "folder"} workspaceId={workspaceId} />
           </section>
   );
 }

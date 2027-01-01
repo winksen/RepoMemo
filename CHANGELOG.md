@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.63 (2027-01-01)
+
+Link buttons in the ledger
+
+### Changed
+- *Link folder* checks the folder first and offers a git checkout, or one inside it, as a repository; *Link repository* is the Settings form in a dialog. Linked folders are left out of the repository lists.
+
+### Checks
+- The web client type-checks. Not run: the tests and the linter.
+
 ## V0.15.62 (2027-01-01)
 
 Linking a folder over the API
@@ -467,7 +477,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.137).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.138).
 
 ## V0.15.23 (2026-12-31)
 

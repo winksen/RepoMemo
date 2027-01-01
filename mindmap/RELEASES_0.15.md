@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.15 (installed on Windows and Linux)
 
-> **Current:** `V0.15.62` (2027-01-01) · **Next:** the first 🔜 row below
+> **Current:** `V0.15.63` (2027-01-01) · **Next:** the first 🔜 row below
 
 > **Theme:** One person or a team installs RepoMemo on Windows or Linux from published files, or from containers, and it updates and uninstalls properly · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -8,9 +8,9 @@
 
 **Status:** proposed on 2026-12-23 as 0.16, moved before speed and scale on 2026-12-31. One commit per row, named `v0.15.N Title`, in the order of the numbers. Read the code before building a row: if its *done when* already holds, mark it dropped and say so. Split a row that is too large and renumber only unshipped rows. Each built row sets the product version to its own number and updates the changelog, this index, the roadmap and the guides in the same commit.
 
-**The first release (V0.15.0 to V0.15.62):** what is built already, the repair of CI, the personal edition for Windows and Linux, then the server for teams on Windows, on Linux and in containers.
+**The first release (V0.15.0 to V0.15.63):** what is built already, the repair of CI, the personal edition for Windows and Linux, then the server for teams on Windows, on Linux and in containers.
 
-**After it:** FF. Addresses and identity (V0.15.63 to V0.15.65) · FG. Windows (V0.15.66 to V0.15.83) · FI. Linux (V0.15.84 to V0.15.96) · FJ. Updates everywhere (V0.15.97 to V0.15.107) · FK. Part of the system (V0.15.108 to V0.15.124) · FL. Connected to a team (V0.15.125 to V0.15.135) · FM. The server and console as programs (V0.15.136 to V0.15.147) · FN. Tested on each (V0.15.148 to V0.15.163) · FO. Personal edition on all three (V0.15.164 to V0.15.172) · FP. Built by CI, every time (V0.15.173 to V0.15.181) · FQ. At home on each system (V0.15.182 to V0.15.199) · FR. Safe on a person's computer (V0.15.200 to V0.15.206) · FS. Many computers, one administrator (V0.15.207 to V0.15.215) · FT. The shell's own code (V0.15.216 to V0.15.224) · FH. macOS (V0.15.225 to V0.15.237) · FU. Closing (V0.15.238 to V0.15.239).
+**After it:** FF. Addresses and identity (V0.15.64 to V0.15.66) · FG. Windows (V0.15.67 to V0.15.84) · FI. Linux (V0.15.85 to V0.15.97) · FJ. Updates everywhere (V0.15.98 to V0.15.108) · FK. Part of the system (V0.15.109 to V0.15.125) · FL. Connected to a team (V0.15.126 to V0.15.136) · FM. The server and console as programs (V0.15.137 to V0.15.148) · FN. Tested on each (V0.15.149 to V0.15.164) · FO. Personal edition on all three (V0.15.165 to V0.15.173) · FP. Built by CI, every time (V0.15.174 to V0.15.182) · FQ. At home on each system (V0.15.183 to V0.15.200) · FR. Safe on a person's computer (V0.15.201 to V0.15.207) · FS. Many computers, one administrator (V0.15.208 to V0.15.216) · FT. The shell's own code (V0.15.217 to V0.15.225) · FH. macOS (V0.15.226 to V0.15.238) · FU. Closing (V0.15.239 to V0.15.240).
 
 **Entry:** The maintainer has confirmed which account and domain publish releases (V0.15.1), since an installed app keeps the feed address it was built with.
 
@@ -88,183 +88,184 @@
 | **V0.15.60** | 🧪 2027-01-01 | FP. Built by CI, every time | 🔧 | Reading a linked folder | List a folder on the server without changing it | A folder's files are listed, links not followed |
 | **V0.15.61** | 🧪 2027-01-01 | FP. Built by CI, every time | 🔧 | Linking and syncing a folder | Link a folder to a workspace and keep it in step, without writing to it | A linked folder is indexed and follows the disk |
 | **V0.15.62** | 🧪 2027-01-01 | FP. Built by CI, every time | 🔧 | Linking a folder over the API | Take a folder on the repository check and link routes | A folder is linked by those who may link a local repository |
-| **V0.15.63** | 🔜 | FF. Addresses and identity | ✨ | Feed address can move | Let the app follow one signed redirect of its feed to a new address | A test feed moves and the app keeps updating |
-| **V0.15.64** | 🔜 | FF. Addresses and identity | 📘 | First published pre-release | Tag and publish a pre-release from the workflow and download it back | Every file of the page matches `SHA256SUMS` and its attestation |
-| **V0.15.65** | 🔜 | FF. Addresses and identity | ✨ | Download page picks the file | Suggest the file for the visitor's system with the others below | The suggestion is right on six systems |
-| **V0.15.66** | 🔜 | FG. Windows | ✨ | Windows on Arm: the app | Build and test the app for arm64 | It installs and opens on an arm64 runner without emulation |
-| **V0.15.67** | 🔜 | FG. Windows | ✨ | Windows on Arm: the personal edition | Build its server for arm64 and pack both | A first run on arm64 creates a workspace |
-| **V0.15.68** | 🔜 | FG. Windows | 🔒 | Windows files signed | Sign programs, installers and scripts when the certificate is set, with a timestamp | Windows names the publisher and shows no warning after reputation builds |
-| **V0.15.69** | 🔜 | FG. Windows | 🔧 | Installer keeps running apps safe | Ask to close the app and its server, then start it again after | An installation over an open app loses nothing |
-| **V0.15.70** | 🔜 | FG. Windows | 🔧 | Repair and reinstall | Let the installer repair files without touching data | Deleted program files come back and work stays |
-| **V0.15.71** | 🔜 | FG. Windows | 🔧 | Uninstaller leaves nothing | Remove shortcuts, link handlers, start entries and tasks; ask before data | A before and after listing differs only by kept data |
-| **V0.15.72** | 🔜 | FG. Windows | 🔧 | Install for one person or everyone | Offer both where the person may, with the difference in one line | Both kinds update and uninstall |
-| **V0.15.73** | 🔜 | FG. Windows | 🔧 | MSI for IT with settings | Accept server, name, updates and start options as MSI properties | An Intune deployment needs no file beside it |
-| **V0.15.74** | 🔜 | FG. Windows | ✨ | winget package | Publish the app and the personal edition to winget from the release | `winget install` and `winget upgrade` work |
-| **V0.15.75** | 🔜 | FG. Windows | ✨ | Microsoft Store package | Make the MSIX the store needs | The package passes the store's local checks |
-| **V0.15.76** | 🔜 | FG. Windows | 🔧 | Web view checked before start | Say what to do when WebView2 is missing or broken, offline too | The offline installer works on a machine without a network |
-| **V0.15.77** | 🔜 | FG. Windows | 🔧 | Sharp on mixed screens | Check scaling when moving between screens and at 125 to 300 percent | Text and icons stay sharp |
-| **V0.15.78** | 🔜 | FG. Windows | 🔧 | Jump list and taskbar | Offer recent workspaces and Capture from the taskbar icon | A right click opens a workspace |
-| **V0.15.79** | 🔜 | FG. Windows | ✨ | Send to and context menu | Add *Add to RepoMemo* to the menu of files and folders, chosen at install | A selected file lands in the Inbox |
-| **V0.15.80** | 🔜 | FG. Windows | ✨ | Windows notifications with actions | Open, mark read and reply from a notification | The app acts without being brought to the front |
-| **V0.15.81** | 🔜 | FG. Windows | 🔧 | Portable copy updates itself | Offer the new version of a portable copy in place | Data beside the program stays |
-| **V0.15.82** | 🔜 | FG. Windows | 🔧 | Paths of any length and script | Test long paths, network drives, and names in Arabic and Chinese | The personal edition works in each |
-| **V0.15.83** | 🔜 | FG. Windows | 🔧 | Antivirus friendly | Avoid patterns scanners dislike and record the scan of each release | A release has no detection on the day it ships |
-| **V0.15.84** | dropped (built within V0.15.3, one change for both systems) | FI. Linux | 🔧 | Server ends with the app on Linux | Stop the server when the app ends in any way | Killing the app leaves no server |
-| **V0.15.85** | 🔜 | FI. Linux | ✨ | Linux on Arm: the app | Build and test the app for arm64 | It opens on an arm64 runner |
-| **V0.15.86** | 🔜 | FI. Linux | ✨ | Package repositories | Publish signed `apt` and `dnf` repositories | `apt upgrade` brings the next release |
-| **V0.15.87** | 🔜 | FI. Linux | ✨ | Flatpak | Build a Flatpak with least permissions | It opens from the software centre and saves files through the portal |
-| **V0.15.88** | 🔜 | FI. Linux | 🔒 | Linux packages signed | Sign packages and the AppImage | Each verification command in the guide passes |
-| **V0.15.89** | 🔜 | FI. Linux | 🔧 | Wayland and X11 | Test window, tray, clipboard, drag and scaling on both | Known differences are listed with their way round |
-| **V0.15.90** | 🔜 | FI. Linux | 🔧 | Tray without a tray | Keep the app reachable on desktops without one | Closing the window there says so and quits instead |
-| **V0.15.91** | 🔜 | FI. Linux | 🔧 | Credentials without a keyring | Offer a passphrase-protected file when no secret service runs | Sign-in lasts across restarts on a minimal desktop |
-| **V0.15.92** | 🔜 | FI. Linux | 🔧 | File links through the portal | Open and save through the desktop portal | A sandboxed app saves where the person chose |
-| **V0.15.93** | 🔜 | FI. Linux | 🔧 | Right look in GTK and KDE | Follow the system theme, font size and cursor | The app does not stand out |
-| **V0.15.94** | 🔜 | FI. Linux | 🔧 | Web view problems named | Detect missing or old WebKitGTK and known driver faults | The app says what to install or which switch helps |
-| **V0.15.95** | 🔜 | FI. Linux | 🔧 | Old Linux named | State and test the oldest supported distributions | The oldest runs in CI |
-| **V0.15.96** | 🔜 | FI. Linux | 🔧 | Service for a personal server | Offer the personal server as a user service without the window | A headless machine keeps its data reachable on itself |
-| **V0.15.97** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for macOS | Sign and list the macOS files in the feed | An installed app updates itself on both kinds of Mac |
-| **V0.15.98** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for Arm | List arm64 files for each system | Each machine takes its own build |
-| **V0.15.99** | 🔜 | FJ. Updates everywhere | ✨ | Channels | Offer stable and preview channels | Moving back to stable waits for the next stable instead of downgrading |
-| **V0.15.100** | 🔜 | FJ. Updates everywhere | 🔧 | Updates downloaded quietly | Download in the background, resume, and install when the person closes the app | Work is never interrupted |
-| **V0.15.101** | 🔜 | FJ. Updates everywhere | 🔧 | A failed update goes back | Keep the previous version and return to it when the new one does not start | A broken test release leaves a working app |
-| **V0.15.102** | 🔜 | FJ. Updates everywhere | 🔧 | Backup before an update | Back up the personal edition before its server changes version | The backup is named after both versions |
-| **V0.15.103** | 🔜 | FJ. Updates everywhere | 🔧 | What changed, in the app | Show the notes of every version skipped | A person two versions behind sees both |
-| **V0.15.104** | 🔜 | FJ. Updates everywhere | 🔧 | Updates by policy | Let IT turn updates off, choose a channel or name an internal feed | The setting is shown and cannot be changed by the person |
-| **V0.15.105** | 🔜 | FJ. Updates everywhere | 🔧 | Smaller updates | Send only the changed part where the system allows it | The usual update is a fraction of the installer |
-| **V0.15.106** | 🔜 | FJ. Updates everywhere | 🔧 | Update signing key rotation | Accept a new key signed by the old one | A test rotation updates an old app |
-| **V0.15.107** | 🔜 | FJ. Updates everywhere | 📘 | Upgrade drill per system | Update from the two versions before on each system and record it | Work and settings stay on all of them |
-| **V0.15.108** | 🔜 | FK. Part of the system | ✨ | Capture from anywhere | Open the capture box with a global shortcut a person can change | It opens over any program within half a second |
-| **V0.15.109** | 🔜 | FK. Part of the system | ✨ | Capture the clipboard | Take text, a picture, a file or a link from the clipboard | Each becomes the right kind of evidence |
-| **V0.15.110** | 🔜 | FK. Part of the system | ✨ | Capture part of the screen | Choose an area of the screen and keep it as a picture | The picture lands in the Inbox with its time |
-| **V0.15.111** | 🔜 | FK. Part of the system | ✨ | Start with the computer | Offer to start in the tray at sign-in | It is off by default and removed by uninstalling |
-| **V0.15.112** | 🔜 | FK. Part of the system | ✨ | Open files with RepoMemo | Offer the app for its accepted kinds without taking them over | *Open with* adds the file |
-| **V0.15.113** | 🔜 | FK. Part of the system | ✨ | Drag out of the app | Drag a file from the app into a folder or a mail | The original is copied |
-| **V0.15.114** | 🔜 | FK. Part of the system | ✨ | Several windows | Open a file, card, task or chat in its own window | Windows come back after a restart |
-| **V0.15.115** | 🔜 | FK. Part of the system | ✨ | Links open in the app | Offer to open web links of the person's server in the app | The choice is remembered and can be undone |
-| **V0.15.116** | 🔜 | FK. Part of the system | ✨ | Edit in the usual program | Open a file in its own program and keep the saved changes as a new version | A Word edit appears as a version with a note |
-| **V0.15.117** | 🔜 | FK. Part of the system | ✨ | Watched folders | Keep chosen folders of the computer in step with a workspace | A saved file is searchable within a minute, and a deleted one is marked |
-| **V0.15.118** | 🔜 | FK. Part of the system | 🔧 | Watched folders ask before much | Preview the first run and pause on a mass deletion | Emptying a folder does not empty the workspace |
-| **V0.15.119** | 🔜 | FK. Part of the system | ✨ | Print and save as PDF | Print a file, card, answer or project from the app | The page is clean in both themes |
-| **V0.15.120** | 🔜 | FK. Part of the system | 🔧 | Spelling in the system's languages | Turn on spell checking in notes and messages | The languages follow the system |
-| **V0.15.121** | 🔜 | FK. Part of the system | 🔧 | Zoom and text size | Keep a person's zoom for the app | It applies to every window |
-| **V0.15.122** | 🔜 | FK. Part of the system | 🔧 | Media keys and gestures | Support back and forward buttons and swipes | They act as in a browser |
-| **V0.15.123** | 🔜 | FK. Part of the system | 🔧 | Power and network changes | Pause on sleep and continue after waking or changing network | No error toast appears after opening a laptop |
-| **V0.15.124** | 🔜 | FK. Part of the system | ✨ | Focus and do not disturb | Respect the system's quiet mode | No notice is shown during it, and the bell still counts |
-| **V0.15.125** | 🔜 | FL. Connected to a team | ✨ | Several servers | Keep more than one server with its own session and switch | Work of two teams never mixes |
-| **V0.15.126** | 🔜 | FL. Connected to a team | ✨ | Work offline: reading | Keep chosen workspaces readable without the network | Files, cards and tasks open offline with their date |
-| **V0.15.127** | 🔜 | FL. Connected to a team | ✨ | Work offline: writing | Queue notes, comments and task changes and send them later | A conflict shows both sides instead of overwriting |
-| **V0.15.128** | 🔜 | FL. Connected to a team | 🔧 | Offline shown honestly | Say what is from the copy and what waits to be sent | Nobody mistakes an old copy for the current one |
-| **V0.15.129** | 🔜 | FL. Connected to a team | 🔒 | Offline copy protected | Encrypt the copy with a key of the credential store and remove it on sign-out or removal | A removed member's copy goes at the next contact |
-| **V0.15.130** | 🔜 | FL. Connected to a team | ✨ | Proxies | Use the system proxy, with sign-in where asked | The app works behind an authenticated proxy |
-| **V0.15.131** | 🔜 | FL. Connected to a team | ✨ | Client certificates | Offer a client certificate from the system store when the server asks | A server requiring one accepts the app |
-| **V0.15.132** | 🔜 | FL. Connected to a team | 🔧 | Server too old or new | Say which side to update and what still works | One version apart works; more says so |
-| **V0.15.133** | 🔜 | FL. Connected to a team | 🔧 | Settings by policy | Read managed settings from the registry, a profile or `/etc` | IT sets server and updates on each system |
-| **V0.15.134** | 🔜 | FL. Connected to a team | 🔧 | Diagnostics page | Show versions, web view, server reachability and logs with Copy | Support needs one screenshot less |
-| **V0.15.135** | 🔜 | FL. Connected to a team | ✨ | Crash reports kept here | Keep the last crash with a button to copy it, sending nothing | A crash names its version and place |
-| **V0.15.136** | 🔜 | FM. The server and console as programs | ✨ | Server package for Fedora and RHEL | Try the `.rpm` built since V0.15.24 as a service on RHEL-like systems | The same on RHEL-like systems with SELinux enforcing |
-| **V0.15.137** | 🔜 | FM. The server and console as programs | ✨ | Server for macOS | Build a server archive and a launchd service | A Mac mini serves a small team |
-| **V0.15.138** | 🔜 | FM. The server and console as programs | ✨ | Server for Windows on Arm | Build the archive and MSI for arm64 | The service runs on an arm64 machine |
-| **V0.15.139** | 🔜 | FM. The server and console as programs | 🔧 | Service hardening on Linux | Tighten the systemd unit and record its score | The score improves and previews still work |
-| **V0.15.140** | 🔜 | FM. The server and console as programs | 🔧 | Service account on Windows | Run under a virtual account with rights to its data only | The service cannot read a person's files |
-| **V0.15.141** | 🔜 | FM. The server and console as programs | ✨ | Console shell completion | Generate completion for PowerShell, bash, zsh and fish | Tab completes commands and flags |
-| **V0.15.142** | 🔜 | FM. The server and console as programs | ✨ | `repomemo` for people | Add a small command to sign in, add files, search and capture from a terminal | `repomemo add` and `repomemo search` work with a personal token |
-| **V0.15.143** | 🔜 | FM. The server and console as programs | ✨ | Pipe into RepoMemo | Accept text from another program as a note | The output of `git log` becomes a note with a title |
-| **V0.15.144** | 🔜 | FM. The server and console as programs | 🔧 | Smaller images | Remove what the server does not use from its image | The size falls and the scan reports fewer packages |
-| **V0.15.145** | 🔜 | FM. The server and console as programs | 🔧 | Images rebuilt for fixes | Rebuild and scan released images monthly | A fixed package reaches the last release's image |
-| **V0.15.146** | 🔜 | FM. The server and console as programs | 🔧 | Repeatable builds | Build twice and compare | The server and web files are the same twice, or the difference is listed |
-| **V0.15.147** | 🔜 | FM. The server and console as programs | ✨ | One-line installs, checked | Give a verified install command for each system | The script checks the signature before running anything |
-| **V0.15.148** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 x64 | Install, open, work, update and uninstall the Windows installer and portable copy, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.149** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 arm64 | Install, open, work, update and uninstall the arm64 installer, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.150** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 10 | Install, open, work, update and uninstall the Windows installer, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.151** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Apple silicon | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.152** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Intel | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.153** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 22.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.154** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 24.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.155** | 🔜 | FN. Tested on each | 📘 | Clean machine: Debian 13 | Install, open, work, update and uninstall the `.deb`, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.156** | 🔜 | FN. Tested on each | 📘 | Clean machine: Fedora | Install, open, work, update and uninstall the `.rpm`, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.157** | 🔜 | FN. Tested on each | 📘 | Clean machine: Linux arm64 | Install, open, work, update and uninstall the AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
-| **V0.15.158** | 🔜 | FN. Tested on each | 🔧 | Journeys through the desktop app | Drive the app's own window with the browser journeys on Windows and Linux | Sign-in, upload, search and capture pass in CI |
-| **V0.15.159** | 🔜 | FN. Tested on each | 🔧 | Install tests on every change | Install and remove each package on its system in CI | A broken package never reaches a release |
-| **V0.15.160** | 🔜 | FN. Tested on each | 🔧 | Personal edition's first run in CI | Start *On this computer* on each system and make a workspace | The three systems give the same result |
-| **V0.15.161** | 🔜 | FN. Tested on each | 🔧 | Links and notifications tested | Open a `repomemo://` link and show a notice on each system in CI | Both arrive in the running app |
-| **V0.15.162** | 🔜 | FN. Tested on each | 🔧 | Languages of the shell | Take the words of menus, tray and dialogs from the message catalogue | A French system shows French menus |
-| **V0.15.163** | 🔜 | FN. Tested on each | 🔧 | Accessibility of the shell | Check that screen readers name the window, menus and tray on each system | The results are recorded with their versions |
-| **V0.15.164** | 🔜 | FO. Personal edition on all three | 🔧 | Data folders by each system's rule | Use the usual places for data, logs and cache on macOS and Linux | Backups and the guide name them |
-| **V0.15.165** | 🔜 | FO. Personal edition on all three | 🔧 | Lock and key on each system | Test app lock, sealed backups and the saved key on macOS and Linux | A backup of one system restores on another |
-| **V0.15.166** | 🔜 | FO. Personal edition on all three | 🔧 | Document previews without Office | Find LibreOffice on each system and offer previews when present | The page says how to add it |
-| **V0.15.167** | 🔜 | FO. Personal edition on all three | 🔧 | Local models found on each system | Look for Ollama, LM Studio and llama.cpp on macOS and Linux | *Use these* works on all three |
-| **V0.15.168** | 🔜 | FO. Personal edition on all three | ✨ | Move between computers | Move everything to another computer with one file and the key | A Windows workspace opens on a Mac with the same links |
-| **V0.15.169** | 🔜 | FO. Personal edition on all three | 🔧 | Two people, one computer | Keep each system account's data apart | A second account sees nothing of the first |
-| **V0.15.170** | 🔜 | FO. Personal edition on all three | 🔧 | Disk nearly full | Warn and stop writing before the disk is full | The database is intact after filling the disk in a test |
-| **V0.15.171** | 🔜 | FO. Personal edition on all three | 🔧 | Recovery when the server will not start | Offer logs, a check, the last backup and a copy of the data | A damaged database is recovered from the page |
-| **V0.15.172** | 🔜 | FO. Personal edition on all three | 🔧 | Uninstall keeps or removes data | Ask on each system, with where the data is | Both answers do what they say |
-| **V0.15.173** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows installer and MSI | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.174** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows arm64 files | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.175** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the portable copy | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.176** | dropped (already holds: the macOS workflow builds, signs when it can, opens the app and keeps the `.dmg`, on pull requests too) | FP. Built by CI, every time | 🔧 | Release build: the macOS disk image | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.177** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the AppImage for both processors | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.178** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the `.deb` and `.rpm` packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.179** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Flatpak | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.180** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the server archives and packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.181** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the console on each system | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
-| **V0.15.182** | 🔜 | FQ. At home on each system | 🔧 | Menus where the system has them | Give macOS its menu bar and Windows and Linux theirs behind a key | Every item has the shortcut its system uses |
-| **V0.15.183** | 🔜 | FQ. At home on each system | 🔧 | Right click everywhere it helps | Offer open, copy link, rename and move on files, tasks and cards | The menu matches the buttons and works from the keyboard |
-| **V0.15.184** | 🔜 | FQ. At home on each system | 🔧 | Windows remembered | Restore size, place, screen and open workspace | A removed screen never hides the window |
-| **V0.15.185** | 🔜 | FQ. At home on each system | 🔧 | Full screen and side by side | Work in full screen, split view and snap layouts | No control is cut at half a screen |
-| **V0.15.186** | 🔜 | FQ. At home on each system | 🔧 | System file pickers | Use the system's dialogs with the last folder remembered | Several files and folders can be chosen at once |
-| **V0.15.187** | 🔜 | FQ. At home on each system | 🔧 | Follows the system's look | Follow light, dark, accent and contrast settings as they change | A change shows without a restart |
-| **V0.15.188** | 🔜 | FQ. At home on each system | 🔧 | Less motion, if asked | Follow the system's motion setting in the shell and the loading screen | Nothing moves that need not |
-| **V0.15.189** | 🔜 | FQ. At home on each system | 🔧 | Right to left in the shell | Mirror the title bar, menus and tray in Arabic | Screens in Arabic are recorded on the three systems |
-| **V0.15.190** | 🔜 | FQ. At home on each system | 🔧 | Touch and pen | Make targets and scrolling work by touch and accept ink as a picture | A tablet can do the core journey |
-| **V0.15.191** | 🔜 | FQ. At home on each system | 🔧 | Drop folders, mail and links | Accept folders, messages and links dropped on the window | Each asks where it goes and shows progress |
-| **V0.15.192** | 🔜 | FQ. At home on each system | 🔧 | Paste pictures and formatted text | Turn a pasted picture into a file and formatted text into Markdown | Paste from Word, Excel and a browser keeps its structure |
-| **V0.15.193** | 🔜 | FQ. At home on each system | 🔧 | Copy that pastes well | Copy tables, code and citations as formatted and plain text | A table pastes as a table in Word and Excel |
-| **V0.15.194** | 🔜 | FQ. At home on each system | 🔧 | Notifications grouped | Group by workspace and clear them when read elsewhere | Ten events make one notice |
-| **V0.15.195** | 🔜 | FQ. At home on each system | 🔧 | Count on the icon | Show unread mentions on the taskbar, dock or launcher | It clears when read |
-| **V0.15.196** | 🔜 | FQ. At home on each system | 🔧 | Lock the app | Lock after a time or on request with the system's own sign-in | A locked window shows no content |
-| **V0.15.197** | 🔜 | FQ. At home on each system | 🔧 | Preview without opening | Show a file with the space key | The keyboard moves through a list with the preview open |
-| **V0.15.198** | 🔜 | FQ. At home on each system | 🔧 | Downloads in their place | Save to the system's folder and show where | An interrupted download resumes or says so |
-| **V0.15.199** | 🔜 | FQ. At home on each system | 🔧 | Help and shortcuts in the shell | Open help, shortcuts and the version from the system's usual places | F1 or its equal opens the right page |
-| **V0.15.200** | dropped (already holds: the single-instance plugin brings the first window forward, V0.4.51) | FR. Safe on a person's computer | 🔧 | One app at a time | Bring the open window forward instead of starting twice | Two quick starts make one window |
-| **V0.15.201** | dropped (already holds: the server takes a free port of the system at every start, V0.11.251) | FR. Safe on a person's computer | 🔧 | Port taken | Choose another port when one is in use and keep the app working | A second program on the port changes nothing visible |
-| **V0.15.202** | 🔜 | FR. Safe on a person's computer | 🔧 | Sleep while working | Pause and resume indexing, uploads and answers over sleep | Nothing repeats and nothing is lost |
-| **V0.15.203** | 🔜 | FR. Safe on a person's computer | 🔧 | Data in a synced folder | Warn when the data folder is inside OneDrive, iCloud, Dropbox or a network drive, and offer to move it | The database is never placed there without a clear yes |
-| **V0.15.204** | 🔜 | FR. Safe on a person's computer | 🔧 | Data on another drive | Allow it and say what to do when the drive is missing | Plugging it back in goes on |
-| **V0.15.205** | 🔜 | FR. Safe on a person's computer | 🔧 | Files held by other programs | Wait and retry when a scanner or editor holds a file | No import fails for a short lock |
-| **V0.15.206** | 🔜 | FR. Safe on a person's computer | 🔧 | Clock wrong or changed | Survive a wrong clock and a change of time zone | Sessions, reminders and backups behave, or say why not |
-| **V0.15.207** | 🔜 | FS. Many computers, one administrator | 🔧 | Windows policy templates | Publish ADMX files for the settings IT controls | A group policy sets the server and updates |
-| **V0.15.208** | 🔜 | FS. Many computers, one administrator | 🔧 | macOS configuration profile | Publish a profile with the same settings | A managed Mac needs no first run |
-| **V0.15.209** | 🔜 | FS. Many computers, one administrator | 🔧 | Silent install and removal | Document and test every switch | A script installs, checks and removes with exit codes |
-| **V0.15.210** | 🔜 | FS. Many computers, one administrator | 🔧 | Pinned version | Hold a version or a channel by policy | A pinned computer updates only when told |
-| **V0.15.211** | dropped (already holds: `updates` in `repomemo-desktop.json` names a company feed and its key, V0.4.56) | FS. Many computers, one administrator | 🔧 | Internal update source | Serve updates from a company's own address with the same signature check | A closed network updates without the internet |
-| **V0.15.212** | 🔜 | FS. Many computers, one administrator | 🔧 | Terminal servers and virtual desktops | Test several people on one Windows server and a reset profile | Each has their own data and limits |
-| **V0.15.213** | 🔜 | FS. Many computers, one administrator | 🔧 | Which version runs where | Show app versions seen by the server to its administrators | A list finds outdated ones without tracking people |
-| **V0.15.214** | 🔜 | FS. Many computers, one administrator | 🔧 | Logs collected on request | Let a person send the app's log to their administrator after reading it | No content or key is in it |
-| **V0.15.215** | 🔜 | FS. Many computers, one administrator | 🔧 | Preset server and sign-in | Open the company's server and its sign-in at first run | A new employee signs in with one click |
-| **V0.15.216** | 🔜 | FT. The shell's own code | 🔧 | Every command checked | Validate the arguments of each command the page can call | A hostile page cannot read a file or open a program |
-| **V0.15.217** | 🔜 | FT. The shell's own code | 🔒 | Least permissions for the page | List what each window may call and refuse the rest | The list is generated and reviewed in changes |
-| **V0.15.218** | dropped (already holds: `deeplink.rs` refuses hostile links and tests them; a link is opened by a person's click) | FT. The shell's own code | 🔒 | Links from outside | Test the app's own links with damaged and hostile values | None acts without a person's click |
-| **V0.15.219** | 🔜 | FT. The shell's own code | 🔧 | Recovers from a dead page | Reload when the web view crashes and keep what was typed | A forced crash returns to the same place |
-| **V0.15.220** | 🔜 | FT. The shell's own code | 🔧 | Shell kept current | Update Tauri and its plugins on a schedule with the tests of each system | No release ships with a known finding |
-| **V0.15.221** | 🔜 | FT. The shell's own code | 🔧 | Differences between systems in one place | Keep each system's code behind one small interface | A new system file is found by its name |
-| **V0.15.222** | 🔜 | FT. The shell's own code | 🔧 | Errors a person can act on | Give each failure of the shell a sentence and a next step | The troubleshooting page has each |
-| **V0.15.223** | 🔜 | FT. The shell's own code | 🔧 | Old settings carried over | Test settings and data of each earlier version in the new one | Nothing is asked again |
-| **V0.15.224** | 🔜 | FT. The shell's own code | 🔧 | Size of the shell watched | Record installer and memory size by release | A growth of a tenth is explained |
-| **V0.15.225** | 🔜 | FH. macOS | ✨ | Personal edition for macOS | Pack the server as a sidecar in a universal app | *On this computer* works on Intel and Apple silicon |
-| **V0.15.226** | 🔜 | FH. macOS | 🔒 | macOS files signed and notarized | Sign with the hardened runtime and staple the ticket when the account is set | A downloaded app opens without a warning |
-| **V0.15.227** | 🔜 | FH. macOS | 🔧 | Least entitlements | Ask only for the entitlements used, each with its reason | The signed app lists no unexplained one |
-| **V0.15.228** | 🔜 | FH. macOS | ✨ | Menu bar and shortcuts | Give the app the usual menus with working shortcuts and About | Copy, close, minimise and full screen work as in other apps |
-| **V0.15.229** | 🔜 | FH. macOS | ✨ | Menu bar item | Show Open, Capture and Quit from the menu bar in the personal edition | Closing the window keeps capture one click away |
-| **V0.15.230** | 🔜 | FH. macOS | ✨ | Services and share menu | Accept text and files from other apps' share menu | A selection in another app becomes a note |
-| **V0.15.231** | 🔜 | FH. macOS | 🔧 | Dock badge and bounce | Show the unread count and nothing else | The badge follows the bell |
-| **V0.15.232** | 🔜 | FH. macOS | 🔧 | Keychain asked once | Keep one entry with the right access group | An update never asks for the keychain password again |
-| **V0.15.233** | 🔜 | FH. macOS | ✨ | Homebrew cask | Publish casks for the app and the personal edition | `brew install` and `brew upgrade` work |
-| **V0.15.234** | 🔜 | FH. macOS | 🔧 | Sandbox of files explained | Handle folders macOS protects with a clear request | Refusing access breaks nothing else |
-| **V0.15.235** | 🔜 | FH. macOS | 🔧 | Moves itself to Applications | Offer to move when opened from the disk image | Updates work after it |
-| **V0.15.236** | 🔜 | FH. macOS | 🔧 | Windows and spaces | Restore size, screen and full screen | The window opens where it was left, on a screen that exists |
-| **V0.15.237** | 🔜 | FH. macOS | 🔧 | Uninstall on macOS | Offer *Remove my data* and document removing the app | Nothing is left after both |
-| **V0.15.238** | 🔜 | FU. Closing | 🔒 | Security review of 0.15 | Review updates, signing, link handling, watched folders, offline copies and the local server on each system | No open high or medium finding |
-| **V0.15.239** | 🔜 | FU. Closing | 📘 | Walkthrough of 0.15 | Tick or narrow each row on the machines of the exit | Every row is ✅ or narrowed with its reason |
+| **V0.15.63** | 🧪 2027-01-01 | FP. Built by CI, every time | 🔧 | Link buttons in the ledger | Link a folder or a repository from the Evidence ledger | Both are linked from the ledger |
+| **V0.15.64** | 🔜 | FF. Addresses and identity | ✨ | Feed address can move | Let the app follow one signed redirect of its feed to a new address | A test feed moves and the app keeps updating |
+| **V0.15.65** | 🔜 | FF. Addresses and identity | 📘 | First published pre-release | Tag and publish a pre-release from the workflow and download it back | Every file of the page matches `SHA256SUMS` and its attestation |
+| **V0.15.66** | 🔜 | FF. Addresses and identity | ✨ | Download page picks the file | Suggest the file for the visitor's system with the others below | The suggestion is right on six systems |
+| **V0.15.67** | 🔜 | FG. Windows | ✨ | Windows on Arm: the app | Build and test the app for arm64 | It installs and opens on an arm64 runner without emulation |
+| **V0.15.68** | 🔜 | FG. Windows | ✨ | Windows on Arm: the personal edition | Build its server for arm64 and pack both | A first run on arm64 creates a workspace |
+| **V0.15.69** | 🔜 | FG. Windows | 🔒 | Windows files signed | Sign programs, installers and scripts when the certificate is set, with a timestamp | Windows names the publisher and shows no warning after reputation builds |
+| **V0.15.70** | 🔜 | FG. Windows | 🔧 | Installer keeps running apps safe | Ask to close the app and its server, then start it again after | An installation over an open app loses nothing |
+| **V0.15.71** | 🔜 | FG. Windows | 🔧 | Repair and reinstall | Let the installer repair files without touching data | Deleted program files come back and work stays |
+| **V0.15.72** | 🔜 | FG. Windows | 🔧 | Uninstaller leaves nothing | Remove shortcuts, link handlers, start entries and tasks; ask before data | A before and after listing differs only by kept data |
+| **V0.15.73** | 🔜 | FG. Windows | 🔧 | Install for one person or everyone | Offer both where the person may, with the difference in one line | Both kinds update and uninstall |
+| **V0.15.74** | 🔜 | FG. Windows | 🔧 | MSI for IT with settings | Accept server, name, updates and start options as MSI properties | An Intune deployment needs no file beside it |
+| **V0.15.75** | 🔜 | FG. Windows | ✨ | winget package | Publish the app and the personal edition to winget from the release | `winget install` and `winget upgrade` work |
+| **V0.15.76** | 🔜 | FG. Windows | ✨ | Microsoft Store package | Make the MSIX the store needs | The package passes the store's local checks |
+| **V0.15.77** | 🔜 | FG. Windows | 🔧 | Web view checked before start | Say what to do when WebView2 is missing or broken, offline too | The offline installer works on a machine without a network |
+| **V0.15.78** | 🔜 | FG. Windows | 🔧 | Sharp on mixed screens | Check scaling when moving between screens and at 125 to 300 percent | Text and icons stay sharp |
+| **V0.15.79** | 🔜 | FG. Windows | 🔧 | Jump list and taskbar | Offer recent workspaces and Capture from the taskbar icon | A right click opens a workspace |
+| **V0.15.80** | 🔜 | FG. Windows | ✨ | Send to and context menu | Add *Add to RepoMemo* to the menu of files and folders, chosen at install | A selected file lands in the Inbox |
+| **V0.15.81** | 🔜 | FG. Windows | ✨ | Windows notifications with actions | Open, mark read and reply from a notification | The app acts without being brought to the front |
+| **V0.15.82** | 🔜 | FG. Windows | 🔧 | Portable copy updates itself | Offer the new version of a portable copy in place | Data beside the program stays |
+| **V0.15.83** | 🔜 | FG. Windows | 🔧 | Paths of any length and script | Test long paths, network drives, and names in Arabic and Chinese | The personal edition works in each |
+| **V0.15.84** | 🔜 | FG. Windows | 🔧 | Antivirus friendly | Avoid patterns scanners dislike and record the scan of each release | A release has no detection on the day it ships |
+| **V0.15.85** | dropped (built within V0.15.3, one change for both systems) | FI. Linux | 🔧 | Server ends with the app on Linux | Stop the server when the app ends in any way | Killing the app leaves no server |
+| **V0.15.86** | 🔜 | FI. Linux | ✨ | Linux on Arm: the app | Build and test the app for arm64 | It opens on an arm64 runner |
+| **V0.15.87** | 🔜 | FI. Linux | ✨ | Package repositories | Publish signed `apt` and `dnf` repositories | `apt upgrade` brings the next release |
+| **V0.15.88** | 🔜 | FI. Linux | ✨ | Flatpak | Build a Flatpak with least permissions | It opens from the software centre and saves files through the portal |
+| **V0.15.89** | 🔜 | FI. Linux | 🔒 | Linux packages signed | Sign packages and the AppImage | Each verification command in the guide passes |
+| **V0.15.90** | 🔜 | FI. Linux | 🔧 | Wayland and X11 | Test window, tray, clipboard, drag and scaling on both | Known differences are listed with their way round |
+| **V0.15.91** | 🔜 | FI. Linux | 🔧 | Tray without a tray | Keep the app reachable on desktops without one | Closing the window there says so and quits instead |
+| **V0.15.92** | 🔜 | FI. Linux | 🔧 | Credentials without a keyring | Offer a passphrase-protected file when no secret service runs | Sign-in lasts across restarts on a minimal desktop |
+| **V0.15.93** | 🔜 | FI. Linux | 🔧 | File links through the portal | Open and save through the desktop portal | A sandboxed app saves where the person chose |
+| **V0.15.94** | 🔜 | FI. Linux | 🔧 | Right look in GTK and KDE | Follow the system theme, font size and cursor | The app does not stand out |
+| **V0.15.95** | 🔜 | FI. Linux | 🔧 | Web view problems named | Detect missing or old WebKitGTK and known driver faults | The app says what to install or which switch helps |
+| **V0.15.96** | 🔜 | FI. Linux | 🔧 | Old Linux named | State and test the oldest supported distributions | The oldest runs in CI |
+| **V0.15.97** | 🔜 | FI. Linux | 🔧 | Service for a personal server | Offer the personal server as a user service without the window | A headless machine keeps its data reachable on itself |
+| **V0.15.98** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for macOS | Sign and list the macOS files in the feed | An installed app updates itself on both kinds of Mac |
+| **V0.15.99** | 🔜 | FJ. Updates everywhere | ✨ | Update feed for Arm | List arm64 files for each system | Each machine takes its own build |
+| **V0.15.100** | 🔜 | FJ. Updates everywhere | ✨ | Channels | Offer stable and preview channels | Moving back to stable waits for the next stable instead of downgrading |
+| **V0.15.101** | 🔜 | FJ. Updates everywhere | 🔧 | Updates downloaded quietly | Download in the background, resume, and install when the person closes the app | Work is never interrupted |
+| **V0.15.102** | 🔜 | FJ. Updates everywhere | 🔧 | A failed update goes back | Keep the previous version and return to it when the new one does not start | A broken test release leaves a working app |
+| **V0.15.103** | 🔜 | FJ. Updates everywhere | 🔧 | Backup before an update | Back up the personal edition before its server changes version | The backup is named after both versions |
+| **V0.15.104** | 🔜 | FJ. Updates everywhere | 🔧 | What changed, in the app | Show the notes of every version skipped | A person two versions behind sees both |
+| **V0.15.105** | 🔜 | FJ. Updates everywhere | 🔧 | Updates by policy | Let IT turn updates off, choose a channel or name an internal feed | The setting is shown and cannot be changed by the person |
+| **V0.15.106** | 🔜 | FJ. Updates everywhere | 🔧 | Smaller updates | Send only the changed part where the system allows it | The usual update is a fraction of the installer |
+| **V0.15.107** | 🔜 | FJ. Updates everywhere | 🔧 | Update signing key rotation | Accept a new key signed by the old one | A test rotation updates an old app |
+| **V0.15.108** | 🔜 | FJ. Updates everywhere | 📘 | Upgrade drill per system | Update from the two versions before on each system and record it | Work and settings stay on all of them |
+| **V0.15.109** | 🔜 | FK. Part of the system | ✨ | Capture from anywhere | Open the capture box with a global shortcut a person can change | It opens over any program within half a second |
+| **V0.15.110** | 🔜 | FK. Part of the system | ✨ | Capture the clipboard | Take text, a picture, a file or a link from the clipboard | Each becomes the right kind of evidence |
+| **V0.15.111** | 🔜 | FK. Part of the system | ✨ | Capture part of the screen | Choose an area of the screen and keep it as a picture | The picture lands in the Inbox with its time |
+| **V0.15.112** | 🔜 | FK. Part of the system | ✨ | Start with the computer | Offer to start in the tray at sign-in | It is off by default and removed by uninstalling |
+| **V0.15.113** | 🔜 | FK. Part of the system | ✨ | Open files with RepoMemo | Offer the app for its accepted kinds without taking them over | *Open with* adds the file |
+| **V0.15.114** | 🔜 | FK. Part of the system | ✨ | Drag out of the app | Drag a file from the app into a folder or a mail | The original is copied |
+| **V0.15.115** | 🔜 | FK. Part of the system | ✨ | Several windows | Open a file, card, task or chat in its own window | Windows come back after a restart |
+| **V0.15.116** | 🔜 | FK. Part of the system | ✨ | Links open in the app | Offer to open web links of the person's server in the app | The choice is remembered and can be undone |
+| **V0.15.117** | 🔜 | FK. Part of the system | ✨ | Edit in the usual program | Open a file in its own program and keep the saved changes as a new version | A Word edit appears as a version with a note |
+| **V0.15.118** | 🔜 | FK. Part of the system | ✨ | Watched folders | Keep chosen folders of the computer in step with a workspace | A saved file is searchable within a minute, and a deleted one is marked |
+| **V0.15.119** | 🔜 | FK. Part of the system | 🔧 | Watched folders ask before much | Preview the first run and pause on a mass deletion | Emptying a folder does not empty the workspace |
+| **V0.15.120** | 🔜 | FK. Part of the system | ✨ | Print and save as PDF | Print a file, card, answer or project from the app | The page is clean in both themes |
+| **V0.15.121** | 🔜 | FK. Part of the system | 🔧 | Spelling in the system's languages | Turn on spell checking in notes and messages | The languages follow the system |
+| **V0.15.122** | 🔜 | FK. Part of the system | 🔧 | Zoom and text size | Keep a person's zoom for the app | It applies to every window |
+| **V0.15.123** | 🔜 | FK. Part of the system | 🔧 | Media keys and gestures | Support back and forward buttons and swipes | They act as in a browser |
+| **V0.15.124** | 🔜 | FK. Part of the system | 🔧 | Power and network changes | Pause on sleep and continue after waking or changing network | No error toast appears after opening a laptop |
+| **V0.15.125** | 🔜 | FK. Part of the system | ✨ | Focus and do not disturb | Respect the system's quiet mode | No notice is shown during it, and the bell still counts |
+| **V0.15.126** | 🔜 | FL. Connected to a team | ✨ | Several servers | Keep more than one server with its own session and switch | Work of two teams never mixes |
+| **V0.15.127** | 🔜 | FL. Connected to a team | ✨ | Work offline: reading | Keep chosen workspaces readable without the network | Files, cards and tasks open offline with their date |
+| **V0.15.128** | 🔜 | FL. Connected to a team | ✨ | Work offline: writing | Queue notes, comments and task changes and send them later | A conflict shows both sides instead of overwriting |
+| **V0.15.129** | 🔜 | FL. Connected to a team | 🔧 | Offline shown honestly | Say what is from the copy and what waits to be sent | Nobody mistakes an old copy for the current one |
+| **V0.15.130** | 🔜 | FL. Connected to a team | 🔒 | Offline copy protected | Encrypt the copy with a key of the credential store and remove it on sign-out or removal | A removed member's copy goes at the next contact |
+| **V0.15.131** | 🔜 | FL. Connected to a team | ✨ | Proxies | Use the system proxy, with sign-in where asked | The app works behind an authenticated proxy |
+| **V0.15.132** | 🔜 | FL. Connected to a team | ✨ | Client certificates | Offer a client certificate from the system store when the server asks | A server requiring one accepts the app |
+| **V0.15.133** | 🔜 | FL. Connected to a team | 🔧 | Server too old or new | Say which side to update and what still works | One version apart works; more says so |
+| **V0.15.134** | 🔜 | FL. Connected to a team | 🔧 | Settings by policy | Read managed settings from the registry, a profile or `/etc` | IT sets server and updates on each system |
+| **V0.15.135** | 🔜 | FL. Connected to a team | 🔧 | Diagnostics page | Show versions, web view, server reachability and logs with Copy | Support needs one screenshot less |
+| **V0.15.136** | 🔜 | FL. Connected to a team | ✨ | Crash reports kept here | Keep the last crash with a button to copy it, sending nothing | A crash names its version and place |
+| **V0.15.137** | 🔜 | FM. The server and console as programs | ✨ | Server package for Fedora and RHEL | Try the `.rpm` built since V0.15.24 as a service on RHEL-like systems | The same on RHEL-like systems with SELinux enforcing |
+| **V0.15.138** | 🔜 | FM. The server and console as programs | ✨ | Server for macOS | Build a server archive and a launchd service | A Mac mini serves a small team |
+| **V0.15.139** | 🔜 | FM. The server and console as programs | ✨ | Server for Windows on Arm | Build the archive and MSI for arm64 | The service runs on an arm64 machine |
+| **V0.15.140** | 🔜 | FM. The server and console as programs | 🔧 | Service hardening on Linux | Tighten the systemd unit and record its score | The score improves and previews still work |
+| **V0.15.141** | 🔜 | FM. The server and console as programs | 🔧 | Service account on Windows | Run under a virtual account with rights to its data only | The service cannot read a person's files |
+| **V0.15.142** | 🔜 | FM. The server and console as programs | ✨ | Console shell completion | Generate completion for PowerShell, bash, zsh and fish | Tab completes commands and flags |
+| **V0.15.143** | 🔜 | FM. The server and console as programs | ✨ | `repomemo` for people | Add a small command to sign in, add files, search and capture from a terminal | `repomemo add` and `repomemo search` work with a personal token |
+| **V0.15.144** | 🔜 | FM. The server and console as programs | ✨ | Pipe into RepoMemo | Accept text from another program as a note | The output of `git log` becomes a note with a title |
+| **V0.15.145** | 🔜 | FM. The server and console as programs | 🔧 | Smaller images | Remove what the server does not use from its image | The size falls and the scan reports fewer packages |
+| **V0.15.146** | 🔜 | FM. The server and console as programs | 🔧 | Images rebuilt for fixes | Rebuild and scan released images monthly | A fixed package reaches the last release's image |
+| **V0.15.147** | 🔜 | FM. The server and console as programs | 🔧 | Repeatable builds | Build twice and compare | The server and web files are the same twice, or the difference is listed |
+| **V0.15.148** | 🔜 | FM. The server and console as programs | ✨ | One-line installs, checked | Give a verified install command for each system | The script checks the signature before running anything |
+| **V0.15.149** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 x64 | Install, open, work, update and uninstall the Windows installer and portable copy, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.150** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 11 arm64 | Install, open, work, update and uninstall the arm64 installer, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.151** | 🔜 | FN. Tested on each | 📘 | Clean machine: Windows 10 | Install, open, work, update and uninstall the Windows installer, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.152** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Apple silicon | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.153** | 🔜 | FN. Tested on each | 📘 | Clean machine: macOS on Intel | Install, open, work, update and uninstall the disk image, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.154** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 22.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.155** | 🔜 | FN. Tested on each | 📘 | Clean machine: Ubuntu 24.04 | Install, open, work, update and uninstall the `.deb` and AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.156** | 🔜 | FN. Tested on each | 📘 | Clean machine: Debian 13 | Install, open, work, update and uninstall the `.deb`, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.157** | 🔜 | FN. Tested on each | 📘 | Clean machine: Fedora | Install, open, work, update and uninstall the `.rpm`, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.158** | 🔜 | FN. Tested on each | 📘 | Clean machine: Linux arm64 | Install, open, work, update and uninstall the AppImage, and write down what was seen | Each step has a result, a date and the file's hash |
+| **V0.15.159** | 🔜 | FN. Tested on each | 🔧 | Journeys through the desktop app | Drive the app's own window with the browser journeys on Windows and Linux | Sign-in, upload, search and capture pass in CI |
+| **V0.15.160** | 🔜 | FN. Tested on each | 🔧 | Install tests on every change | Install and remove each package on its system in CI | A broken package never reaches a release |
+| **V0.15.161** | 🔜 | FN. Tested on each | 🔧 | Personal edition's first run in CI | Start *On this computer* on each system and make a workspace | The three systems give the same result |
+| **V0.15.162** | 🔜 | FN. Tested on each | 🔧 | Links and notifications tested | Open a `repomemo://` link and show a notice on each system in CI | Both arrive in the running app |
+| **V0.15.163** | 🔜 | FN. Tested on each | 🔧 | Languages of the shell | Take the words of menus, tray and dialogs from the message catalogue | A French system shows French menus |
+| **V0.15.164** | 🔜 | FN. Tested on each | 🔧 | Accessibility of the shell | Check that screen readers name the window, menus and tray on each system | The results are recorded with their versions |
+| **V0.15.165** | 🔜 | FO. Personal edition on all three | 🔧 | Data folders by each system's rule | Use the usual places for data, logs and cache on macOS and Linux | Backups and the guide name them |
+| **V0.15.166** | 🔜 | FO. Personal edition on all three | 🔧 | Lock and key on each system | Test app lock, sealed backups and the saved key on macOS and Linux | A backup of one system restores on another |
+| **V0.15.167** | 🔜 | FO. Personal edition on all three | 🔧 | Document previews without Office | Find LibreOffice on each system and offer previews when present | The page says how to add it |
+| **V0.15.168** | 🔜 | FO. Personal edition on all three | 🔧 | Local models found on each system | Look for Ollama, LM Studio and llama.cpp on macOS and Linux | *Use these* works on all three |
+| **V0.15.169** | 🔜 | FO. Personal edition on all three | ✨ | Move between computers | Move everything to another computer with one file and the key | A Windows workspace opens on a Mac with the same links |
+| **V0.15.170** | 🔜 | FO. Personal edition on all three | 🔧 | Two people, one computer | Keep each system account's data apart | A second account sees nothing of the first |
+| **V0.15.171** | 🔜 | FO. Personal edition on all three | 🔧 | Disk nearly full | Warn and stop writing before the disk is full | The database is intact after filling the disk in a test |
+| **V0.15.172** | 🔜 | FO. Personal edition on all three | 🔧 | Recovery when the server will not start | Offer logs, a check, the last backup and a copy of the data | A damaged database is recovered from the page |
+| **V0.15.173** | 🔜 | FO. Personal edition on all three | 🔧 | Uninstall keeps or removes data | Ask on each system, with where the data is | Both answers do what they say |
+| **V0.15.174** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows installer and MSI | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.175** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Windows arm64 files | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.176** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the portable copy | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.177** | dropped (already holds: the macOS workflow builds, signs when it can, opens the app and keeps the `.dmg`, on pull requests too) | FP. Built by CI, every time | 🔧 | Release build: the macOS disk image | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.178** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the AppImage for both processors | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.179** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the `.deb` and `.rpm` packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.180** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the Flatpak | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.181** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the server archives and packages | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.182** | 🔜 | FP. Built by CI, every time | 🔧 | Release build: the console on each system | Build, sign when a key is set, install and start in the release workflow, and keep the result with the release | A broken file stops the release, and a pull request touching it runs the same job |
+| **V0.15.183** | 🔜 | FQ. At home on each system | 🔧 | Menus where the system has them | Give macOS its menu bar and Windows and Linux theirs behind a key | Every item has the shortcut its system uses |
+| **V0.15.184** | 🔜 | FQ. At home on each system | 🔧 | Right click everywhere it helps | Offer open, copy link, rename and move on files, tasks and cards | The menu matches the buttons and works from the keyboard |
+| **V0.15.185** | 🔜 | FQ. At home on each system | 🔧 | Windows remembered | Restore size, place, screen and open workspace | A removed screen never hides the window |
+| **V0.15.186** | 🔜 | FQ. At home on each system | 🔧 | Full screen and side by side | Work in full screen, split view and snap layouts | No control is cut at half a screen |
+| **V0.15.187** | 🔜 | FQ. At home on each system | 🔧 | System file pickers | Use the system's dialogs with the last folder remembered | Several files and folders can be chosen at once |
+| **V0.15.188** | 🔜 | FQ. At home on each system | 🔧 | Follows the system's look | Follow light, dark, accent and contrast settings as they change | A change shows without a restart |
+| **V0.15.189** | 🔜 | FQ. At home on each system | 🔧 | Less motion, if asked | Follow the system's motion setting in the shell and the loading screen | Nothing moves that need not |
+| **V0.15.190** | 🔜 | FQ. At home on each system | 🔧 | Right to left in the shell | Mirror the title bar, menus and tray in Arabic | Screens in Arabic are recorded on the three systems |
+| **V0.15.191** | 🔜 | FQ. At home on each system | 🔧 | Touch and pen | Make targets and scrolling work by touch and accept ink as a picture | A tablet can do the core journey |
+| **V0.15.192** | 🔜 | FQ. At home on each system | 🔧 | Drop folders, mail and links | Accept folders, messages and links dropped on the window | Each asks where it goes and shows progress |
+| **V0.15.193** | 🔜 | FQ. At home on each system | 🔧 | Paste pictures and formatted text | Turn a pasted picture into a file and formatted text into Markdown | Paste from Word, Excel and a browser keeps its structure |
+| **V0.15.194** | 🔜 | FQ. At home on each system | 🔧 | Copy that pastes well | Copy tables, code and citations as formatted and plain text | A table pastes as a table in Word and Excel |
+| **V0.15.195** | 🔜 | FQ. At home on each system | 🔧 | Notifications grouped | Group by workspace and clear them when read elsewhere | Ten events make one notice |
+| **V0.15.196** | 🔜 | FQ. At home on each system | 🔧 | Count on the icon | Show unread mentions on the taskbar, dock or launcher | It clears when read |
+| **V0.15.197** | 🔜 | FQ. At home on each system | 🔧 | Lock the app | Lock after a time or on request with the system's own sign-in | A locked window shows no content |
+| **V0.15.198** | 🔜 | FQ. At home on each system | 🔧 | Preview without opening | Show a file with the space key | The keyboard moves through a list with the preview open |
+| **V0.15.199** | 🔜 | FQ. At home on each system | 🔧 | Downloads in their place | Save to the system's folder and show where | An interrupted download resumes or says so |
+| **V0.15.200** | 🔜 | FQ. At home on each system | 🔧 | Help and shortcuts in the shell | Open help, shortcuts and the version from the system's usual places | F1 or its equal opens the right page |
+| **V0.15.201** | dropped (already holds: the single-instance plugin brings the first window forward, V0.4.51) | FR. Safe on a person's computer | 🔧 | One app at a time | Bring the open window forward instead of starting twice | Two quick starts make one window |
+| **V0.15.202** | dropped (already holds: the server takes a free port of the system at every start, V0.11.251) | FR. Safe on a person's computer | 🔧 | Port taken | Choose another port when one is in use and keep the app working | A second program on the port changes nothing visible |
+| **V0.15.203** | 🔜 | FR. Safe on a person's computer | 🔧 | Sleep while working | Pause and resume indexing, uploads and answers over sleep | Nothing repeats and nothing is lost |
+| **V0.15.204** | 🔜 | FR. Safe on a person's computer | 🔧 | Data in a synced folder | Warn when the data folder is inside OneDrive, iCloud, Dropbox or a network drive, and offer to move it | The database is never placed there without a clear yes |
+| **V0.15.205** | 🔜 | FR. Safe on a person's computer | 🔧 | Data on another drive | Allow it and say what to do when the drive is missing | Plugging it back in goes on |
+| **V0.15.206** | 🔜 | FR. Safe on a person's computer | 🔧 | Files held by other programs | Wait and retry when a scanner or editor holds a file | No import fails for a short lock |
+| **V0.15.207** | 🔜 | FR. Safe on a person's computer | 🔧 | Clock wrong or changed | Survive a wrong clock and a change of time zone | Sessions, reminders and backups behave, or say why not |
+| **V0.15.208** | 🔜 | FS. Many computers, one administrator | 🔧 | Windows policy templates | Publish ADMX files for the settings IT controls | A group policy sets the server and updates |
+| **V0.15.209** | 🔜 | FS. Many computers, one administrator | 🔧 | macOS configuration profile | Publish a profile with the same settings | A managed Mac needs no first run |
+| **V0.15.210** | 🔜 | FS. Many computers, one administrator | 🔧 | Silent install and removal | Document and test every switch | A script installs, checks and removes with exit codes |
+| **V0.15.211** | 🔜 | FS. Many computers, one administrator | 🔧 | Pinned version | Hold a version or a channel by policy | A pinned computer updates only when told |
+| **V0.15.212** | dropped (already holds: `updates` in `repomemo-desktop.json` names a company feed and its key, V0.4.56) | FS. Many computers, one administrator | 🔧 | Internal update source | Serve updates from a company's own address with the same signature check | A closed network updates without the internet |
+| **V0.15.213** | 🔜 | FS. Many computers, one administrator | 🔧 | Terminal servers and virtual desktops | Test several people on one Windows server and a reset profile | Each has their own data and limits |
+| **V0.15.214** | 🔜 | FS. Many computers, one administrator | 🔧 | Which version runs where | Show app versions seen by the server to its administrators | A list finds outdated ones without tracking people |
+| **V0.15.215** | 🔜 | FS. Many computers, one administrator | 🔧 | Logs collected on request | Let a person send the app's log to their administrator after reading it | No content or key is in it |
+| **V0.15.216** | 🔜 | FS. Many computers, one administrator | 🔧 | Preset server and sign-in | Open the company's server and its sign-in at first run | A new employee signs in with one click |
+| **V0.15.217** | 🔜 | FT. The shell's own code | 🔧 | Every command checked | Validate the arguments of each command the page can call | A hostile page cannot read a file or open a program |
+| **V0.15.218** | 🔜 | FT. The shell's own code | 🔒 | Least permissions for the page | List what each window may call and refuse the rest | The list is generated and reviewed in changes |
+| **V0.15.219** | dropped (already holds: `deeplink.rs` refuses hostile links and tests them; a link is opened by a person's click) | FT. The shell's own code | 🔒 | Links from outside | Test the app's own links with damaged and hostile values | None acts without a person's click |
+| **V0.15.220** | 🔜 | FT. The shell's own code | 🔧 | Recovers from a dead page | Reload when the web view crashes and keep what was typed | A forced crash returns to the same place |
+| **V0.15.221** | 🔜 | FT. The shell's own code | 🔧 | Shell kept current | Update Tauri and its plugins on a schedule with the tests of each system | No release ships with a known finding |
+| **V0.15.222** | 🔜 | FT. The shell's own code | 🔧 | Differences between systems in one place | Keep each system's code behind one small interface | A new system file is found by its name |
+| **V0.15.223** | 🔜 | FT. The shell's own code | 🔧 | Errors a person can act on | Give each failure of the shell a sentence and a next step | The troubleshooting page has each |
+| **V0.15.224** | 🔜 | FT. The shell's own code | 🔧 | Old settings carried over | Test settings and data of each earlier version in the new one | Nothing is asked again |
+| **V0.15.225** | 🔜 | FT. The shell's own code | 🔧 | Size of the shell watched | Record installer and memory size by release | A growth of a tenth is explained |
+| **V0.15.226** | 🔜 | FH. macOS | ✨ | Personal edition for macOS | Pack the server as a sidecar in a universal app | *On this computer* works on Intel and Apple silicon |
+| **V0.15.227** | 🔜 | FH. macOS | 🔒 | macOS files signed and notarized | Sign with the hardened runtime and staple the ticket when the account is set | A downloaded app opens without a warning |
+| **V0.15.228** | 🔜 | FH. macOS | 🔧 | Least entitlements | Ask only for the entitlements used, each with its reason | The signed app lists no unexplained one |
+| **V0.15.229** | 🔜 | FH. macOS | ✨ | Menu bar and shortcuts | Give the app the usual menus with working shortcuts and About | Copy, close, minimise and full screen work as in other apps |
+| **V0.15.230** | 🔜 | FH. macOS | ✨ | Menu bar item | Show Open, Capture and Quit from the menu bar in the personal edition | Closing the window keeps capture one click away |
+| **V0.15.231** | 🔜 | FH. macOS | ✨ | Services and share menu | Accept text and files from other apps' share menu | A selection in another app becomes a note |
+| **V0.15.232** | 🔜 | FH. macOS | 🔧 | Dock badge and bounce | Show the unread count and nothing else | The badge follows the bell |
+| **V0.15.233** | 🔜 | FH. macOS | 🔧 | Keychain asked once | Keep one entry with the right access group | An update never asks for the keychain password again |
+| **V0.15.234** | 🔜 | FH. macOS | ✨ | Homebrew cask | Publish casks for the app and the personal edition | `brew install` and `brew upgrade` work |
+| **V0.15.235** | 🔜 | FH. macOS | 🔧 | Sandbox of files explained | Handle folders macOS protects with a clear request | Refusing access breaks nothing else |
+| **V0.15.236** | 🔜 | FH. macOS | 🔧 | Moves itself to Applications | Offer to move when opened from the disk image | Updates work after it |
+| **V0.15.237** | 🔜 | FH. macOS | 🔧 | Windows and spaces | Restore size, screen and full screen | The window opens where it was left, on a screen that exists |
+| **V0.15.238** | 🔜 | FH. macOS | 🔧 | Uninstall on macOS | Offer *Remove my data* and document removing the app | Nothing is left after both |
+| **V0.15.239** | 🔜 | FU. Closing | 🔒 | Security review of 0.15 | Review updates, signing, link handling, watched folders, offline copies and the local server on each system | No open high or medium finding |
+| **V0.15.240** | 🔜 | FU. Closing | 📘 | Walkthrough of 0.15 | Tick or narrow each row on the machines of the exit | Every row is ✅ or narrowed with its reason |
 
 ## Taken on 2026-12-31 without the maintainer, to review
 
@@ -279,7 +280,7 @@ The first rows were built overnight, with no questions. Each choice can be undon
 | T5 | D4: Windows 10, macOS 12, Ubuntu 22.04 | As proposed | Edit D4 |
 | T6 | Rows that need an account, a certificate or a clean machine stay 🔜 | They cannot be done or checked from here | — |
 
-| T7 | The server's `.rpm` is built with its `.deb` (V0.15.24), ahead of its own row (V0.15.136) | Both come from one script | Drop the `.rpm` from `deploy/direct/package-linux.sh` |
+| T7 | The server's `.rpm` is built with its `.deb` (V0.15.24), ahead of its own row (V0.15.137) | Both come from one script | Drop the `.rpm` from `deploy/direct/package-linux.sh` |
 | T8 | The Linux files are built on Ubuntu 22.04, the server's archives too | A program built on 24.04 does not start on Debian 12 or Ubuntu 22.04 | Name another runner in the workflows |
 | T9 | The personal edition and the app without a server are one Linux package, `repo-memo`: installing one replaces the other | Both put the same program in the same place, as on Windows | Give the personal edition a product name of its own |
 | T10 | repomemo.com looks for a release every hour, and a published release can start it at once | The second needs a token only the maintainer can make | Edit `pages.yml` in RepoMemo-Site |

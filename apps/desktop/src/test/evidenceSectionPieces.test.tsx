@@ -2,9 +2,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const artifacts = vi.hoisted(() => ({ list: [] as unknown[], folders: [] as unknown[] }));
+const folderCheck = { root_path: "C:/work", name: "work", tracked_files: 3, indexable_files: 2, already_connected: false, folder: true, is_git: false, git_roots: [] as string[] };
 vi.mock("../lib/sharedApi", async (original) => ({
   ...(await original<typeof import("../lib/sharedApi")>()),
   bulkSharedArtifacts: vi.fn(),
+  checkSharedFolder: vi.fn(),
+  connectSharedFolder: vi.fn(),
+  listSharedRepositories: vi.fn(async () => ({ repositories: [] })),
   createSharedFolder: vi.fn(),
   createSharedTextArtifact: vi.fn(),
   deleteSharedArtifact: vi.fn(),
@@ -28,7 +32,7 @@ vi.mock("../web/lazy", () => ({
 }));
 
 import { ConfirmProvider } from "../components/ui/confirm-dialog";
-import { bulkSharedArtifacts } from "../lib/sharedApi";
+import { bulkSharedArtifacts, checkSharedFolder, connectSharedFolder } from "../lib/sharedApi";
 import { EvidenceSection } from "../web/workspace/EvidenceSection";
 import { makePage } from "./workspacePage";
 
@@ -63,6 +67,29 @@ describe("the evidence section on the shared pieces", () => {
     expect(open()).toBeNull();
     step("Forward");
     expect(open()).toBe("f1");
+  });
+
+  it("offers to link a git folder as a repository", async () => {
+    vi.mocked(checkSharedFolder).mockResolvedValue({ ...folderCheck, is_git: true } as never);
+    render(<ConfirmProvider><EvidenceSection page={makePage()} /></ConfirmProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Link folder" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /^Folder/ }), { target: { value: "C:/work/docs" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check folder" }));
+    expect(await screen.findByText("This folder is in a git repository")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Link as repository" }));
+    expect((screen.getByLabelText("Repository link") as HTMLInputElement).value).toBe("C:/work");
+    expect(connectSharedFolder).not.toHaveBeenCalled();
+  });
+
+  it("lists the git checkouts inside a folder", async () => {
+    vi.mocked(checkSharedFolder).mockResolvedValue({ ...folderCheck, git_roots: ["app"] } as never);
+    render(<ConfirmProvider><EvidenceSection page={makePage()} /></ConfirmProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Link folder" }));
+    fireEvent.change(screen.getByRole("textbox", { name: /^Folder/ }), { target: { value: "C:/work" } });
+    fireEvent.click(screen.getByRole("button", { name: "Check folder" }));
+    expect(await screen.findByText("2 of 3 files will be read")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Link app as repository" }));
+    expect((screen.getByLabelText("Repository link") as HTMLInputElement).value).toBe("C:/work/app");
   });
 
   it("opens the folder form with a labelled, required field", () => {
