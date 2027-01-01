@@ -1278,6 +1278,27 @@ async fn organizations_and_local_links_are_for_administrators_until_the_settings
         .await;
         assert_ne!(past.status(), 403, "{route}");
     }
+    // A linked folder is a folder of the disk too, whatever its link looks like (V0.15.62).
+    for link in [
+        repo_root.to_string_lossy().into_owned(),
+        "https://example.com/a".to_owned(),
+    ] {
+        let body = json!({"link": link, "folder": true});
+        for route in ["repositories/check", "repositories"] {
+            let uri = format!("/v1/workspaces/{workspace_id}/{route}");
+            let refused = send("POST", uri, &member, body.clone()).await;
+            assert_eq!(refused.status(), 403, "{route} {body}");
+        }
+    }
+    // Outside the allowed folders, a folder is refused like a repository.
+    let outside = send(
+        "POST",
+        format!("/v1/workspaces/{workspace_id}/repositories/check"),
+        &admin,
+        json!({"link": data_dir.to_string_lossy(), "folder": true}),
+    )
+    .await;
+    assert_eq!(outside.status(), 400);
     // A remote address is not a local link: the setting does not touch it.
     let remote = send(
         "POST",

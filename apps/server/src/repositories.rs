@@ -333,6 +333,9 @@ pub(crate) struct RepositoryLinkRequest {
     /// `https` address of a repository on a host.
     #[serde(alias = "path")]
     link: String,
+    /// `link` is a folder on the server to link as it is, without Git (V0.15.62).
+    #[serde(default)]
+    folder: bool,
     name: Option<String>,
     branch: Option<String>,
     #[serde(default)]
@@ -430,6 +433,15 @@ pub(crate) async fn check_repository(
         exclude: request.exclude.clone(),
         force: Vec::new(),
     };
+    if request.folder {
+        require_local_link_right(&state, &subject)?;
+        return state
+            .core
+            .check_folder_link(&workspace_id, &request.link)
+            .await
+            .map(Json)
+            .map_err(map_repo_error);
+    }
     if repomemo_api::looks_remote(&request.link) {
         return state
             .core
@@ -458,7 +470,7 @@ fn require_local_link_right(state: &AppState, subject: &AuthenticatedSubject) ->
         return Ok(());
     }
     Err(ApiError::forbidden_because(
-        "Only system administrators can link a repository that lives on the server's disk. Link a remote address, or ask one, or ask them to open System › Settings › Who can link a local repository.",
+        "Only system administrators can link a repository or folder that lives on the server's disk. Link a remote address, or ask one, or ask them to open System › Settings › Who can link a local repository.",
     ))
 }
 
@@ -475,10 +487,18 @@ pub(crate) async fn connect_repository(
         exclude: request.exclude.clone(),
         force: Vec::new(),
     };
-    if !repomemo_api::looks_remote(&request.link) {
+    // A folder is always one of this machine's disk, whatever its link looks like.
+    let remote = !request.folder && repomemo_api::looks_remote(&request.link);
+    if !remote {
         require_local_link_right(&state, &subject)?;
     }
-    let repository = if repomemo_api::looks_remote(&request.link) {
+    let repository = if request.folder {
+        state
+            .core
+            .connect_folder(&workspace_id, &request.link, request.name.clone())
+            .await
+            .map_err(map_repo_error)?
+    } else if remote {
         state
             .core
             .connect_remote_repo(
@@ -505,7 +525,11 @@ pub(crate) async fn connect_repository(
         "repository_connected",
         "repository",
         Some(&repository.id),
-        format!("Connected repository {}.", repository.name),
+        format!(
+            "Connected {} {}.",
+            if repository.folder { "folder" } else { "repository" },
+            repository.name
+        ),
     )
     .await;
     let job = state
