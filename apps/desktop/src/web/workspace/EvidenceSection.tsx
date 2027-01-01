@@ -184,6 +184,10 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     setVisited({ back: [...backTo, currentFolderId], forward: forwardTo.slice(0, -1) });
     setCurrentFolderId(forwardTo[forwardTo.length - 1]);
   };
+  // What the open folder holds, everything below it counted; repositories are not counted as files.
+  const [everything] = useEvidencePage(accessToken, workspaceId, { query: "", categories: [], folderId: undefined, documentsOnly: isDocumentsView, page: 0 });
+  // shortcut: below the top level the repositories are told apart among the first page of them only; count them on the server past that.
+  const [repositories] = useEvidencePage(accessToken, workspaceId, { query: "", categories: ["repository"], folderId: undefined, documentsOnly: false, page: 0 });
   const reload = () => { void evidenceQuery?.refetch(); void foldersQuery?.refetch(); };
   useEffect(() => { setArtifactPage(0); }, [artifactQuery, artifactTypes, labelId, currentFolderId, section, workspace.workspace.id]);
   const hasFolderFilters = Boolean(artifactQuery.trim() || artifactTypes.length || labelId);
@@ -559,6 +563,22 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   ];
 
   const ViewIcon = VIEWS[artifactViewMode].icon;
+  const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+  const summary = (() => {
+    if (!isEvidenceView || hasFolderFilters) return `${plural(artifactTotal, "file")}${hasArtifactFilters ? " matching filters" : ""}`;
+    const below = new Set(visibleFolders.map((folder) => folder.id));
+    for (let size = -1; size !== below.size;) {
+      size = below.size;
+      for (const folder of folders) if (folder.parent_id && below.has(folder.parent_id)) below.add(folder.id);
+    }
+    const repositoryCount = currentFolderId === null ? repositories.total : repositories.items.filter((item) => item.folder_id === currentFolderId || below.has(item.folder_id ?? "")).length;
+    const all = currentFolderId === null ? everything.total : artifactTotal + folders.filter((folder) => below.has(folder.id)).reduce((sum, folder) => sum + folder.file_count, 0);
+    return [
+      `${plural(visibleFolders.length, "folder")}${below.size > visibleFolders.length ? ` (${below.size} with subfolders)` : ""}`,
+      plural(Math.max(all - repositoryCount, 0), "file"),
+      ...(repositoryCount ? [plural(repositoryCount, "repository", "repositories")] : []),
+    ].join(" · ");
+  })();
 
   return (
           <section className="shared-detail-panel rm-drop-zone" {...fileDrop.props}>
@@ -581,7 +601,16 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                     <Button data-list-new onClick={() => setAdding("note")} type="button" variant="secondary"><Pencil size={ICON_SIZE.md} /> Add note</Button>
                   </> : null}
                   {canWrite ? <Button onClick={() => setAdding("upload")} type="button" variant="secondary"><Upload size={ICON_SIZE.md} /> Upload</Button> : null}
-                  {canWrite && isEvidenceView ? <Button aria-pressed={selecting} disabled={!selecting && !pagedArtifacts.length} onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }} type="button" variant="secondary"><SelectIcon size={ICON_SIZE.md} /> Select files</Button> : null}
+                  {canWrite && isEvidenceView ? <MenuPrimitive.Root modal={false}>
+                    <MenuPrimitive.Trigger asChild><Button disabled={!selecting && !pagedArtifacts.length} type="button" variant="secondary"><SelectIcon size={ICON_SIZE.md} /> Select <CaretDownIcon aria-hidden="true" size={ICON_SIZE.sm} /></Button></MenuPrimitive.Trigger>
+                    <MenuPrimitive.Portal>
+                      <MenuPrimitive.Content align="start" className="rm-action-menu" sideOffset={4}>
+                        {selecting ? null : <MenuPrimitive.Item className="rm-action-item" onSelect={() => setSelecting(true)}><span>Select files</span></MenuPrimitive.Item>}
+                        <MenuPrimitive.Item className="rm-action-item" onSelect={() => { setSelecting(true); setSelectedIds(new Set(pagedArtifacts.filter((artifact) => !artifact.repository_id).map((artifact) => artifact.id))); }}><span>Select all on this page</span></MenuPrimitive.Item>
+                        {selecting ? <MenuPrimitive.Item className="rm-action-item" onSelect={() => { setSelecting(false); setSelectedIds(new Set()); }}><span>Stop selecting</span></MenuPrimitive.Item> : null}
+                      </MenuPrimitive.Content>
+                    </MenuPrimitive.Portal>
+                  </MenuPrimitive.Root> : null}
                   <FilterMenu active={evidenceFilters}>
                   <fieldset className="shared-artifact-type-menu-panel"><legend className="rm-field-label">File types</legend>
                       <Checkbox checked={artifactTypes.length === 0} label="All types" onCheckedChange={() => setArtifactTypes([])} />
@@ -595,7 +624,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                   <MenuButton icon={<SortIcon size={ICON_SIZE.md} />} label="Sort" onChange={(value) => { setArtifactOrder(value as keyof typeof ORDERS); setArtifactPage(0); }} options={Object.entries(ORDERS).map(([value, order]) => ({ label: order.label, value }))} value={String(artifactOrder)} />
                   <MenuButton className="shared-browser-view" icon={<ViewIcon size={ICON_SIZE.md} />} label="View" onChange={(value) => chooseViewMode(value as ArtifactViewMode)} options={Object.entries(VIEWS).map(([value, view]) => ({ label: view.label, value }))} value={artifactViewMode} />
                 </div>
-                <p className="shared-browser-count">{isEvidenceView && !hasFolderFilters ? `${visibleFolders.length} ${visibleFolders.length === 1 ? "folder" : "folders"} · ${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}` : `${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}${hasArtifactFilters ? " matching filters" : ""}`}</p>
+                <p className="shared-browser-count">{summary}</p>
               </div>
               <FilterChips active={evidenceFilters} onClearAll={() => { setArtifactTypes([]); setArtifactLabel(""); }} />
               {activeFolderId ? <FolderDigestNote accessToken={accessToken} folderId={activeFolderId} workspaceId={workspaceId} /> : null}

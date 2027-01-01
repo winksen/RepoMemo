@@ -1,5 +1,5 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { FunnelIcon as IconFilter, XIcon as IconX } from "@phosphor-icons/react";
+import { CaretDownIcon as IconCaret, FunnelIcon as IconFilter, XIcon as IconX } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { Button } from "./button";
 import { ICON_SIZE } from "./icon";
@@ -21,7 +21,7 @@ export function FilterMenu({ active, children }: { active: ActiveFilter[]; child
   return <PopoverPrimitive.Root>
     <PopoverPrimitive.Trigger asChild>
       <Button aria-label={active.length ? `Filters, ${active.length} on` : "Filters"} className="rm-filter-menu-trigger" type="button" variant="secondary">
-        <IconFilter size={ICON_SIZE.md} />Filters{active.length ? <span className="rm-filter-menu-count">{active.length}</span> : null}
+        <IconFilter size={ICON_SIZE.md} />Filters{active.length ? <span className="rm-filter-menu-count">{active.length}</span> : null}<IconCaret aria-hidden="true" size={ICON_SIZE.sm} />
       </Button>
     </PopoverPrimitive.Trigger>
     <PopoverPrimitive.Portal>

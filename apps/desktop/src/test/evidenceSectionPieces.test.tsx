@@ -79,7 +79,8 @@ describe("the evidence section on the shared pieces", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add note/ }));
     expect((screen.getByLabelText("Note title") as HTMLInputElement).required).toBe(true);
     fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Select files" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Select/ }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select files" }));
     const box = screen.getByRole("checkbox", { name: "Select Runbook" });
     expect(box.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(box);
@@ -91,7 +92,8 @@ describe("the evidence section on the shared pieces", () => {
     artifacts.list = [file, { ...file, id: "a2", title: "Design", path: "docs/design.md" }];
     vi.mocked(bulkSharedArtifacts).mockResolvedValue({ done: ["a1"], failed: [{ artifact_id: "a2", message: "Artifact was not found." }] });
     render(<ConfirmProvider><EvidenceSection page={makePage()} /></ConfirmProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Select files" }));
+    fireEvent.keyDown(screen.getByRole("button", { name: /^Select/ }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("menuitem", { name: "Select files" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Runbook" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Select Design" }));
     fireEvent.click(screen.getByRole("button", { name: "Mark verified" }));

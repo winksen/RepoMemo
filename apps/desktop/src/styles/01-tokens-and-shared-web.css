@@ -528,13 +528,16 @@ input[type="file"] {
 .shared-browser-bar .shared-header-trail .rm-breadcrumb { border: var(--control-border) solid var(--color-border); border-radius: var(--control-radius); }
 .shared-browser-bar :is(.rm-input, .rm-dropdown-trigger):not(:hover, :focus, :focus-visible, [data-state="open"]) { border-color: var(--color-border); }
 .shared-browser-view { display: inline-flex; margin-left: auto; }
-.shared-browser-count { margin: 0; color: var(--color-text-muted); font-size: 12px; }
+.shared-browser-count { margin: var(--space-6) 0 0; color: var(--color-text-muted); font-size: 12px; }
 /* Tiles: the icon beside the name, several to a row. */
 .shared-artifact-manager.tiles { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--space-8); }
 .shared-artifact-manager.tiles .rm-button.shared-artifact-entry { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: var(--space-10); padding-right: var(--space-32); text-align: left; }
 .shared-artifact-manager.tiles .shared-artifact-file-icon { grid-row: span 2; }
 .shared-artifact-manager.tiles .shared-artifact-entry-meta { grid-column: 2; justify-content: flex-start; margin-top: 0; }
 .shared-artifact-manager.tiles .shared-artifact-status { top: auto; right: var(--space-8); bottom: var(--space-8); left: auto; }
+/* While picking, the box lies on the card's corner, so no card moves; the indexing mark steps aside for it. */
+.shared-artifact-manager:is(.grid, .tiles) .shared-select-box { position: absolute; top: var(--space-8); left: var(--space-8); z-index: var(--layer-raised); margin: 0; }
+.shared-artifact-manager.grid .shared-select-box ~ .rm-button .shared-artifact-status { left: var(--space-36); }
 .shared-note-form.is-dialog, .shared-upload-form.is-dialog { margin: 0; padding: 0; border: 0; }
 .shared-artifact-browser-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); color: var(--color-text-subtle); font-size: 12px; }
 .shared-artifact-manager { display: grid; gap: var(--space-10); }
