@@ -103,12 +103,6 @@ th > .rm-badge,
 
 /* SegmentedControl: joined segments, one chosen. */
 .rm-segmented { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); padding: var(--space-4); background: var(--color-surface-3); border-radius: 10px; }
-/* Beside buttons, the choice is drawn as they are: a border, no filled track. */
-.rm-segmented.rm-segmented-outlined { flex-wrap: nowrap; gap: var(--space-2); padding: var(--space-2); background: var(--color-surface); border: 2px solid var(--color-border); }
-.rm-segmented.rm-segmented-outlined .rm-segmented-item[data-state="on"] { background: var(--color-surface-3); }
-/* Beside buttons, the choice is drawn as they are: a border, no filled track. */
-.rm-segmented.rm-segmented-outlined { flex-wrap: nowrap; gap: var(--space-2); padding: var(--space-2); background: var(--color-surface); border: 2px solid var(--color-border); }
-.rm-segmented.rm-segmented-outlined .rm-segmented-item[data-state="on"] { background: var(--color-surface-3); }
 .rm-segmented-fill { display: flex; }
 .rm-segmented-fill .rm-segmented-item { flex: 1; }
 .rm-segmented-item { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-6); min-width: 28px; min-height: 28px; padding: 0 var(--space-12); color: var(--color-text-muted); background: transparent; border: 0; border-radius: 7px; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; transition: color 110ms var(--ease-control), background 110ms var(--ease-control); }

@@ -67,8 +67,7 @@ describe("the evidence section on the shared pieces", () => {
 
   it("opens the folder form with a labelled, required field", () => {
     render(<ConfirmProvider><EvidenceSection page={makePage()} /></ConfirmProvider>);
-    fireEvent.keyDown(screen.getByRole("button", { name: /^New/ }), { key: "Enter" });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Folder" }));
+    fireEvent.click(screen.getByRole("button", { name: /New folder/ }));
     const name = screen.getByLabelText("Folder name") as HTMLInputElement;
     expect(name.required).toBe(true);
     expect(name.closest(".rm-field")).not.toBeNull();
@@ -77,7 +76,9 @@ describe("the evidence section on the shared pieces", () => {
   it("labels the note title and picks files with the shared checkbox while selecting", () => {
     artifacts.list = [file];
     render(<ConfirmProvider><EvidenceSection page={makePage()} /></ConfirmProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /Add note/ }));
     expect((screen.getByLabelText("Note title") as HTMLInputElement).required).toBe(true);
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[0]);
     fireEvent.click(screen.getByRole("button", { name: "Select files" }));
     const box = screen.getByRole("checkbox", { name: "Select Runbook" });
     expect(box.getAttribute("aria-checked")).toBe("false");

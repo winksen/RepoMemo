@@ -87,7 +87,7 @@ export type OrganizationSection = "overview" | "workspaces" | "administration";
 
 export const ORGANIZATION_SECTIONS: OrganizationSection[] = ["overview", "workspaces", "administration"];
 
-export type ArtifactViewMode = "grid" | "list";
+export type ArtifactViewMode = "grid" | "tiles" | "list";
 
 export type OrganizationNavigation = {
   activeOrganizationId: string | null;

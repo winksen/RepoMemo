@@ -165,9 +165,6 @@
 
 /* Evidence page refinements */
 
-.shared-evidence-additions { padding-top: var(--space-20); border-top: 1px solid var(--color-border); }
-.shared-evidence-additions .shared-note-form,
-.shared-evidence-additions .shared-upload-form { padding-top: 0; border-top: 0; }
 
 .rm-rich-editor { gap: 0; background: var(--color-surface); border: var(--control-border) solid var(--color-border-strong); border-radius: var(--control-radius); transition: border-color 110ms var(--ease-control); }
 .rm-rich-editor:hover, .rm-rich-editor:focus-within { border-color: var(--color-accent); }

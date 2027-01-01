@@ -68,8 +68,9 @@ test("sign in and create a workspace", async ({ page, request }) => {
 
 test("upload a file", async ({ page, request }) => {
   await page.goto(`/spaces/${workspaceId}/evidence`);
-  await page.getByLabel("Upload shared files").setInputFiles({ name: "decisions.md", mimeType: "text/markdown", buffer: Buffer.from(NOTE) });
   await page.getByRole("button", { name: "Upload", exact: true }).click();
+  await page.getByLabel("Upload shared files").setInputFiles({ name: "decisions.md", mimeType: "text/markdown", buffer: Buffer.from(NOTE) });
+  await page.getByRole("dialog").getByRole("button", { name: "Upload", exact: true }).click();
   await expect(page.getByText("decisions.md").first()).toBeVisible();
   const call = await api(request);
   await expect.poll(async () => {

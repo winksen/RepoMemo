@@ -4,7 +4,7 @@ import { BreadcrumbTrail, type Crumb } from "../../components/ui/breadcrumb-trai
 import { SkeletonList } from "../../components/ui/skeleton";
 import { FilterChips, FilterMenu } from "../../components/ui/filter-menu";
 import { SelectionBar } from "../../components/ui/selection-bar";
-import { WarningCircleIcon as AlertCircle, LockKeyIcon as LockIcon, BookIcon as Book, FileTextIcon as FileText, FolderIcon, FolderSimplePlusIcon as FolderPlus, FolderSimpleIcon as FolderMove, GridFourIcon as Grid, ListIcon as List, PencilSimpleIcon as Pencil, LockKeyIcon as Shield, TrashIcon as Trash, UploadSimpleIcon as Upload, CaretDownIcon, CheckSquareIcon as SelectIcon, PlusIcon, ArrowLeftIcon as BackIcon, ArrowRightIcon as ForwardIcon, ArrowClockwiseIcon as ReloadIcon } from "@phosphor-icons/react";
+import { WarningCircleIcon as AlertCircle, LockKeyIcon as LockIcon, BookIcon as Book, FileTextIcon as FileText, FolderIcon, FolderSimplePlusIcon as FolderPlus, FolderSimpleIcon as FolderMove, GridFourIcon as Grid, ListIcon as List, PencilSimpleIcon as Pencil, LockKeyIcon as Shield, TrashIcon as Trash, UploadSimpleIcon as Upload, CaretDownIcon, CheckSquareIcon as SelectIcon, CheckIcon, SortAscendingIcon as SortIcon, RowsIcon as TilesIcon, ArrowLeftIcon as BackIcon, ArrowRightIcon as ForwardIcon, ArrowClockwiseIcon as ReloadIcon } from "@phosphor-icons/react";
 import { bulkSharedArtifacts, type BulkArtifactsResult, moveSharedFolder, createSharedFolder, createSharedTextArtifact, deleteSharedArtifact, deleteSharedFolder, moveSharedArtifact, renameSharedFolder, uploadSharedArtifact } from "../../lib/sharedApi";
 import { type ArtifactSummary, type Folder } from "../../types";
 import { Button } from "../../components/ui/button";
@@ -17,7 +17,6 @@ import { Pagination } from "../../components/ui/pagination";
 import { ActionMenu } from "../../components/ui/action-menu";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { SearchField } from "../../components/ui/search-field";
-import { SegmentedControl } from "../../components/ui/segmented-control";
 import { Input } from "../../components/ui/input";
 import { Truncate } from "../../components/ui/truncate";
 import { DOCUMENT_ACCEPT, isDocumentArtifact } from "../../lib/documents";
@@ -55,19 +54,25 @@ const ORDERS: Record<string, { label: string; sort?: { by: "title" | "size" | "m
   largest: { label: "Largest first", sort: { by: "size", descending: true } },
   smallest: { label: "Smallest first", sort: { by: "size", descending: false } },
 };
+/** The ways the ledger can be drawn. */
+const VIEWS: Record<ArtifactViewMode, { label: string; icon: typeof Grid }> = {
+  grid: { label: "Grid", icon: Grid },
+  tiles: { label: "Tiles", icon: TilesIcon },
+  list: { label: "List", icon: List },
+};
+
 export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, load, onOpenArtifact, indexingStalled, liveStatus } = page;
   const { section } = page;
-  const noteForm = useRef<HTMLFormElement>(null);
-  const uploadForm = useRef<HTMLFormElement>(null);
+  // The note and the upload each open in a dialog.
+  const [adding, setAdding] = useState<"note" | "upload" | null>(null);
   const bulkToolbar = useToolbarKeys<HTMLDivElement>();
-  // "New note" from the command palette: bring the note form into view and put the cursor in its title (V0.3.13).
+  // "New note" from the command palette opens the note's dialog, its title ready (V0.3.13).
   useEffect(() => {
     if (section !== "evidence" || !canWrite) return;
     const openEditor = () => {
       if (!takeNewNoteRequest(workspaceId)) return;
-      noteForm.current?.scrollIntoView?.({ block: "start" });
-      noteForm.current?.querySelector<HTMLInputElement>("input")?.focus();
+      setAdding("note");
     };
     openEditor();
     return onNewNoteRequest(openEditor);
@@ -234,6 +239,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       });
       setNoteTitle(""); setNoteContent("");
       discardDraft(noteDraftScope, "note", noteDraftId);
+      setAdding(null);
       await load();
       showToast("success", "Note stored. It is indexed in the background.");
     } catch (requestError) { setError(apiMessage(requestError)); } finally { setIsSubmitting(false); }
@@ -301,6 +307,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     if (await uploadAll(uploadFiles)) {
       setUploadFiles([]);
       form.reset();
+      setAdding(null);
     }
   }
 
@@ -550,17 +557,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     ...(isEvidenceView && !hasFolderFilters ? folderPath.map((folder) => ({ label: folder.name, href: ledger, onClick: () => openFolder(folder.id) })) : []),
     ...(hasFolderFilters ? [{ label: "Search results" }] : []),
   ];
-  const show = (form: HTMLFormElement | null, field: string) => {
-    form?.scrollIntoView?.({ block: "start" });
-    form?.querySelector<HTMLElement>(field)?.focus({ preventScroll: true });
-  };
-  const newItems: NewItem[] = [
-    ...(isEvidenceView ? [
-      { label: "Folder", icon: <FolderPlus size={ICON_SIZE.sm} />, disabled: folderPath.length >= MAX_FOLDER_DEPTH, onSelect: () => setNewFolderOpen(true) },
-      { label: "Note", icon: <Pencil size={ICON_SIZE.sm} />, onSelect: () => show(noteForm.current, "input") },
-    ] : []),
-    { label: "Upload files", icon: <Upload size={ICON_SIZE.sm} />, onSelect: () => show(uploadForm.current, "input, button") },
-  ];
+
+  const ViewIcon = VIEWS[artifactViewMode].icon;
 
   return (
           <section className="shared-detail-panel rm-drop-zone" {...fileDrop.props}>
@@ -578,7 +576,11 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                   <SearchField aria-label="Search evidence files" className="shared-browser-search" data-list-search onValueChange={setArtifactQuery} placeholder="Search file name or path" value={artifactQuery} />
                 </div>
                 <div aria-label="Evidence filters" className="shared-browser-line" role="group">
-                  {canWrite ? <NewMenu items={newItems} /> : null}
+                  {canWrite && isEvidenceView ? <>
+                    <Button disabled={folderPath.length >= MAX_FOLDER_DEPTH} onClick={() => setNewFolderOpen(true)} type="button" variant="secondary"><FolderPlus size={ICON_SIZE.md} /> New folder</Button>
+                    <Button data-list-new onClick={() => setAdding("note")} type="button" variant="secondary"><Pencil size={ICON_SIZE.md} /> Add note</Button>
+                  </> : null}
+                  {canWrite ? <Button onClick={() => setAdding("upload")} type="button" variant="secondary"><Upload size={ICON_SIZE.md} /> Upload</Button> : null}
                   {canWrite && isEvidenceView ? <Button aria-pressed={selecting} disabled={!selecting && !pagedArtifacts.length} onClick={() => { if (selecting) setSelectedIds(new Set()); setSelecting(!selecting); }} type="button" variant="secondary"><SelectIcon size={ICON_SIZE.md} /> Select files</Button> : null}
                   <FilterMenu active={evidenceFilters}>
                   <fieldset className="shared-artifact-type-menu-panel"><legend className="rm-field-label">File types</legend>
@@ -590,8 +592,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                   </fieldset>
                   {labels.length ? <Field label="Label">{(control) => <Dropdown aria-label="Label" id={control.id} onValueChange={setArtifactLabel} options={[{ label: "All labels", value: "" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={labelId} />}</Field> : null}
                 </FilterMenu>
-                  <Dropdown aria-label="Order of the files" className="shared-browser-sort" onValueChange={(value) => { setArtifactOrder(value as keyof typeof ORDERS); setArtifactPage(0); }} options={Object.entries(ORDERS).map(([value, order]) => ({ label: order.label, value }))} value={String(artifactOrder)} />
-                  <span className="shared-browser-view"><SegmentedControl className="rm-segmented-outlined" aria-label="Evidence view" onValueChange={chooseViewMode} options={[{ icon: <Grid size={ICON_SIZE.md} />, name: "Grid view", value: "grid" }, { icon: <List size={ICON_SIZE.md} />, name: "List view", value: "list" }]} value={artifactViewMode} /></span>
+                  <MenuButton icon={<SortIcon size={ICON_SIZE.md} />} label="Sort" onChange={(value) => { setArtifactOrder(value as keyof typeof ORDERS); setArtifactPage(0); }} options={Object.entries(ORDERS).map(([value, order]) => ({ label: order.label, value }))} value={String(artifactOrder)} />
+                  <MenuButton className="shared-browser-view" icon={<ViewIcon size={ICON_SIZE.md} />} label="View" onChange={(value) => chooseViewMode(value as ArtifactViewMode)} options={Object.entries(VIEWS).map(([value, view]) => ({ label: view.label, value }))} value={artifactViewMode} />
                 </div>
                 <p className="shared-browser-count">{isEvidenceView && !hasFolderFilters ? `${visibleFolders.length} ${visibleFolders.length === 1 ? "folder" : "folders"} · ${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}` : `${artifactTotal} ${artifactTotal === 1 ? "file" : "files"}${hasArtifactFilters ? " matching filters" : ""}`}</p>
               </div>
@@ -605,21 +607,26 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
               <Pagination onPageChange={setArtifactPage} page={artifactPage} total={artifactTotal} />
             </div>
             {isDocumentsView ? <section className="shared-document-preview" aria-live="polite"><PanelHeading description={selectedDocument ? documentKindLabel(selectedDocument) : `${artifactTotal} documents`} icon={Book} title="Preview" />{selectedDocument ? <DocumentViewer accessToken={accessToken} artifact={selectedDocument} key={selectedDocument.id} /> : <EmptyState description="Choose a document above to preview it." icon={<FileText size={25} />} title="No document selected" />}</section> : null}
-            {canWrite ? <div className="shared-evidence-additions">{isEvidenceView ? <form className="shared-note-form" data-list-new onSubmit={addNote} ref={noteForm}><h3>Add shared note{activeFolderId ? <small className="shared-folder-hint"> in {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</h3><Field label="Note title" required><Input onChange={(event) => setNoteTitle(event.target.value)} placeholder="Decision or implementation note" value={noteTitle} /></Field><RichNoteEditor onChange={setNoteContent} placeholder="Write a note. Use the toolbar or Markdown for formatting…" value={noteContent} /><small className="rm-field-hint">{submitHint("stores the note")}</small><Button busy={isSubmitting} type="submit" variant="main">Store evidence</Button></form> : null}<form className="shared-upload-form" onSubmit={submitUpload} ref={uploadForm}><div><strong>{isDocumentsView ? "Upload documents" : "Upload files"}{activeFolderId ? <small className="shared-folder-hint"> to {folderPath.map((folder) => folder.name).join(" / ")}</small> : null}</strong><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files, a ZIP archive or a whole folder"}</span></div><FilePicker accept={isDocumentsView ? `${DOCUMENT_ACCEPT},.zip` : `.zip,${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} disabled={isSubmitting} multiple onChange={(event) => void chooseUploadFiles(event.target.files)} hint={uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"} title={uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"} />{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => void chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form></div> : <p className="shared-readonly-note"><Shield size={ICON_SIZE.sm} /> Your viewer membership can inspect shared evidence but cannot change it.</p>}
+            {canWrite ? null : <p className="shared-readonly-note"><Shield size={ICON_SIZE.sm} /> Your viewer membership can inspect shared evidence but cannot change it.</p>}
+            <Dialog footer={<DialogCancel label="Close" onClick={() => setAdding(null)} />} onClose={() => setAdding(null)} open={adding === "note" && canWrite && isEvidenceView} size="lg" title={`Add shared note${activeFolderId ? ` in ${folderPath.map((folder) => folder.name).join(" / ")}` : ""}`}>
+              <form className="shared-note-form is-dialog" onSubmit={addNote}><Field label="Note title" required><Input onChange={(event) => setNoteTitle(event.target.value)} placeholder="Decision or implementation note" value={noteTitle} /></Field><RichNoteEditor onChange={setNoteContent} placeholder="Write a note. Use the toolbar or Markdown for formatting…" value={noteContent} /><small className="rm-field-hint">{submitHint("stores the note")}</small><Button busy={isSubmitting} type="submit" variant="main">Store evidence</Button></form>
+            </Dialog>
+            <Dialog footer={<DialogCancel label="Close" onClick={() => setAdding(null)} />} onClose={() => setAdding(null)} open={adding === "upload" && canWrite} size="lg" title={`${isDocumentsView ? "Upload documents" : "Upload files"}${activeFolderId ? ` in ${folderPath.map((folder) => folder.name).join(" / ")}` : ""}`}>
+              <form className="shared-upload-form is-dialog" onSubmit={submitUpload}><div><span>{isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote, Outlook · up to 10 MiB each · text is extracted locally for search" : "Markdown, text, code, image, or business document · up to 10 MiB each · choose several files, a ZIP archive or a whole folder"}</span></div><FilePicker accept={isDocumentsView ? `${DOCUMENT_ACCEPT},.zip` : `.zip,${UPLOAD_EXTENSIONS.map((extension) => `.${extension}`).join(",")},${DOCUMENT_ACCEPT}`} aria-label={isDocumentsView ? "Upload documents" : "Upload shared files"} disabled={isSubmitting} multiple onChange={(event) => void chooseUploadFiles(event.target.files)} hint={uploadProgress ? `Uploading ${uploadProgress.done} of ${uploadProgress.total}${uploadProgress.failed ? ` · ${uploadProgress.failed} failed` : ""}…` : uploadFiles.length ? `${formatBytes(uploadFiles.reduce((total, file) => total + file.size, 0))} · ready to upload` : isDocumentsView ? "Word, Excel, PowerPoint, PDF, OneNote or Outlook" : "Markdown, text, code, image, or business document"} title={uploadFiles.length === 1 ? uploadFiles[0].name : uploadFiles.length ? `${uploadFiles.length} files selected` : isDocumentsView ? "Choose documents" : "Choose shared files"} />{uploadProgress ? <progress aria-label="Upload progress" className="shared-upload-progress" max={uploadProgress.total} value={uploadProgress.done} /> : null}<div className="shared-upload-actions">{isEvidenceView ? <label className="rm-button rm-button-secondary shared-upload-folder"><FolderIcon size={ICON_SIZE.md} /> Choose a folder<input {...({ webkitdirectory: "", directory: "" } as Record<string, string>)} aria-label="Upload a folder" className="shared-upload-native-input" disabled={isSubmitting} onChange={(event) => void chooseUploadFiles(event.target.files)} type="file" /></label> : null}<Button busy={Boolean(uploadProgress)} disabled={isSubmitting || !uploadFiles.length} type="submit" variant="secondary"><Upload size={ICON_SIZE.md} /> {uploadFiles.length > 1 ? `Upload ${uploadFiles.length} files` : "Upload"}</Button></div></form>
+            </Dialog>
           </section>
   );
 }
 
-interface NewItem { label: string; icon: ReactNode; disabled?: boolean; onSelect: () => void }
-
-/** *New*: a folder, a note or files. What is chosen takes the focus, so the menu does not take it back to its button. */
-function NewMenu({ items }: { items: NewItem[] }) {
-  const chosen = useRef<(() => void) | null>(null);
-  return <MenuPrimitive.Root>
-    <MenuPrimitive.Trigger asChild><Button type="button" variant="secondary"><PlusIcon size={ICON_SIZE.md} /> New <CaretDownIcon aria-hidden="true" size={ICON_SIZE.sm} /></Button></MenuPrimitive.Trigger>
+/** A button of the bar that opens a short list, one of them chosen. */
+function MenuButton({ className, icon, label, onChange, options, value }: { className?: string; icon: ReactNode; label: string; onChange: (value: string) => void; options: Array<{ label: string; value: string }>; value: string }) {
+  return <MenuPrimitive.Root modal={false}>
+    <MenuPrimitive.Trigger asChild><Button aria-label={`${label}: ${options.find((option) => option.value === value)?.label ?? ""}`} className={className} type="button" variant="secondary">{icon} {label} <CaretDownIcon aria-hidden="true" size={ICON_SIZE.sm} /></Button></MenuPrimitive.Trigger>
     <MenuPrimitive.Portal>
-      <MenuPrimitive.Content align="start" className="rm-action-menu" onCloseAutoFocus={(event) => { const run = chosen.current; if (!run) return; chosen.current = null; event.preventDefault(); run(); }} sideOffset={4}>
-        {items.map((item) => <MenuPrimitive.Item className="rm-action-item" disabled={item.disabled} key={item.label} onSelect={() => { chosen.current = item.onSelect; }}>{item.icon}<span>{item.label}</span></MenuPrimitive.Item>)}
+      <MenuPrimitive.Content align="start" className="rm-action-menu" sideOffset={4}>
+        <MenuPrimitive.RadioGroup onValueChange={onChange} value={value}>
+          {options.map((option) => <MenuPrimitive.RadioItem className="rm-action-item" key={option.value} value={option.value}><span>{option.label}</span><MenuPrimitive.ItemIndicator><CheckIcon aria-hidden="true" size={ICON_SIZE.sm} /></MenuPrimitive.ItemIndicator></MenuPrimitive.RadioItem>)}
+        </MenuPrimitive.RadioGroup>
       </MenuPrimitive.Content>
     </MenuPrimitive.Portal>
   </MenuPrimitive.Root>;
