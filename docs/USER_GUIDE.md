@@ -280,6 +280,7 @@ Anything you store is called **evidence**. Writers can add it three ways:
 | **Write a note** | Rich text (headings, lists, code, links) saved as Markdown, filed in the open folder |
 | **Upload files or a whole folder** | Up to 10 MiB per file. Folder structure is recreated; `.git`, `node_modules` and build folders are skipped. The same file uploaded twice is stored once |
 | **Link a git repository** | See below: the whole codebase stays in step with its branch |
+| **Link a folder** *(admins)* | See below: a folder already on the server is read where it is, with nothing to upload |
 
 **Supported:** Markdown, text, code and config files, Word, Excel, PowerPoint, PDF, OneNote, Outlook emails, images, OpenDocument text, slides and sheets (`odt`, `odp`, `ods`), rich text (`rtf`), EPUB books, Jupyter notebooks (`ipynb`), logs (`log`), XML, saved web pages (`html`), reStructuredText, AsciiDoc, Org and LaTeX (`rst`, `adoc`, `org`, `tex`), subtitles (`srt`, `vtt`), calendars and contacts (`ics`, `vcf`), JSON Lines (`jsonl`), diagrams (`drawio`, `mmd`, `puml`), mailboxes (`mbox`, `pst`: each message becomes a file of its own, up to 5,000), and tables in CSV or TSV. A result in a OneNote section names its page. **A ZIP archive** chosen or dropped in Evidence is unpacked in the browser: its files are uploaded into a folder of its name, each within the usual limits, up to 5,000 files and 500 MB. A file that opens only with a password is kept, and its page asks for a copy without one. **Words in a scan:** a server with Tesseract reads the pages of a scanned PDF and the text in a screenshot, in the languages picked in **Settings > Data > Scans** (with none picked, up to three that the server has). Without it, a scan is kept and previewed, but a search does not find its words. Text that was recognised says so in results, citations and on the file's page, with how sure the program was; nobody but a person marks such a file as verified. **With a vision model of Claude or GPT** (V0.13.48), a scanned PDF is sent to it, up to 22 MB, and what it reads is searchable page by page; check it against the scan before you rely on it. To make one findable, add a memory card that quotes what matters and cites the file, or paste the text as a note. **Images need no AI provider to be kept:** a screenshot is stored, previewed and found by its name and path, and the page says so ("Searchable by its name and path only"). What the picture shows, beyond its words, becomes searchable only when an administrator adds an image-capable AI provider, which describes it; the page then says the description is generated and should be checked against the image.
 
@@ -288,6 +289,17 @@ Organize with **nested folders** (up to 5 levels). **Move** on a folder shows wh
 ### Indexing is automatic
 
 You never press an "index" button. Right after you save, RepoMemo reads the text, splits it into passages that remember their line numbers, extracts functions and classes from code, and makes everything searchable. The ledger shows *Indexing…* then *Indexed*. Code in TypeScript, JavaScript, Python, Rust, Go, Java, C# and PHP is split along its structure, so a function is never cut in half.
+
+### Linked folders: files read where they are
+
+When the files are already on the server, an admin presses **Link folder** in Evidence and gives the folder's path. RepoMemo reads what is there and **never changes, renames or deletes anything in it**.
+
+- **Check folder** says how many files will be read before anything is linked. A folder that is a git checkout, or is inside one, is offered as a repository instead; checkouts further down are listed, each to be linked on its own.
+- Everything RepoMemo reads is taken, images included, up to 10 MiB a file. Left out: other types, larger files, hidden, dependency and build folders, links, and files that look like secrets (`.env`, private keys, certificates with their keys, password databases). The folder's top says how many were left out and why.
+- The folder is a card marked **Linked** in the ledger. Open it to browse its folders and files; search there looks below the open folder. Nothing inside can be added, edited, moved or deleted: change the files on disk.
+- It is synced when you choose **Sync now** and on the same schedule as repositories. A changed file is updated, a new one appears, a deleted one leaves search. A folder that cannot be found or read keeps what was indexed and says why.
+- **Unlink** removes what RepoMemo indexed, comments on those files included. The folder on disk stays as it is.
+- The same rules as for linking a local repository decide which folders and who: the server's allowed folders and *Who can link a local repository*. A folder of more than 20,000 files is refused, and so is the server's own data folder. RepoMemo keeps its own copy of each file it reads, so a large folder takes disk space.
 
 ### Repositories: code that stays current
 
@@ -848,7 +860,8 @@ To set expectations:
 | See what needs attention | **Review** |
 | Check what has gone stale | **Health** and **Map** |
 | Hand work to someone | **Tasks**, or `@mention` in a comment or a task |
-| Bring in a codebase | **Settings › Repositories** *(admins)* |
+| Bring in a codebase | **Evidence › Link repository**, or **Settings › Repositories** *(admins)* |
+| Bring in a folder already on the server | **Evidence › Link folder** *(admins)* |
 | Choose the AI models | **CAIRN administration › Workspaces** *(workspace admins)*, after a CAIRN administrator adds them and the organization chooses |
 | Run the server | **System** *(system admins)* |
 

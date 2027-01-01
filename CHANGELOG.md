@@ -2,6 +2,16 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.68 (2027-01-01)
+
+Linked folders in the guides
+
+### Changed
+- User guide section and quick reference, functional and technical mindmaps.
+
+### Checks
+- Documentation only. Not run: nothing new.
+
 ## V0.15.67 (2027-01-01)
 
 What a linked folder left out
@@ -517,7 +527,7 @@ Server package for Debian and Ubuntu
 
 ### Checks
 - The scripts pass a syntax check. No package was built here; CI builds, installs, reinstalls and removes the `.deb` with its service, and installs both in containers.
-- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.142).
+- The `.rpm` as a running service, and with SELinux enforcing, has not been tried (V0.15.143).
 
 ## V0.15.23 (2026-12-31)
 

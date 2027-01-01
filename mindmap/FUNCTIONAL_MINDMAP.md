@@ -2,7 +2,7 @@
 
 > **Audience:** product owners, new teammates, and anyone who needs to know *what RepoMemo does* without reading code.
 > **Companion:** [TECHNICAL_MINDMAP.md](TECHNICAL_MINDMAP.md) covers *how* it works, for engineers. [ROADMAP.md](ROADMAP.md) covers what has shipped and what comes next.
-> **Scope:** reflects the code at `V0.15.67` (2027-01-01). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
+> **Scope:** reflects the code at `V0.15.68` (2027-01-01). Aligned on 2026-10-13. The shared **web app + API** is the primary product surface. The desktop app, a window onto a server, is described briefly in [§12](#12-desktop-app).
 
 ## V0.15.51 — AI settings in one place.
 
@@ -2918,6 +2918,18 @@ If the same file with the same content is uploaded twice, it is stored only once
 ### Folders
 
 Evidence can be organised in **nested folders, up to 5 levels**. Writers create, rename and delete folders (deleting removes everything inside, after a confirmation that shows the counts) and move files between folders. Folders themselves cannot be moved yet. Uploading a folder recreates its subfolders.
+
+### Linked folders
+
+Since V0.15.64. An owner or admin links a folder on the server from the Evidence ledger (**Link folder**), so files that are already there need no upload. RepoMemo only reads: nothing under the folder is written, renamed or deleted.
+
+- The check before linking says how many files will be read. A git checkout (the folder or one above it) is offered as a repository and cannot be linked as a folder; checkouts below it are left out and listed to be linked on their own.
+- Every supported type is read, up to 10 MiB a file. Left out and counted at the folder's top: other types, larger files, hidden, dependency and build folders, links and junctions, and files that look like secrets.
+- The ledger shows it as a card marked *Linked* with its path, browsed with the ledger's path, back, forward, search and sort. Its files are read-only and belong to no ledger folder.
+- *Sync now* and the repository polling bring changes in; *Unlink* removes what was indexed and touches nothing on disk. A missing or unreadable folder keeps what was indexed.
+- The repository rules apply: allowed folders, *Who can link a local repository*, no network share unless a root is on one. The server's data folder and folders over 20,000 files are refused. The server keeps a copy of each file.
+
+**Link repository**, beside it, is the Settings form in a dialog.
 
 ### Business documents
 
