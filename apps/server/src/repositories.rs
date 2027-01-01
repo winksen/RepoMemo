@@ -821,7 +821,7 @@ pub(crate) async fn ensure_not_repository_file(state: &AppState, artifact_id: &s
         .map_err(ApiError::internal)?;
     match repository {
         Some(name) => Err(ApiError::bad_request(format!(
-            "This file comes from the repository {name}. Change it in the repository, or exclude its path in the repository settings."
+            "This file follows the linked repository or folder {name}. Change it there, or leave its path out of what is synced."
         ))),
         None => Ok(()),
     }
