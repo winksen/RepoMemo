@@ -21,8 +21,8 @@ vi.mock("../lib/sharedApi", async (original) => ({
 vi.mock("../components/ui/toast", () => ({ Toast: () => null, showToast: vi.fn() }));
 vi.mock("../web/workspace/data", async (original) => ({
   ...(await original<typeof import("../web/workspace/data")>()),
-  useEvidencePage: () => [{ items: artifacts.list, total: artifacts.list.length }],
-  useFolders: () => [artifacts.folders, vi.fn()],
+  useEvidencePage: () => [{ items: artifacts.list, total: artifacts.list.length }, vi.fn(), { refetch: vi.fn() }],
+  useFolders: () => [artifacts.folders, vi.fn(), { refetch: vi.fn() }],
   useIndexFailures: () => [{}],
   useTemplate: () => [null],
 }));

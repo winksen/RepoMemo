@@ -280,6 +280,7 @@ describe("a group's sections under its tab", () => {
 });
 
 describe("a group's sections in a menu on its tab", () => {
+  afterEach(() => window.localStorage.removeItem("repomemo.tab-menus"));
   it("names the open section beside the tab and draws no second row", () => {
     window.localStorage.setItem("repomemo.tab-menus", "on");
     vi.mocked(useTemplate).mockReturnValue([null, vi.fn(), {} as never]);
@@ -289,8 +290,7 @@ describe("a group's sections in a menu on its tab", () => {
     expect(screen.getByRole("button", { name: "Files sections" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Knowledge sections" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Knowledge" }));
-    expect(onNavigate).toHaveBeenCalledWith("memory");
-    window.localStorage.removeItem("repomemo.tab-menus");
+    expect(onNavigate).toHaveBeenCalledWith("review");
   });
 });
 

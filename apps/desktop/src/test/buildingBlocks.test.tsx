@@ -348,6 +348,7 @@ describe("SectionedSettings", () => {
     render(<SectionedSettings label="Named" named sections={[{ key: "general", label: "General", content: <p>G</p> }, { key: "webhooks", label: "Webhooks", content: <p>W</p> }]} />);
     expect(window.location.pathname).toBe("/system/settings/general");
     expect(currentSectionKey(["general", "webhooks"], "?section=connections.webhooks")).toBe("webhooks");
+    window.history.replaceState(null, "", "/");
   });
   it("parts the groups with a line, without a heading", () => {
     render(<SectionedSettings label="Grouped" sections={[{ key: "a", group: "one", label: "Look", content: <p>L</p> }, { key: "b", group: "two", label: "Repositories", content: <p>R</p> }, { key: "c", group: "two", label: "Webhooks", content: <p>W</p> }]} />);

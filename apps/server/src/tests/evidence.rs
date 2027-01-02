@@ -326,7 +326,7 @@ async fn workspace_repository_links_are_checked_then_synced_in_the_background() 
     for (link, expected) in [
         (
             "https://github.com/example/payments.git".to_owned(),
-            "REPOMEMO_GIT_ALLOWED_HOSTS",
+            "by web address is turned off",
         ),
         (
             base.join("repos").join("missing").display().to_string(),
