@@ -249,7 +249,7 @@ jobs:
         shell: pwsh
         run: |
           $msi = (Get-Item "dist-server/repomemo-server-*.msi").FullName
-          $run = Start-Process msiexec -ArgumentList "/x", "`"$msi`"", "/qn" -Wait -PassThru
+          $run = Start-Process msiexec -ArgumentList "/x", "`"$msi`"", "/qn", "/l*v", "remove.log" -Wait -PassThru
           if ($run.ExitCode -ne 0) { throw "removing it exited with code $($run.ExitCode)" }
           if (Get-Service -Name RepoMemo -ErrorAction SilentlyContinue) { throw "the service is still registered" }
           if (-not (Test-Path (Join-Path $env:ProgramData "RepoMemo\repomemo.env"))) { throw "removing it took the settings" }
@@ -334,7 +334,7 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: |
-          foreach ($log in Get-Item install.log, upgrade.log, port.log -ErrorAction SilentlyContinue) { "== $($log.Name)"; Get-Content $log.FullName -Tail 80 }
+          foreach ($log in Get-Item install.log, remove.log, upgrade.log, port.log -ErrorAction SilentlyContinue) { "== $($log.Name)"; Get-Content $log.FullName -Tail 80 }
           Get-CimInstance Win32_Process -Filter "Name = 'msiexec.exe' OR Name = 'powershell.exe' OR Name = 'repomemo-server.exe'" | Format-List ProcessId, ParentProcessId, CreationDate, CommandLine
           Get-Service RepoMemo -ErrorAction SilentlyContinue | Format-List
           Get-ChildItem "$env:ProgramData\RepoMemo" -Recurse -Filter *.jsonl -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }

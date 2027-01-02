@@ -16,6 +16,10 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of RepoMemo Server is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <!-- Without this a silent run (/qn) restarts Windows by itself, unasked, when a file is still in use. Exit code 3010 says
+         that a restart is needed (V0.15.71). -->
+    <Property Id="REBOOT" Value="ReallySuppress" />
+
     <!-- msiexec /i repomemo-server.msi PORT=8080 -->
     <Property Id="PORT" Value="3020" Secure="yes" />
     <!-- PORT goes into a command line that runs as SYSTEM, so it must be a number and nothing else: text that is not one

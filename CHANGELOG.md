@@ -15,6 +15,7 @@ This is a test version, for people who want to try RepoMemo and say what does no
 - The roadmap puts real use before more features: a published version, real coding agents, fewer parts on the screen, then five teams. One person's line leaves 1.0, and the lines for teams and enterprises are parked.
 
 ### Fixed
+- The Windows installer of the server never restarts Windows by itself. A silent removal or upgrade could, when the server's program was still closing; removing it now waits for the program to end.
 - The API description and the TypeScript client name the folders that can be linked since V0.15.61.
 - Styles that nothing used since V0.15.55 are gone, and three sizes take the shared values.
 - The screens made since V0.15.45 keep the rules for code again: dialogs, the ledger, the link dialogs, the rail and the search of the settings. They look and answer as before.
