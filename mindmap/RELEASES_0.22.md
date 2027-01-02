@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.22 (the 1.0 release)
 
-> **Current:** no 0.22 row is built yet · **Next:** V0.22.0, when the 0.21 line closes
+> **Current:** no 0.22 row is built yet · **Standing:** waits for the pilots ([V0.15.86](RELEASES_0.15.md))
 
 > **Theme:** Real people have used it, every promise is written and checked, and what is tagged 1.0.0 is exactly what was tested · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -10,7 +10,7 @@
 
 **Tracks:** IT. What 1.0 promises (V0.22.1 to V0.22.20) · IU. People using it (V0.22.21 to V0.22.29) · IV. Installed and updated for real (V0.22.30 to V0.22.67) · IW. Against the real services (V0.22.68 to V0.22.109) · IX. Common problems, solved before they are asked (V0.22.110 to V0.22.121) · IY. Walked through by role (V0.22.122 to V0.22.141) · IZ. Guides worth following (V0.22.142 to V0.22.164) · JA. Proof beside each promise (V0.22.165 to V0.22.173) · JB. What we will keep doing (V0.22.174 to V0.22.181) · JC. The candidate (V0.22.182 to V0.22.196).
 
-**Entry:** 0.12 to 0.21 have closed, and each row not done in them is named here as left out.
+**Entry:** The lines kept for 1.0 have closed, and each row not done in them is named here as left out.
 
 **Exit:** The maintainer signs the readiness list, tags `1.0.0`, publishes it, and the published files pass the same checks as the candidate.
 
@@ -44,10 +44,10 @@
 | **V0.22.18** | 🔜 | IT. What 1.0 promises | 📘 | Kept through 1.x: MCP tools | Read each route, field and name of the area once more, fix what we would regret, then mark it stable | The description file is frozen and a check refuses a breaking change |
 | **V0.22.19** | 🔜 | IT. What 1.0 promises | 📘 | Settings kept through 1.x | Do the same for settings, commands, log events and metrics | The same check covers them |
 | **V0.22.20** | 🔜 | IT. What 1.0 promises | 📘 | Archive format of 1.0 | Freeze it and keep example archives of every earlier format | Each imports into the candidate |
-| **V0.22.21** | 🔜 | IU. People using it | 📘 | Pilot plan (was V0.10.0) | Find one person, a small team, a company and an open source project and agree on what is watched | Consent, length, tasks and limits are written, and one not found is said |
+| **V0.22.21** | 🔜 → V0.15.83 | IU. People using it | 📘 | Pilot plan (was V0.10.0) | Find one person, a small team, a company and an open source project and agree on what is watched | Consent, length, tasks and limits are written, and one not found is said |
 | **V0.22.22** | 🔜 | IU. People using it | 🔧 | Figures a pilot can share (was V0.10.1) | Offer local totals a pilot may choose to send, with nothing about a person | The file is readable before it is sent |
 | **V0.22.23** | 🔜 | IU. People using it | 🔧 | Pilot: one person | Watch two weeks of daily use on a computer and a phone | Problems are listed and those that block are fixed |
-| **V0.22.24** | 🔜 | IU. People using it | 🔧 | Pilot: a small team | Watch two weeks of work with their own tools connected | Problems are listed and those that block are fixed |
+| **V0.22.24** | 🔜 → V0.15.85 | IU. People using it | 🔧 | Pilot: a small team | Watch two weeks of work with their own tools connected | Problems are listed and those that block are fixed |
 | **V0.22.25** | 🔜 | IU. People using it | 🔧 | Pilot: a company | Watch an evaluation by an administrator and ten people | Problems are listed and those that block are fixed |
 | **V0.22.26** | 🔜 | IU. People using it | 🔧 | Pilot: an open source project | Watch maintainers and visitors use public pages and contributions | Problems are listed and those that block are fixed |
 | **V0.22.27** | 🔜 | IU. People using it | 📘 | What was seen (was V0.10.4) | Record success, time, help needed and failure for each journey | Each blocking problem has an owner and a fix |
@@ -227,7 +227,7 @@
 |---|---|---|---|
 | D1 | What blocks 1.0 | (a) data loss, a leak, a broken core journey or install, a false promise; (b) any open problem | (a); the rest is listed with the release |
 | D2 | Promise of compatibility | (a) API, archives and settings kept through 1.x; (b) archives only | (a), with a year's warning before a removal in 2.0 |
-| D3 | Pilots | (a) one person, a small team, a company, an open source project; (b) fewer | (a); one not found is written as not found |
+| D3 | Pilots | (a) one person, a small team, a company, an open source project; (b) fewer | Changed on 2027-01-02: five software teams first (V0.15.83 to V0.15.86); the one person, the company and the open source project only if V0.15.86 keeps them |
 
 ## Verification and handoff
 

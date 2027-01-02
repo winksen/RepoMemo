@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.16 (speed and scale)
 
-> **Current:** no 0.16 row is built yet · **Next:** V0.16.0, when the 0.15 line closes
+> **Current:** no 0.16 row is built yet · **Standing:** waits for the pilots ([V0.15.86](RELEASES_0.15.md))
 
 > **Theme:** Every common action answers at once on a large workspace and an ordinary computer, more servers carry more people, and CI keeps it so · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 

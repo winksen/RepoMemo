@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { SearchField } from "../../components/ui/search-field";
 
 export interface SettingMatch {
@@ -17,7 +17,6 @@ export function SettingSearch({ matches, onChoose, onValueChange, value }: { mat
   const listId = useId();
   const [focused, setFocused] = useState(false);
   const [active, setActive] = useState(0);
-  useEffect(() => setActive(0), [value]);
   const open = focused && value.trim() !== "";
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -32,10 +31,10 @@ export function SettingSearch({ matches, onChoose, onValueChange, value }: { mat
   }
 
   return <div className="rm-system-find" onBlur={() => setFocused(false)} onFocus={() => setFocused(true)}>
-    <SearchField aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined} aria-controls={listId} aria-expanded={open} aria-label="Find a setting" onKeyDown={onKeyDown} onValueChange={onValueChange} placeholder="Find a setting" role="combobox" value={value} />
+    <SearchField aria-activedescendant={open && matches[active] ? `${listId}-${active}` : undefined} aria-controls={listId} aria-expanded={open} aria-label="Find a setting" onKeyDown={onKeyDown} onValueChange={(next) => { setActive(0); onValueChange(next); }} placeholder="Find a setting" role="combobox" value={value} />
     {open ? <div aria-label="Matching settings" className="rm-system-find-list" id={listId} role="listbox">
       {matches.map((match, index) => (
-        // a11y-allow: options are chosen from the search field (aria-activedescendant, Enter); the click is for the mouse
+        // a11y-allow: click options are chosen from the search field (aria-activedescendant, Enter); the click is for the mouse
         <div aria-selected={index === active} className="rm-combobox-option" data-active={index === active ? "" : undefined} id={`${listId}-${index}`} key={match.id} onClick={() => onChoose(match)} onMouseDown={(event) => event.preventDefault()} onMouseMove={() => setActive(index)} role="option">
           <span className="rm-combobox-option-text"><span>{match.label}</span><small>{match.place}</small></span>
         </div>

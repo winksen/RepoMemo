@@ -3,8 +3,8 @@ import { currentSearch, navigate } from "./router";
 
 /** Leads an old `?section=` link to where its screen went. Read while rendering: the side list rewrites an unknown section after that. */
 export function useMovedSection(moved: RegExp, to: string) {
-  const [asked] = useState(() => new URLSearchParams(currentSearch()).get("section") ?? "");
+  const [target] = useState(() => moved.test(new URLSearchParams(currentSearch()).get("section") ?? "") ? to : null);
   useEffect(() => {
-    if (moved.test(asked)) navigate(to, true);
-  }, []);
+    if (target !== null) navigate(target, true);
+  }, [target]);
 }

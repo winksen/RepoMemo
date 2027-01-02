@@ -797,7 +797,7 @@
       "count": 5
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 13
+      "count": 9
     },
     "react-hooks/exhaustive-deps": {
       "count": 1
@@ -1259,7 +1259,7 @@
   },
   "src/web/workspace/EvidenceSection.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 15
+      "count": 14
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -1300,11 +1300,6 @@
   },
   "src/web/workspace/NeedsAttention.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/web/workspace/OverviewCharts.tsx": {
-    "react-hooks/immutability": {
       "count": 1
     }
   },
@@ -1361,11 +1356,6 @@
     },
     "sonarjs/cognitive-complexity": {
       "count": 3
-    }
-  },
-  "src/web/workspace/SettingsSection.tsx": {
-    "react-hooks/exhaustive-deps": {
-      "count": 1
     }
   },
   "src/web/workspace/TasksSection.tsx": {

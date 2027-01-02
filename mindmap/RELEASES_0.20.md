@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.20 (finished screens)
 
-> **Current:** no 0.20 row is built yet · **Next:** V0.20.0, when the 0.19 line closes
+> **Current:** no 0.20 row is built yet · **Standing:** waits for the pilots ([V0.15.86](RELEASES_0.15.md))
 
 > **Theme:** Every screen says little, says it in the reader's language, works by keyboard, by touch and by ear, and has an answer for empty, slow, refused and broken · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -10,7 +10,7 @@
 
 **Tracks:** HX. Blocks every screen uses (V0.20.1 to V0.20.28) · HY. Home and organizations (V0.20.29 to V0.20.48) · HZ. CAIRN (V0.20.49 to V0.20.76) · IA. A workspace (V0.20.77 to V0.20.136) · IB. One thing at a time (V0.20.137 to V0.20.152) · IC. A person (V0.20.153 to V0.20.176) · ID. The server's pages (V0.20.177 to V0.20.200) · IE. Closing (V0.20.201 to V0.20.202).
 
-**Entry:** No later line adds a page: 0.17 to 0.19 have closed.
+**Entry:** No later line of 1.0 adds a page, and V0.15.86 has said which screens stay.
 
 **Exit:** English, French and Arabic cover every screen, the screens pass the recorded checks at 360 pixels, 200 percent zoom, by keyboard and with a screen reader, and a new screen without them fails a check.
 

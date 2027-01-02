@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.14 (search and indexing)
 
-> **Current:** `V0.14.264` (2026-12-30) · **Next:** the first 🔜 row below
+> **Current:** `V0.14.264` (2026-12-30) · **Next:** the 🔜 rows below wait for the pilots ([V0.15.86](RELEASES_0.15.md)), except what the published pre-release needs
 
 > **Theme:** Everything people put in is read, found by the words, meaning and names they use, and judged by a benchmark · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 

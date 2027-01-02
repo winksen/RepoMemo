@@ -2,6 +2,7 @@ import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Tooltip } from "../ui/tooltip";
+import { useMediaQuery } from "../../lib/useMediaQuery";
 import { cn } from "../../lib/utils";
 import { navigate } from "../../web/router";
 import { useOverflowTabs } from "../../web/tabOverflow";
@@ -67,13 +68,13 @@ export function Tabs({ active, className, items, label, more = [], onSelect }: {
 /** Tabs that another tab's change of width moves slide to their new place (a transform, so what is measured does not change). */
 function useSlidingTabs(ref: RefObject<HTMLElement>) {
   const places = useRef(new Map<string, number>());
+  const still = useMediaQuery("(prefers-reduced-motion: reduce)");
   useLayoutEffect(() => {
-    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     ref.current?.querySelectorAll<HTMLElement>("[data-tab-key]").forEach((tab) => {
       const key = tab.dataset.tabKey ?? "";
       const from = places.current.get(key);
       places.current.set(key, tab.offsetLeft);
-      if (!still && from !== undefined && from !== tab.offsetLeft) tab.animate?.([{ transform: `translateX(${from - tab.offsetLeft}px)` }, { transform: "none" }], { duration: 180, easing: "ease-in-out" });
+      if (!still && from !== undefined && from !== tab.offsetLeft && typeof tab.animate === "function") tab.animate([{ transform: `translateX(${from - tab.offsetLeft}px)` }, { transform: "none" }], { duration: 180, easing: "ease-in-out" });
     });
   });
 }

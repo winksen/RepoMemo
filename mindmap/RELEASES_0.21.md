@@ -1,6 +1,6 @@
 # RepoMemo releases: 0.21 (hardened and reliable)
 
-> **Current:** no 0.21 row is built yet · **Next:** V0.21.0, when the 0.20 line closes
+> **Current:** no 0.21 row is built yet · **Standing:** waits for the pilots ([V0.15.86](RELEASES_0.15.md))
 
 > **Theme:** Whatever a file, a person, a network or a disk does, nobody sees what they may not, nothing is lost, and the tests say so before a release does · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
 
@@ -10,7 +10,7 @@
 
 **Tracks:** IF. Threats, written once (V0.21.1 to V0.21.12) · IG. Files that lie (V0.21.13 to V0.21.34) · IH. Who may see what, generated (V0.21.35 to V0.21.61) · II. Sessions, keys and limits (V0.21.62 to V0.21.76) · IJ. When things break (V0.21.77 to V0.21.96) · IK. Tests where there are none (V0.21.97 to V0.21.124) · IL. Rules that hold for every input (V0.21.125 to V0.21.133) · IM. Two things at once (V0.21.134 to V0.21.145) · IN. Settings that are wrong (V0.21.146 to V0.21.155) · IO. Code a newcomer can follow (V0.21.156 to V0.21.173) · IP. Oldest things we still support (V0.21.174 to V0.21.181) · IQ. What we build on (V0.21.182 to V0.21.190) · IR. Tests people trust (V0.21.191 to V0.21.196) · IS. Closing (V0.21.197 to V0.21.200).
 
-**Entry:** The features of 1.0 exist (0.12 to 0.20), so that every one of them is covered.
+**Entry:** The features of 1.0 exist (the lines before this one, without 0.17 to 0.19), so that every one of them is covered.
 
 **Exit:** No open high or medium finding, every drill recovers without help, every route and reader is covered by a generated test, and an outside reviewer has had the documents they need.
 

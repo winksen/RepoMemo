@@ -1,5 +1,5 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { useId, useLayoutEffect, useRef, type FormEvent, type MouseEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import { currentOpener, restoreFocus, type FocusAnchor } from "../../lib/focusReturn";
 import { XIcon as X } from "@phosphor-icons/react";
 import { Button } from "./button";
@@ -67,9 +67,9 @@ export function Dialog(props: {
   title: string;
 }) {
   // A closing dialog shows what it last showed: callers often clear what it was about in the same step that closes it.
-  const shown = useRef(props);
-  if (props.open) shown.current = props;
-  const { children, className, description, footer, onClose, onSubmit, size, title } = shown.current;
+  const [last, setLast] = useState(props);
+  if (props.open && last !== props) setLast(props);
+  const { children, className, description, footer, onClose, onSubmit, size, title } = props.open ? props : last;
   const { open } = props;
   const content = useRef<HTMLDivElement>(null);
   const opener = useRef<FocusAnchor | null>(null);

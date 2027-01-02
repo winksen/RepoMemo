@@ -41,7 +41,7 @@ function OneWorkspace({ accessToken, entry }: { accessToken: string; entry: Admi
       if (attempts >= INDEX_POLL_ATTEMPTS) window.clearInterval(timer);
     }, INDEX_POLL_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [accessToken, id, pending]);
+  }, [accessToken, id, pending, setMetrics]);
   const embeddingStatus = embedded === null ? null
     : total === 0 ? "No indexed passages yet. They are embedded as soon as files are indexed."
       : pending ? `${formatNumber(embedded)} of ${formatNumber(total)} passages embedded so far…`

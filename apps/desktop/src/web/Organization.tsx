@@ -33,7 +33,6 @@ import { archivedAt } from "./workspaceArchive";
 import { cairnAdminPath, navigate, routePath, workspaceHomePath } from "./router";
 import { ICON_SIZE } from "../components/ui/icon";
 import { NOTE_CHARS } from "../lib/limits";
-import { CairnIcon } from "../components/CairnIcon";
 import { CaretDownIcon as SubmenuCaret } from "@phosphor-icons/react";
 import { useTabMenusShown } from "../lib/tabMenuSetting";
 import { useMovedSection } from "./useMovedSection";
@@ -164,6 +163,15 @@ function AdministrationOfOne({ accessToken, onOrganizationUpdated, organization 
   </section>;
 }
 
+/** How two workspaces stand in an order of the rail; the default keeps the order they came in. */
+function compareWorkspaces(sort: string, organizationName: (workspace: SharedWorkspace) => string) {
+  const byName = (left: SharedWorkspace, right: SharedWorkspace) => left.workspace.name.localeCompare(right.workspace.name);
+  if (sort === "name") return byName;
+  if (sort === "name-desc") return (left: SharedWorkspace, right: SharedWorkspace) => byName(right, left);
+  if (sort === "organization") return (left: SharedWorkspace, right: SharedWorkspace) => organizationName(left).localeCompare(organizationName(right)) || byName(left, right);
+  return () => 0;
+}
+
 export function OrganizationRail({
   organizations,
   workspaceId,
@@ -189,10 +197,7 @@ export function OrganizationRail({
   const organizationName = (workspace: SharedWorkspace) => organizations.find((organization) => organization.id === workspace.organization_id)?.name ?? "";
   const shown = inUse
     .filter((workspace) => (!query || workspace.workspace.name.toLowerCase().includes(query)) && (organizationId === ALL_ORGANIZATIONS || workspace.organization_id === organizationId))
-    .sort(sort === "name" ? (left, right) => left.workspace.name.localeCompare(right.workspace.name)
-      : sort === "name-desc" ? (left, right) => right.workspace.name.localeCompare(left.workspace.name)
-      : sort === "organization" ? (left, right) => organizationName(left).localeCompare(organizationName(right)) || left.workspace.name.localeCompare(right.workspace.name)
-      : () => 0);
+    .sort(compareWorkspaces(sort, organizationName));
   const narrowed = Boolean(query) || organizationId !== ALL_ORGANIZATIONS;
   const applied = Boolean(filter) || organizationId !== ALL_ORGANIZATIONS || sort !== "default";
   const reset = () => { setFilter(""); setOrganizationId(ALL_ORGANIZATIONS); setSort("default"); };

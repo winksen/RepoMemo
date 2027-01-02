@@ -1,7 +1,7 @@
 // The ledger's two ways to bring in what is already on the server's disk or on a host: a folder, read where it
 // is, and a git repository (V0.15.63).
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { Dialog, DialogCancel } from "../../components/ui/dialog";
 import { Field } from "../../components/ui/field";
@@ -24,6 +24,14 @@ interface LinkDialogProps {
   workspaceId: string;
 }
 
+/** Resets a dialog's fields, while rendering, each time it opens or opens on another link (`null` while it is closed). */
+function useStartOver(link: string | null, reset: () => void) {
+  const [startedFrom, setStartedFrom] = useState<string | null>(null);
+  if (link === startedFrom) return;
+  setStartedFrom(link);
+  if (link !== null) reset();
+}
+
 /** A folder is checked first: a git checkout is offered as a repository instead, and so are those inside it. */
 export function LinkFolderDialog({ accessToken, onClose, onLinked, onLinkRepository, open, workspaceId }: LinkDialogProps & { onLinkRepository: (link: string) => void }) {
   const [link, setLink] = useState("");
@@ -32,7 +40,7 @@ export function LinkFolderDialog({ accessToken, onClose, onLinked, onLinkReposit
   // The path the check was made for; another path asks for a new check.
   const [checkedFor, setCheckedFor] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setLink(""); setName(""); setCheck(null); } }, [open]);
+  useStartOver(open ? "" : null, () => { setLink(""); setName(""); setCheck(null); });
   const current = check && checkedFor === link.trim() ? check : null;
 
   async function submit() {
@@ -91,7 +99,7 @@ export function LinkRepositoryDialog({ accessToken, initialLink, onClose, onLink
   const [check, setCheck] = useState<RepoAccessCheck | null>(null);
   const [checkedFor, setCheckedFor] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (open) { setForm({ ...formWithOffer(offer), link: initialLink }); setCheck(null); } }, [open, initialLink]);
+  useStartOver(open ? initialLink : null, () => { setForm({ ...formWithOffer(offer), link: initialLink }); setCheck(null); });
   const formKey = JSON.stringify([form.link.trim(), formSettings(form), form.token, form.tokenUsername, form.deployKey, form.hostKey]);
   const current = check && checkedFor === formKey ? check : null;
 

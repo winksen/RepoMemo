@@ -41,10 +41,11 @@ export default function CairnAdminArea({
   const settled = Boolean(page) && (setupRows !== null || !view?.sections.includes("setup"));
   const asked: CairnAdminSection = section === "usage" || section === "history" ? "activity" : landing.current && settled ? (sections[0] ?? section) : section;
   const shown: CairnAdminSection = sections.includes(asked) ? asked : (sections[0] ?? CAIRN_ADMIN_SECTIONS[0]);
+  const ready = page !== null;
   useEffect(() => {
     if (settled) landing.current = false;
-    if (page && shown !== section) navigate(cairnAdminPath(shown), true);
-  }, [page !== null, shown, section, settled]);
+    if (ready && shown !== section) navigate(cairnAdminPath(shown), true);
+  }, [ready, shown, section, settled]);
   return (
     <SharedLayout
       apiAvailable={apiAvailable}
@@ -54,7 +55,7 @@ export default function CairnAdminArea({
       sidebar={null}
       workspaceNavigation={<CairnAdminNavigation active={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} sections={sections} />}
     >
-      {page ? <CairnAdminPanel accessToken={accessToken} workspaces={workspaces} isLoading={isLoading} key={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} onReload={() => void reload()} section={shown} sections={sections} view={page} /> : error ? <section className="shared-page-content rm-system-page"><EmptyState description="Only CAIRN, system and app administrators, and owners and admins of an organization or a workspace, can open the CAIRN administration." title="You cannot open the CAIRN administration" /></section> : <CairnAdminLoading />}
+      {page ? <CairnAdminPanel accessToken={accessToken} workspaces={workspaces} isLoading={isLoading} key={shown} onNavigate={(next) => navigate(cairnAdminPath(next))} onReload={() => void reload()} section={shown} sections={sections} view={page} /> : error ? <section className="shared-page-content rm-system-page"><EmptyState description="Only administrators, and owners and admins of an organization or a workspace, can open this page." title="You cannot open the CAIRN administration" /></section> : <CairnAdminLoading />}
     </SharedLayout>
   );
 }

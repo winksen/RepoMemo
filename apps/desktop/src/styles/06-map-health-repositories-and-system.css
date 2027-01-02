@@ -171,9 +171,6 @@
 .rm-rich-editor .rm-rich-toolbar { padding: var(--space-6) var(--space-8) var(--space-2); background: transparent; border: 0; border-radius: 0; }
 .rm-rich-editor .rm-rich-link { padding: var(--space-4) var(--space-8) 0; }
 .rm-rich-editor .rm-rich-content, .rm-rich-editor .rm-rich-content:focus { background: transparent; border: 0; border-radius: 0; }
-.shared-artifact-browser-summary { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
-.shared-artifact-browser-summary .shared-folder-path { margin-bottom: 0; }
-.shared-artifact-browser-summary .shared-folder-path + span::before { margin: 0 var(--space-8); color: var(--color-text-subtle); content: "•"; }
 
 /* Repositories: connected git repositories and their sync state. */
 .rm-repos { display: grid; gap: var(--space-20); max-width: 1160px; }
@@ -277,7 +274,7 @@ h3.rm-repo-caption { margin: 0 0 var(--space-10); }
 .rm-system-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-20); min-width: 0; }
 /* The CAIRN run budgets on the administration page (V0.9.74). */
 .rm-system-diagram { overflow-x: auto; }
-.rm-system-diagram > svg { display: block; width: 100%; min-width: 720px; }
+.rm-system-diagram > svg { display: block; width: 100%; min-width: var(--page-reading); }
 .rm-system-link-line { stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 6; animation: rm-system-flow 1s linear infinite; }
 .rm-system-link-line.is-down { stroke: var(--color-danger); animation: none; }
 @keyframes rm-system-flow { to { stroke-dashoffset: -12; } }

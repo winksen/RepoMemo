@@ -2,6 +2,27 @@
 
 What changed in each release, newest first, with what to do when upgrading. Versions follow [semantic versioning](https://semver.org): `0.2.0` is the next minor release (see the [roadmap](mindmap/ROADMAP.md#-road-to-v020)); the 0.2.x releases after it lead to `0.3.0` ([Road to V0.3.0](mindmap/ROADMAP.md#-road-to-v030), proposed). Releases before V0.1.63 are summarized in the roadmap's *Delivered* tables.
 
+## V0.15.71 (2027-01-02)
+
+First published pre-release
+
+This is a test version, for people who want to try RepoMemo and say what does not work. Keep a copy of anything you put in it.
+
+### Security
+- On Linux, the desktop app uses repaired versions of the library that speaks to the desktop (`zbus` 5.19.3 and 6.12.0, RUSTSEC-2026-0752): a service could stop answering.
+
+### Changed
+- The roadmap puts real use before more features: a published version, real coding agents, fewer parts on the screen, then five teams. One person's line leaves 1.0, and the lines for teams and enterprises are parked.
+
+### Fixed
+- The API description and the TypeScript client name the folders that can be linked since V0.15.61.
+- Styles that nothing used since V0.15.55 are gone, and three sizes take the shared values.
+- The screens made since V0.15.45 keep the rules for code again: dialogs, the ledger, the link dialogs, the rail and the search of the settings. They look and answer as before.
+
+### Checks
+- The documents, version and dependency checks pass. The release workflow builds the files and tries them in CI; no file was tried by a person on a desktop.
+- The container images are not part of a pre-release: they are published with the first full release.
+
 ## V0.15.70 (2027-01-01)
 
 Plain words when something is off

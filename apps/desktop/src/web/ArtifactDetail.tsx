@@ -143,8 +143,9 @@ export function SharedArtifactDetail({
   // Repository files, the item that stands for a whole repository and the files of a linked folder
   // change through their source's syncs only.
   const isRepositoryItem = artifact?.summary.artifact_type === "repository";
-  const isFolderFile = artifact?.metadata?.origin === "linked_folder";
-  const isRepositoryFile = artifact?.metadata?.origin === "git_repo" || isRepositoryItem || isFolderFile;
+  const origin = artifact?.metadata?.origin;
+  const isFolderFile = origin === "linked_folder";
+  const isRepositoryFile = origin === "git_repo" || isRepositoryItem || isFolderFile;
   // Passages only for those who may see stored passages; Versions only for files kept here.
   const fileTabs = (["preview", ...(canInspectIndex ? ["passages"] : []), ...(isRepositoryFile ? [] : ["versions"]), "discussion"] as FileTab[]);
   const [tab, chooseTab] = useAddressTab(fileTabs) as [FileTab, (key: string) => void];

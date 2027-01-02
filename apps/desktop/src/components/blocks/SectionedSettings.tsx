@@ -56,12 +56,13 @@ export function SectionedSettings({ label, sections, selected, open: given, onOp
   const choose = onOpen ?? openSection;
   // Only on the page this was drawn for: a move elsewhere reaches this list before it is gone.
   const page = useRef(currentPathname());
+  const asked = new URLSearchParams(search).get("section");
+  // A key that names nothing here stays: its section may not be offered yet.
+  const misnamed = !asked || (resolve(keys, asked) ?? asked) !== asked;
   useEffect(() => {
-    if (!named || given || currentPathname() !== page.current) return;
-    const asked = new URLSearchParams(search).get("section");
-    // A key that names nothing here stays: its section may not be offered yet.
-    if (!asked || (resolve(keys, asked) ?? asked) !== asked) openSection(open);
-  }, [named, given, search, open]);
+    if (!named || given || !misnamed || currentPathname() !== page.current) return;
+    openSection(open);
+  }, [named, given, search, misnamed, open]);
   const current = sections.find((section) => section.key === open) ?? sections[0];
   const root = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);

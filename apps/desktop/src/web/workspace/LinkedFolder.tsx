@@ -25,7 +25,7 @@ const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
 export function useLinkedListing(accessToken: string, source: RepoSource | undefined, path: string, search: string, order: string) {
   const [files, , query] = useServerState<RepoFile[]>({
     key: repositoryKeys.files(source?.id ?? "", source?.last_synced_commit?.sha, source?.indexed_file_count ?? 0),
-    fetch: () => listSharedRepositoryFiles(accessToken, source!.id),
+    fetch: () => listSharedRepositoryFiles(accessToken, source?.id ?? ""),
     initial: [],
     enabled: Boolean(source),
   });

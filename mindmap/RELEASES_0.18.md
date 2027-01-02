@@ -1,8 +1,10 @@
 # RepoMemo releases: 0.18 (for teams)
 
-> **Current:** no 0.18 row is built yet · **Next:** V0.18.0, when the 0.17 line closes
+> **Current:** no 0.18 row is built yet · **Standing:** parked since 2027-01-02
 
 > **Theme:** A team discusses, plans, writes and decides in one place, stays in step with the tools it already has, and nobody has to be told where things are · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
+
+**Changed on 2027-01-02**, after the [needs report](analysis/2027-01-01-market-needs-and-product-fit.md): Chat, presence and planning copy tools that teams already have. A row moves forward only when a pilot asks for it: reading chosen Slack channels (V0.18.85) and live Confluence (V0.18.109 to V0.18.111) are the likeliest.
 
 **Why:** Comments belong to a file or a task but not to a passage of it, nobody sees who else is there, two people cannot edit one note, plans have no iterations or workload, and only GitHub, GitLab and Jira are connected.
 

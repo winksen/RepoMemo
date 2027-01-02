@@ -1,8 +1,10 @@
 # RepoMemo releases: 0.19 (for enterprises)
 
-> **Current:** no 0.19 row is built yet · **Next:** V0.19.0, when the 0.18 line closes
+> **Current:** no 0.19 row is built yet · **Standing:** parked since 2027-01-02
 
 > **Theme:** A large organization can sign its people in, decide what they may do, prove what happened, keep or destroy what the law asks, and run it on its own ground · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
+
+**Changed on 2027-01-02**, after the [needs report](analysis/2027-01-01-market-needs-and-product-fit.md): A company does not start with an unproven project of one person. One real sign-in provider is proven earlier, by V0.15.84; the rest waits for a company that asks.
 
 **Why:** One OpenID Connect provider is supported; there is no SAML, SCIM, LDAP or passkey; roles are fixed; there is no legal hold, no log export to a security system, no key service, no organization-wide administration for thousands of people and no install files for large platforms.
 

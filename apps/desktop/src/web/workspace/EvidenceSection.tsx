@@ -54,6 +54,9 @@ import { FilePicker } from "../../components/ui/file-picker";
 import { SHORT_NAME_CHARS } from "../../lib/limits";
 
 /** The orders a person can choose for the files; the newest change first is the server's own. */
+/** One value, so what is computed from it is not computed again at each render. */
+const NO_FILES: ArtifactSummary[] = [];
+
 const ORDERS: Record<string, { label: string; sort?: { by: "title" | "size" | "modified"; descending: boolean } }> = {
   newest: { label: "Newest first" },
   oldest: { label: "Oldest first", sort: { by: "modified", descending: false } },
@@ -67,6 +70,29 @@ const VIEWS: Record<ArtifactViewMode, { label: string; icon: typeof Grid }> = {
   tiles: { label: "Tiles", icon: TilesIcon },
   list: { label: "List", icon: List },
 };
+
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+/** The ids of some folders and of everything below them. */
+function withSubfolders(from: Folder[], all: Folder[]): Set<string> {
+  const below = new Set(from.map((folder) => folder.id));
+  for (let size = -1; size !== below.size;) {
+    size = below.size;
+    for (const folder of all) if (folder.parent_id && below.has(folder.parent_id)) below.add(folder.id);
+  }
+  return below;
+}
+
+/** What an open linked folder holds. `top` is its source at the folder's top, where what the last sync left out is said: it is shown nowhere else. */
+function linkedSummary(inside: { files: unknown[]; folders: unknown[] }, search: string, top: RepoSource | undefined): string {
+  if (search.trim()) return `${plural(inside.files.length, "file")} matching the search`;
+  const left = top?.last_report?.skipped_by_reason ?? [];
+  return [
+    plural(inside.folders.length, "folder"),
+    plural(inside.files.length, "file"),
+    ...(left.length ? [`left out: ${left.map((skip) => `${skip.count} ${skip.reason}`).join(", ")}`] : []),
+  ].join(" · ");
+}
 
 export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const { accessToken, workspace, workspaceId, canWrite, isSubmitting, setIsSubmitting, setError, load, onOpenArtifact, indexingStalled, liveStatus } = page;
@@ -166,7 +192,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
     sort: ORDERS[artifactOrder]?.sort,
     page: artifactPage,
   });
-  const pagedArtifacts = linkedAt ? [] : evidencePage.items;
+  const pagedArtifacts = linkedAt ? NO_FILES : evidencePage.items;
   const artifactTotal = linkedAt ? 0 : evidencePage.total;
   // Files met on any page, so a selection that spans pages can still be acted on.
   const seenArtifacts = useRef(new Map<string, ArtifactSummary>());
@@ -218,7 +244,8 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   const linkedOrder = LINKED_ORDERS.find((order) => order === artifactOrder) ?? "name";
   const inside = useLinkedListing(accessToken, linkedSource, linkedAt?.path ?? "", linkedAt ? artifactQuery : "", linkedOrder);
   // A linked folder that has been unlinked is left for the top of the ledger.
-  useEffect(() => { if (linkedAt && linked.repositories && !linkedSource) setCurrentFolderId(null); }, [linkedAt?.sourceId, linked.repositories]);
+  const linkIsGone = Boolean(linkedAt && linked.repositories && !linkedSource);
+  useEffect(() => { if (linkIsGone) setCurrentFolderId(null); }, [linkIsGone, setCurrentFolderId]);
   const syncLinked = async (source: RepoSource) => {
     try {
       const { job } = await syncSharedRepository(accessToken, source.id);
@@ -235,7 +262,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       await load();
     } catch (error) { showToast("error", apiMessage(error, "The folder could not be unlinked.")); }
   };
-  const reload = () => { void evidenceQuery?.refetch(); void foldersQuery?.refetch(); void linked.load(); if (linkedSource) void inside.query.refetch(); };
+  const reload = () => { void evidenceQuery.refetch(); void foldersQuery.refetch(); void linked.load(); if (linkedSource) void inside.query.refetch(); };
   useEffect(() => { setArtifactPage(0); }, [artifactQuery, artifactTypes, labelId, currentFolderId, section, workspace.workspace.id]);
   const hasFolderFilters = !linkedAt && Boolean(artifactQuery.trim() || artifactTypes.length || labelId);
   const folderById = useMemo(() => new Map(folders.map((folder) => [folder.id, folder])), [folders]);
@@ -247,10 +274,11 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
       cursor = cursor.parent_id ? folderById.get(cursor.parent_id) : undefined;
     }
     return path;
-  }, [currentFolderId, folderById]);
+  }, [ownFolderId, folderById]);
+  const isOwnListing = isEvidenceView && !linkedAt && !hasFolderFilters;
   const visibleFolders = useMemo(
-    () => isEvidenceView && !linkedAt && !hasFolderFilters ? folders.filter((folder) => (folder.parent_id ?? null) === currentFolderId) : [],
-    [currentFolderId, folders, hasFolderFilters, isEvidenceView],
+    () => isOwnListing ? folders.filter((folder) => (folder.parent_id ?? null) === currentFolderId) : [],
+    [currentFolderId, folders, isOwnListing],
   );
   const folderItemCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -614,26 +642,12 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
   ];
 
   const ViewIcon = VIEWS[artifactViewMode].icon;
-  const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
   // The linked folders stand with the folders at the top of the ledger.
   const linkedHere = currentFolderId === null && !hasFolderFilters ? sources : [];
   const summary = (() => {
-    if (linkedAt) {
-      if (artifactQuery.trim()) return `${plural(inside.files.length, "file")} matching the search`;
-      // What the last sync left out is said at the linked folder's top: it is shown nowhere else.
-      const left = linkedAt.path ? [] : linkedSource?.last_report?.skipped_by_reason ?? [];
-      return [
-        plural(inside.folders.length, "folder"),
-        plural(inside.files.length, "file"),
-        ...(left.length ? [`left out: ${left.map((skip) => `${skip.count} ${skip.reason}`).join(", ")}`] : []),
-      ].join(" · ");
-    }
+    if (linkedAt) return linkedSummary(inside, artifactQuery, linkedAt.path ? undefined : linkedSource);
     if (!isEvidenceView || hasFolderFilters) return `${plural(artifactTotal, "file")}${hasArtifactFilters ? " matching filters" : ""}`;
-    const below = new Set(visibleFolders.map((folder) => folder.id));
-    for (let size = -1; size !== below.size;) {
-      size = below.size;
-      for (const folder of folders) if (folder.parent_id && below.has(folder.parent_id)) below.add(folder.id);
-    }
+    const below = withSubfolders(visibleFolders, folders);
     const repositoryCount = currentFolderId === null ? repositories.total : repositories.items.filter((item) => item.folder_id === currentFolderId || below.has(item.folder_id ?? "")).length;
     const all = currentFolderId === null ? everything.total : artifactTotal + folders.filter((folder) => below.has(folder.id)).reduce((sum, folder) => sum + folder.file_count, 0);
     return [
@@ -655,7 +669,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                 <div className="shared-browser-line">
                   <Button aria-label="Back" className="shared-browser-step" disabled={!isEvidenceView || hasFolderFilters || !backTo.length} onClick={goBack} type="button" variant="secondary"><BackIcon size={ICON_SIZE.md} /></Button>
                   <Button aria-label="Forward" className="shared-browser-step" disabled={!isEvidenceView || hasFolderFilters || !forwardTo.length} onClick={goForward} type="button" variant="secondary"><ForwardIcon size={ICON_SIZE.md} /></Button>
-                  <Button aria-label="Reload" busy={Boolean(evidenceQuery?.isFetching)} className="shared-browser-step" onClick={reload} type="button" variant="secondary">{evidenceQuery?.isFetching ? null : <ReloadIcon size={ICON_SIZE.md} />}</Button>
+                  <Button aria-label="Reload" busy={evidenceQuery.isFetching} className="shared-browser-step" onClick={reload} type="button" variant="secondary">{evidenceQuery.isFetching ? null : <ReloadIcon size={ICON_SIZE.md} />}</Button>
                   <div className="shared-header-trail"><BreadcrumbTrail crumbs={pathCrumbs} key={pathCrumbs.map((crumb) => crumb.label).join("/")} label="Folder path" /></div>
                   <SearchField aria-label="Search evidence files" className="shared-browser-search" data-list-search onValueChange={setArtifactQuery} placeholder="Search file name or path" value={artifactQuery} />
                 </div>
@@ -689,7 +703,7 @@ export function EvidenceSection({ page }: { page: WorkspacePage }) {
                   </fieldset>
                   {labels.length ? <Field label="Label">{(control) => <Dropdown aria-label="Label" id={control.id} onValueChange={setArtifactLabel} options={[{ label: "All labels", value: "" }, ...labels.map((label) => ({ label: label.name, value: label.id }))]} value={labelId} />}</Field> : null}
                 </FilterMenu>}
-                  <MenuButton icon={<SortIcon size={ICON_SIZE.md} />} label="Sort" onChange={(value) => { setArtifactOrder(value as keyof typeof ORDERS); setArtifactPage(0); }} options={Object.entries(ORDERS).filter(([value]) => !linkedAt || LINKED_ORDERS.some((order) => order === value)).map(([value, order]) => ({ label: order.label, value }))} value={linkedAt ? linkedOrder : String(artifactOrder)} />
+                  <MenuButton icon={<SortIcon size={ICON_SIZE.md} />} label="Sort" onChange={(value) => { setArtifactOrder(value as keyof typeof ORDERS); setArtifactPage(0); }} options={Object.entries(ORDERS).filter(([value]) => !linkedAt || LINKED_ORDERS.some((order) => order === value)).map(([value, order]) => ({ label: order.label, value }))} value={linkedAt ? linkedOrder : artifactOrder} />
                   <MenuButton className="shared-browser-view" icon={<ViewIcon size={ICON_SIZE.md} />} label="View" onChange={(value) => chooseViewMode(value as ArtifactViewMode)} options={Object.entries(VIEWS).map(([value, view]) => ({ label: view.label, value }))} value={artifactViewMode} />
                 </div>
                 <p className="shared-browser-count">{summary}</p>

@@ -32,7 +32,6 @@ import { systemKeys } from "../../lib/queryClient";
 import { useServerState } from "../../lib/useServerState";
 import { SaveBar } from "../../components/ui/save-bar";
 import { BuildingsIcon as InstanceIcon, ClockCounterClockwiseIcon as BackgroundIcon, EnvelopeIcon as MailIcon, FileCodeIcon as FileIcon, FileTextIcon as LoggingIcon, GaugeIcon as LimitsIcon, KeyIcon as SignInIcon, ShieldCheckIcon as ProtectionIcon, UsersIcon as AccountsIcon } from "@phosphor-icons/react";
-import { CairnIcon } from "../../components/CairnIcon";
 
 /** The environment folder this server is attached to, and the way to detach it (system administrators only). */
 function EnvironmentGroup({ accessToken }: { accessToken: string }) {
@@ -91,7 +90,7 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
     if (!target) return;
     const timer = window.setTimeout(() => {
       const control = document.getElementById(`system-setting-${target}`);
-      control?.scrollIntoView?.({ block: "center" });
+      control?.scrollIntoView({ block: "center" });
       control?.focus({ preventScroll: true });
       setTarget(null);
     }, 50);
@@ -188,11 +187,12 @@ export function SettingsSection({ accessToken, header, session, pages = [], open
     const words = find.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const holds = (...texts: string[]) => words.every((word) => texts.join(" ").toLowerCase().includes(word));
     const listed = [sections[0], ...pages.map((page) => ({ ...page, group: "tools" })), ...sections.slice(1)];
+    const screens = listed.map((section) => ({ key: section.key, label: String(section.label) }));
     const matches: SettingMatch[] = words.length ? [
       ...groups.flatMap(([group, entries]) => entries.filter((setting) => holds(setting.label, setting.description))
         .map((setting) => ({ id: setting.key, label: setting.label, place: group, section: groupKey(group), setting: setting.key }))),
-      ...listed.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(String(section.label)))
-        .map((section) => ({ id: section.key, label: String(section.label), place: "Screen", section: section.key })),
+      ...screens.filter((section) => !groups.some(([group]) => groupKey(group) === section.key) && holds(section.label))
+        .map((section) => ({ id: section.key, label: section.label, place: "Screen", section: section.key })),
     ] : [];
     const open = (match: SettingMatch) => {
       setFind("");

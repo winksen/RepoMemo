@@ -124,7 +124,7 @@ th > .rm-badge,
 .rm-page-header > div { min-width: 0; }
 /* A header whose page shows where it is in its own way: the title and the line under it are for a screen reader. */
 .rm-page-header.rm-page-header-bare { margin: 0; }
-.rm-page-header-bare h1, .rm-page-header-bare p { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rm-page-header-bare h1, .rm-page-header-bare p { position: absolute; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rm-page-header h1 { max-width: 24ch; margin: 0; font-family: var(--font-display); font-size: clamp(28px, 3vw, 32px); font-weight: 400; letter-spacing: -0.025em; line-height: 1.1; overflow-wrap: anywhere; }
 .rm-page-header-icon { display: inline-grid; place-items: center; margin-right: var(--space-12); vertical-align: -0.1em; }
 .rm-page-header p { margin: var(--space-4) 0 0; overflow-wrap: anywhere; color: var(--color-text-muted); font-size: 14px; line-height: 1.55; }

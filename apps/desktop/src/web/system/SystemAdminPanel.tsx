@@ -60,8 +60,7 @@ const SECTION_INTRO: Record<SystemSection, string> = {
   console: "A command line to this server.",
 };
 
-/** The System area for system administrators. */
-export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspace, section, session, workspaces }: {
+interface SystemAdminPanelProps {
   accessToken: string;
   onNavigateSection: (section: SystemSection) => void;
   onOpenWorkspace: (workspaceId: string) => void;
@@ -69,7 +68,18 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   session: SharedSession;
   /** Every workspace (system administrators see all), for the log filter. */
   workspaces: SharedWorkspace[];
-}) {
+}
+
+/** The tabs under the page's own header: the people, the usage, the logs and the audit. */
+function PlainTab({ accessToken, onNavigateSection, onOpenWorkspace, session, tab, workspaces }: Omit<SystemAdminPanelProps, "section"> & { tab: SystemTab }) {
+  if (tab === "users") return <UsersSection accessToken={accessToken} session={session} />;
+  if (tab === "usage") return <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />;
+  if (tab === "logs") return <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />;
+  return <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />;
+}
+
+/** The System area for system administrators. */
+export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspace, section, session, workspaces }: SystemAdminPanelProps) {
   // The other pages of the server, in the list beside the settings; only the open one is drawn.
   const pages: Array<[Exclude<SystemSection, SystemTab>, ReactNode]> = [
     ["jobs", <JobsSection accessToken={accessToken} canChange={session.is_system_admin === true} />],
@@ -80,9 +90,6 @@ export function SystemAdminPanel({ accessToken, onNavigateSection, onOpenWorkspa
   return <section className="shared-page-content rm-system-page">
     {tab === "overview" ? <OverviewSection accessToken={accessToken} header={header} />
       : tab === "settings" ? <SettingsSection accessToken={accessToken} header={header} onOpenPage={(key) => onNavigateSection(key as SystemSection)} openPage={section === "settings" ? undefined : section} pages={pages.map(([key, content]) => ({ key, icon: SECTION_LABELS[key].icon, label: SECTION_LABELS[key].label, content: key === section ? content : null }))} session={session} />
-      : <>{header()}{tab === "users" ? <UsersSection accessToken={accessToken} session={session} />
-        : tab === "usage" ? <UsageSection accessToken={accessToken} onOpenWorkspace={onOpenWorkspace} />
-        : tab === "logs" ? <LogsSection accessToken={accessToken} canDownload={session.is_system_admin === true} onOpenSettings={() => onNavigateSection("settings")} workspaces={workspaces} />
-        : <AuditSection accessToken={accessToken} canExport={session.is_system_admin === true} />}</>}
+      : <>{header()}<PlainTab accessToken={accessToken} onNavigateSection={onNavigateSection} onOpenWorkspace={onOpenWorkspace} session={session} tab={tab} workspaces={workspaces} /></>}
   </section>;
 }

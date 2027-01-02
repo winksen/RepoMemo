@@ -271,7 +271,7 @@ class RepoMemo:
 
     def check_repository(self, workspace_id, body, *, headers=None):
         """Tells an administrator whether the server can read a repository link, and what connecting it would index, without storing anything. POST /v1/workspaces/{workspace_id}/repositories/check
-        body: link, name?, branch?, include?, exclude?, token?, token_username?, deploy_key?, host_key?
+        body: link, folder?, name?, branch?, include?, exclude?, token?, token_username?, deploy_key?, host_key?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/repositories/check", {}, body, headers)[0]
 
@@ -313,7 +313,7 @@ class RepoMemo:
 
     def connect_repository(self, workspace_id, body, *, headers=None):
         """Connect repository. POST /v1/workspaces/{workspace_id}/repositories
-        body: link, name?, branch?, include?, exclude?, token?, token_username?, deploy_key?, host_key?
+        body: link, folder?, name?, branch?, include?, exclude?, token?, token_username?, deploy_key?, host_key?
         """
         return self._call("POST", f"/v1/workspaces/{_part(workspace_id)}/repositories", {}, body, headers)[0]
 

@@ -35343,6 +35343,21 @@
      "already_connected": {
       "type": "boolean",
       "description": "The workspace already has this repository."
+     },
+     "folder": {
+      "type": "boolean",
+      "description": "The check was of a folder to link, not of a repository (V0.15.61)."
+     },
+     "is_git": {
+      "type": "boolean",
+      "description": "The folder is a Git checkout, or inside one: `root_path` is the repository to link instead."
+     },
+     "git_roots": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Git checkouts below the folder, by their path in it; linking the folder leaves them out."
      }
     },
     "required": [
@@ -35352,7 +35367,10 @@
      "commit",
      "tracked_files",
      "indexable_files",
-     "already_connected"
+     "already_connected",
+     "folder",
+     "is_git",
+     "git_roots"
     ]
    },
    "RepoCommit": {
@@ -35750,6 +35768,10 @@
       "type": "boolean",
       "description": "The repository is fetched from a host over `https`: `root_path` is its address, and the server keeps a partial clone of it."
      },
+     "folder": {
+      "type": "boolean",
+      "description": "A folder linked as it is, without Git (V0.15.61): read where it is and never written to."
+     },
      "has_credential": {
       "type": "boolean",
       "description": "A remote repository has a token stored (never shown)."
@@ -35838,6 +35860,7 @@
      "name",
      "root_path",
      "remote",
+     "folder",
      "has_credential",
      "has_webhook",
      "webhook_last_received_at",
@@ -36072,6 +36095,10 @@
      "link": {
       "type": "string",
       "description": "A folder on the server, anywhere inside the repository, or the `https` address of a repository on a host."
+     },
+     "folder": {
+      "type": "boolean",
+      "description": "`link` is a folder on the server to link as it is, without Git (V0.15.62)."
      },
      "name": {
       "type": [

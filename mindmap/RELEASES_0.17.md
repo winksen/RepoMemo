@@ -1,8 +1,10 @@
 # RepoMemo releases: 0.17 (for one person)
 
-> **Current:** no 0.17 row is built yet · **Next:** V0.17.0, when the 0.16 line closes
+> **Current:** no 0.17 row is built yet · **Standing:** out of 1.0 since 2027-01-02
 
 > **Theme:** One person can move their notes, files, reading and plans into RepoMemo, use it all day on any device, and leave with everything whenever they like · **Related:** [Roadmap](ROADMAP.md#the-lines-from-012-to-10) · [Plan to 1.0](plans/2026-12-23-road-to-1.0.md) · [Commit standard](../COMMIT_AND_RELEASE_BLUEPRINT.md)
+
+**Changed on 2027-01-02**, after the [needs report](analysis/2027-01-01-market-needs-and-product-fit.md): This line is not part of 1.0: of the needs found, one person's private document chat had some of the weakest odds. The personal edition stays, as the quickest way to try RepoMemo. The rows are kept for a line after 1.0, or dropped at V0.15.86.
 
 **Why:** There is no import from the tools people use today, no browser extension, nothing to install on a phone, no daily note, and the notes editor is a Markdown box.
 
